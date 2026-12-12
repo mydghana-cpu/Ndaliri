@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How N'Daliri works</title>
+<meta name="description" content="How N'Daliri works: build a profile without a photo. Introductions are coming soon.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,700&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F4F7F8;--surface:#FFFFFF;--text:#14232B;--muted:#4A5B64;--line:#C9D5DA;--accent:#0B5C6B;--on-accent:#FFFFFF;--danger:#A32B2B;
+--s1:8px;--s2:16px;--s3:24px;--s4:48px;--s5:96px;--r:12px;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0E1A20;--surface:#16262E;--text:#E8EFF2;--muted:#A7B7BF;--line:#2E434D;--accent:#6CC4D4;--on-accent:#06222A;--danger:#FF9B9B;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0E1A20;--surface:#16262E;--text:#E8EFF2;--muted:#A7B7BF;--line:#2E434D;--accent:#6CC4D4;--on-accent:#06222A;--danger:#FF9B9B;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font:400 1.0625rem/1.5 Figtree,system-ui,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:0 var(--s2)}
+h1,h2{font-family:Literata,Georgia,serif;text-wrap:balance;margin:0}
+h1{font-size:clamp(2.2rem,6vw,3.5rem);line-height:1.05;letter-spacing:-.02em;font-weight:700;max-width:16ch}
+h2{font-size:clamp(1.6rem,4vw,2.25rem);line-height:1.15;font-weight:500}
+p{text-wrap:pretty;max-width:65ch;margin:0 0 var(--s2)}
+.muted{color:var(--muted)}
+header{padding:var(--s3) 0;font-family:Literata,Georgia,serif;font-weight:700;font-size:1.25rem}
+.hero{padding:var(--s4) 0 var(--s5)}
+.hero p{font-size:1.2rem;margin-top:var(--s3)}
+.circ{position:relative;display:inline-block;padding:0 .12em}
+.circ svg{position:absolute;inset:-14% -10%;width:120%;height:128%;overflow:visible}
+.circ path{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round}
+.btn{display:inline-block;min-height:44px;padding:11px 22px;border:0;border-radius:var(--r);background:var(--accent);color:var(--on-accent);font:600 1rem Figtree,system-ui,sans-serif;cursor:pointer;text-decoration:none;transition:opacity .2s}
+.btn:hover{opacity:.88}.btn:active{opacity:.75}.btn:disabled{opacity:.5;cursor:default}
+.btn.alt{background:transparent;color:var(--text);border:1.5px solid var(--text)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+section{padding:var(--s4) 0}
+dl{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s2) var(--s4);margin:var(--s3) 0 0}
+dt{font:500 1.25rem/1.25 Literata,Georgia,serif}
+dd{margin:0 0 var(--s3);color:var(--muted);max-width:60ch}
+@media(min-width:760px){dl{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}dd{margin:0 0 var(--s3)}}
+.panel{background:var(--surface);border-radius:20px;padding:var(--s3);margin-top:var(--s3);max-width:720px}
+label{display:block;font-weight:600;margin-bottom:6px}
+input,select,textarea{width:100%;min-height:44px;padding:10px 12px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--bg);color:var(--text);font:inherit}
+.row{display:grid;gap:var(--s2);grid-template-columns:1fr;margin-bottom:var(--s2)}
+@media(min-width:600px){.row{grid-template-columns:2fr 1fr 1fr}}
+.err{color:var(--danger);min-height:1.5em;margin:var(--s1) 0 0}
+#log{display:flex;flex-direction:column;gap:12px;margin-bottom:var(--s2);max-height:55vh;overflow:auto}
+.b{padding:12px 16px;border-radius:var(--r);max-width:88%;white-space:pre-wrap}
+.b.ai{background:var(--bg);align-self:flex-start}
+.b.me{background:var(--accent);color:var(--on-accent);align-self:flex-end}
+.send{display:flex;gap:var(--s1);margin-bottom:var(--s1)}
+.send .btn{flex:none}
+.bio h3{font:700 1.6rem/1.2 Literata,Georgia,serif;margin:0 0 4px}
+.bio p{white-space:pre-wrap}
+.actions{display:flex;flex-wrap:wrap;gap:var(--s1)}
+footer{padding:var(--s4) 0;color:var(--muted)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.pp h3{font:500 1.25rem/1.25 Literata,Georgia,serif;margin:0 0 4px}.pp p{margin:0;color:var(--muted);max-width:55ch}
+#plist{display:grid;gap:var(--s3);grid-template-columns:1fr;margin:var(--s3) 0}
+@media(min-width:760px){#plist{grid-template-columns:1fr 1fr}}
+header{display:flex;flex-wrap:wrap;gap:var(--s2);justify-content:space-between;align-items:center}
+nav{display:flex;flex-wrap:wrap;gap:var(--s1);font:400 1rem Figtree,system-ui,sans-serif}nav .btn{padding:9px 14px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin-bottom:16px}.chk input{width:24px;min-height:24px;flex:none}
+footer h2{font-size:1.25rem;margin-bottom:var(--s1)}footer details{margin:0 0 4px}footer summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:600;color:var(--text)}footer details p{max-width:62ch}
+</style>
+</head>
+<body>
+<main>
+<header><a href="/" style="color:inherit;text-decoration:none">N'Daliri</a><nav aria-label="Main"><a class="btn alt" href="/">Home</a><a class="btn alt" href="/#ppl">View profiles</a></nav></header>
+
+<section aria-labelledby="how">
+<h1 id="how">How it works</h1>
+<p class="muted">You can build your profile today. Introductions are coming soon.</p>
+<dl>
+<dt>You talk, we write</dt>
+<dd>Answer a few questions and the AI writes your bio. Read it or listen, in English, Hausa or Dagbani.</dd>
+<dt>Show interest</dt>
+<dd>Sign in and press "I'm interested" on a profile. They only find out if they like you too.</dd>
+<dt>Coming soon: then you meet</dt>
+<dd>It will help you pick a public place, like Jubilee Park, then check in afterwards.</dd>
+</dl>
+<a class="btn" href="/#start">Build my profile</a>
+</section>
+</main>
+</body>
+</html>
