@@ -56,17 +56,30 @@ input,select,textarea{width:100%;min-height:44px;padding:10px 12px;border:1.5px 
 footer{padding:var(--s4) 0;color:var(--muted)}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.pp h3{font:500 1.25rem/1.25 Literata,Georgia,serif;margin:0 0 4px}.pp p{margin:0;color:var(--muted);max-width:55ch}
+#plist{display:grid;gap:var(--s3);grid-template-columns:1fr;margin:var(--s3) 0}
+@media(min-width:760px){#plist{grid-template-columns:1fr 1fr}}
+header{display:flex;justify-content:space-between;align-items:center}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin-bottom:16px}.chk input{width:24px;min-height:24px;flex:none}
+footer h2{font-size:1.25rem;margin-bottom:var(--s1)}footer details{margin:0 0 4px}footer summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:600;color:var(--text)}footer details p{max-width:62ch}
 </style>
 </head>
 <body>
 <main>
-<header>N'Daliri</header>
+<header><span>N'Daliri</span><button class="btn alt" id="si" type="button">Sign in</button></header>
 
 <div class="hero">
 <h1>Meet someone who is serious and <span class="circ">ready<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M8 24 C4 8 40 2 70 5 C98 8 99 30 70 36 C40 42 6 36 12 16"/></svg></span>.</h1>
 <p>For single people in Tamale and across northern Ghana. Answer a few questions, get a profile without a photo, and we introduce you to people who are serious too.</p>
 <a class="btn" href="#start">Build my profile</a>
 </div>
+
+<section aria-labelledby="ppl">
+<h2 id="ppl">People on N'Daliri</h2>
+<div id="plist" aria-live="polite"></div>
+<p>Want to be introduced to someone? Build your own profile first.</p>
+<a class="btn" href="#start">Build my profile</a>
+</section>
 
 <section aria-labelledby="how">
 <h2 id="how">How an introduction happens</h2>
@@ -95,15 +108,21 @@ footer{padding:var(--s4) 0;color:var(--muted)}
 <div><label for="lang">Language</label><select id="lang"><option value="English">English</option><option value="Hausa">Hausa</option><option value="Dagbani">Dagbani</option></select></div>
 </div>
 <div style="margin-bottom:16px"><label for="ph">Phone number</label><input id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="024 123 4567"></div>
+<label class="chk"><input id="cons" type="checkbox"> Show my first name, age and bio to visitors, so people can find me. I can change this later.</label>
+<p class="muted" style="font-size:.95rem">By continuing you agree to our <a href="#notices">privacy notice and terms</a>.</p>
 <button class="btn" type="submit" id="sub">Send me a code</button>
 <p class="err" id="e1" role="alert"></p>
 </form>
+<p class="muted" id="sil">Already have a profile? <a href="#start" id="si2">Sign in</a></p>
+<div id="signin" hidden><label for="sp">Phone number</label><input id="sp" type="tel" inputmode="tel" autocomplete="tel" placeholder="024 123 4567" style="margin-bottom:16px"><button class="btn" id="sc" type="button">Send me a code</button>
+<div id="sv2" hidden style="margin-top:16px"><label for="scode">Code we texted you</label><input id="scode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="max-width:200px;margin-bottom:16px"><br><button class="btn" id="sv" type="button">Sign in</button></div><p class="err" id="e4" role="alert"></p></div>
 
 <div id="otp" hidden><label for="code">Code we texted you</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="max-width:200px;margin-bottom:16px"><br><button class="btn" id="vf" type="button">Confirm and continue</button><p class="err" id="e3" role="alert"></p></div>
 
 <div id="chat" hidden>
 <div id="log" aria-live="polite"></div>
-<div class="send"><input id="msg" aria-label="Your answer" autocomplete="off"><button class="btn" id="go" type="button">Send</button></div>
+<div class="send"><input id="msg" aria-label="Your answer" autocomplete="off"><button class="btn alt" id="mic" type="button" aria-label="Answer by voice" hidden>Speak</button><button class="btn" id="go" type="button">Send</button></div>
+<label class="chk"><input id="say" type="checkbox"> Read the questions aloud</label>
 <button class="btn alt" id="fin" type="button">Write my profile now</button>
 <p class="err" id="e2" role="alert"></p>
 </div>
@@ -113,23 +132,28 @@ footer{padding:var(--s4) 0;color:var(--muted)}
 <p class="muted" id="pa"></p>
 <p id="pb"></p>
 <div class="actions"><button class="btn" id="play" type="button">Listen</button><button class="btn alt" id="redo" type="button">Start again</button></div>
-<p class="muted" style="margin-top:16px">Your profile is saved.</p>
+<label class="chk" style="margin-top:16px"><input id="pub" type="checkbox"> Show my profile to visitors</label>
+<button class="btn alt" id="so" type="button">Sign out</button>
 </div>
 </div>
 </section>
 
-<footer>N'Daliri. First meetings happen in public places only.</footer>
+<footer id="notices"><h2>Notices</h2>
+<details><summary>Privacy notice</summary><p>We collect your first name, age, phone number and the profile written from your interview. Your phone number is never shown to anyone. We use it to send sign-in codes and, later, to arrange introductions. Your answers are sent to an AI service to write your profile. We do not keep the conversation, only the finished profile. If you answer by voice, your browser's speech service may process your voice. Your first name, age and bio are shown to visitors only if you tick the box that allows it, and you can untick it at any time. To see, correct or delete your data, email harrunalansah@gmail.com.</p></details>
+<details><summary>Safety notice</summary><p>Meet in a busy public place such as a restaurant or Jubilee Park, in daytime. Tell a friend or family member where you are going and who you are meeting. Never send money or share your bank or mobile money details with someone you met here. If anyone makes you uncomfortable, leave and tell us.</p></details>
+<details><summary>Terms of use</summary><p>N'Daliri is free and is for single adults aged 22 to 45 in the Northern Region who are looking to marry. Be honest in your profile. Do not use the site to harass, scam or pretend to be someone else. We may remove a profile that breaks these rules. Introductions are suggestions only: N'Daliri cannot guarantee a match or vouch for anyone you meet.</p></details>
+<p>N'Daliri is a project of MYD Innovations, part of Betterway Group LBG, Tamale.</p></footer>
 </main>
 <script>
 const $=s=>document.querySelector(s);
-let hist=[],busy=false,bio="",L="English";
+let hist=[],busy=false,bio="",L="English",pubFlag=false;
 const api=async(p,b)=>{const r=await fetch(p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Something went wrong. Please try again.");return j};
 const say=(t,c)=>{const d=document.createElement("div");d.className="b "+c;d.textContent=t;$("#log").append(d);d.scrollIntoView({block:"nearest"})};
-const show=(n,a)=>{$("#pn").textContent=n;$("#pa").textContent=a+" years old";$("#pb").textContent=bio;$("#intro").hidden=$("#otp").hidden=$("#chat").hidden=true;$("#done").hidden=false};
+const show=(n,a)=>{$("#signin").hidden=true;$("#sil").hidden=true;$("#pub").checked=pubFlag;$("#pn").textContent=n;$("#pa").textContent=a+" years old";$("#pb").textContent=bio;$("#intro").hidden=$("#otp").hidden=$("#chat").hidden=true;$("#done").hidden=false};
 async function turn(){
  if(busy)return;busy=true;$("#e2").textContent="";$("#go").disabled=$("#fin").disabled=true;
  try{const r=await api("/api/chat",{messages:hist});
-  if(r.done){bio=r.bio;show(r.name,r.age)}else{hist.push({role:"assistant",content:r.text});say(r.text,"ai")}
+  if(r.done){bio=r.bio;show(r.name,r.age)}else{hist.push({role:"assistant",content:r.text});say(r.text,"ai");if($("#say").checked&&window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(r.text);u.lang=L==="Hausa"?"ha-NG":"en-GB";speechSynthesis.speak(u)}}
  }catch(e){$("#e2").textContent=e.message}
  busy=false;$("#go").disabled=$("#fin").disabled=false;
 }
@@ -144,7 +168,7 @@ $("#intro").addEventListener("submit",async e=>{e.preventDefault();
  $("#sub").disabled=false;
 });
 $("#vf").onclick=async()=>{$("#e3").textContent="";$("#vf").disabled=true;L=$("#lang").value;
- try{const r=await api("/api/verify",{phone:$("#ph").value,code:$("#code").value,name:$("#name").value.trim(),age:+$("#age").value,lang:L});
+ try{pubFlag=$("#cons").checked;const r=await api("/api/verify",{phone:$("#ph").value,code:$("#code").value,name:$("#name").value.trim(),age:+$("#age").value,lang:L,consent:$("#cons").checked});
   if(r.bio){bio=r.bio;show($("#name").value.trim(),$("#age").value)}else chat()
  }catch(x){$("#e3").textContent=x.message}
  $("#vf").disabled=false};
@@ -154,6 +178,25 @@ $("#fin").onclick=()=>{if(busy)return;hist.push({role:"user",content:"Please wri
 $("#play").onclick=()=>{const s=window.speechSynthesis;if(!s)return;if(s.speaking){s.cancel();return}
  const u=new SpeechSynthesisUtterance(bio);u.lang=L==="Hausa"?"ha-NG":"en-GB";s.speak(u)};
 $("#redo").onclick=()=>{window.speechSynthesis&&speechSynthesis.cancel();hist=[];$("#log").textContent="";$("#done").hidden=true;$("#chat").hidden=false;turn()};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
+if(SR)$("#mic").hidden=false;
+$("#mic").onclick=()=>{if(rec){rec.stop();return}
+ rec=new SR();rec.lang=L==="Hausa"?"ha-NG":"en-GH";rec.interimResults=true;
+ const base=$("#msg").value?$("#msg").value+" ":"";
+ rec.onresult=e=>{$("#msg").value=base+[...e.results].map(r=>r[0].transcript).join("")};
+ rec.onerror=e=>{$("#e2").textContent=e.error==="not-allowed"?"Allow the microphone to answer by voice.":"Voice is not available for this language on your device. Please type your answer."};
+ rec.onend=()=>{rec=null;$("#mic").textContent="Speak"};
+ $("#e2").textContent="";$("#mic").textContent="Stop";try{rec.start()}catch(x){rec=null;$("#mic").textContent="Speak"}};
+async function loadPeople(){try{const l=await (await fetch("/api/profiles")).json();const b=$("#plist");b.textContent="";
+ if(!l.length){b.textContent="No profiles yet. Be one of the first.";return}
+ l.forEach(p=>{const d=document.createElement("div");d.className="pp";const h=document.createElement("h3");h.textContent=p.name+", "+p.age;const t=document.createElement("p");t.textContent=p.bio;d.append(h,t);b.append(d)})}catch(e){}}
+loadPeople();
+(async()=>{try{const u=await (await fetch("/api/me")).json();if(u&&u.name&&u.bio){bio=u.bio;pubFlag=!!u.public;show(u.name,u.age)}}catch(e){}})();
+$("#si").onclick=$("#si2").onclick=e=>{e.preventDefault();$("#intro").hidden=true;$("#sil").hidden=true;$("#signin").hidden=false;location.hash="start";$("#sp").focus()};
+$("#sc").onclick=async()=>{$("#e4").textContent="";try{await api("/api/otp",{phone:$("#sp").value});$("#sv2").hidden=false;$("#scode").focus()}catch(x){$("#e4").textContent=x.message}};
+$("#sv").onclick=async()=>{$("#e4").textContent="";try{const r=await api("/api/login",{phone:$("#sp").value,code:$("#scode").value});bio=r.bio||"";pubFlag=!!r.public;if(bio)show(r.name,r.age);else{$("#signin").hidden=true;$("#chat").hidden=false;turn()}}catch(x){$("#e4").textContent=x.message}};
+$("#pub").onchange=()=>api("/api/consent",{public:$("#pub").checked}).then(loadPeople).catch(()=>{});
+$("#so").onclick=async()=>{await api("/api/logout");location.reload()};
 </script>
 </body>
 </html>
