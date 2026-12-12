@@ -60,17 +60,38 @@ async function checkOtp(p,code){
 }
 app.post('/api/login',lim(20),wrap(async(q,s)=>{
   const p=phoneOf(q.body.phone);if(!p)return s.status(400).json({error:'Enter a Ghana phone number, like 024 123 4567.'});
-  const u=(await pool.query('select id,name,age,bio,public from users where phone=$1',[p])).rows[0];
+  const u=(await pool.query('select id,name,age,lang,bio,public from users where phone=$1',[p])).rows[0];
   const bad=await checkOtp(p,q.body.code);if(bad)return s.status(400).json({error:bad});
   if(!u)return s.status(404).json({error:'No profile for this number yet. Please sign up.'});
   const id=String(u.id);
   s.setHeader('Set-Cookie',`nd=${id}.${sign(id)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${60*60*24*90}`);
-  s.json({ok:true,name:u.name,age:u.age,bio:u.bio,public:u.public});
+  s.json({ok:true,name:u.name,age:u.age,lang:u.lang,bio:u.bio,public:u.public});
 }));
-app.get('/api/me',wrap(async(q,s)=>{const id=uid(q);if(!id)return s.json({});s.json((await pool.query('select name,age,bio,public from users where id=$1',[id])).rows[0]||{})}));
+app.get('/api/me',wrap(async(q,s)=>{const id=uid(q);if(!id)return s.json({});s.json((await pool.query('select name,age,lang,bio,public from users where id=$1',[id])).rows[0]||{})}));
 app.post('/api/consent',wrap(async(q,s)=>{const id=uid(q);if(!id)return s.status(401).json({error:'Please sign in first.'});await pool.query('update users set public=$1 where id=$2',[!!q.body.public,id]);s.json({ok:true})}));
 app.post('/api/logout',(q,s)=>{s.setHeader('Set-Cookie','nd=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0');s.json({ok:true})});
-app.get('/api/profiles',wrap(async(q,s)=>{s.json((await pool.query('select name,age,bio from users where public and bio is not null order by profile_at desc limit 60')).rows)}));
+app.get('/api/profiles',wrap(async(q,s)=>{const me=uid(q)||0;s.json((await pool.query(`select u.id,u.name,u.age,u.bio,a.from_id is not null as liked,(a.from_id is not null and b.from_id is not null) as mutual
+  from users u left join interests a on a.from_id=$1 and a.to_id=u.id left join interests b on b.from_id=u.id and b.to_id=$1
+  where u.public and u.bio is not null and u.id<>$1 order by u.profile_at desc limit 60`,[me])).rows)}));
+app.post('/api/interest',lim(60),wrap(async(q,s)=>{
+  const id=uid(q),to=+q.body.id;if(!id)return s.status(401).json({error:'Please sign in first.'});
+  if(!Number.isInteger(to)||to<1||to>2147483647||to===id)return s.status(400).json({error:'That profile is not available.'});
+  if(!q.body.on){await pool.query('delete from interests where from_id=$1 and to_id=$2',[id,to]);return s.json({ok:true})}
+  const me=(await pool.query('select bio from users where id=$1',[id])).rows[0];if(!me||!me.bio)return s.status(400).json({error:'Finish your own profile first.'});
+  const them=(await pool.query('select 1 from users where id=$1 and public and bio is not null',[to])).rows[0];if(!them)return s.status(404).json({error:'That profile is not available.'});
+  await pool.query('insert into interests(from_id,to_id) values($1,$2) on conflict do nothing',[id,to]);s.json({ok:true});
+}));
+app.post('/api/bio',lim(30),wrap(async(q,s)=>{
+  const id=uid(q);if(!id)return s.status(401).json({error:'Please sign in first.'});
+  const bio=String(q.body.bio||'').trim();
+  if(bio.length<20||bio.length>1200)return s.status(400).json({error:'Write between 20 and 1200 characters.'});
+  if(/\d(?:[\s().-]*\d){6,}/.test(bio))return s.status(400).json({error:'Please leave phone numbers out of your profile.'});
+  await pool.query('update users set bio=$1,profile_at=coalesce(profile_at,now()) where id=$2',[bio,id]);s.json({ok:true,bio});
+}));
+app.get('/api/admin/matches',wrap(async(q,s)=>{
+  if(!E.ADMIN_KEY||q.headers['x-admin-key']!==E.ADMIN_KEY)return s.status(403).json({error:'No access.'});
+  s.json((await pool.query('select x.name name1,x.phone phone1,y.name name2,y.phone phone2 from interests a join interests b on b.from_id=a.to_id and b.to_id=a.from_id join users x on x.id=a.from_id join users y on y.id=a.to_id where a.from_id<a.to_id')).rows);
+}));
 app.get('/api/admin/users',wrap(async(q,s)=>{
   if(!E.ADMIN_KEY||q.headers['x-admin-key']!==E.ADMIN_KEY)return s.status(403).json({error:'No access.'});
   s.json((await pool.query('select id,name,age,lang,phone,bio,created_at from users order by created_at desc')).rows);
@@ -78,6 +99,7 @@ app.get('/api/admin/users',wrap(async(q,s)=>{
 (async()=>{
   await pool.query(`create table if not exists users(id serial primary key,phone text unique not null,name text not null,age int not null,lang text not null,bio text,profile_at timestamptz,created_at timestamptz default now());
   create table if not exists otps(phone text primary key,hash text not null,expires timestamptz not null,tries int not null default 0,sent timestamptz not null);
-  alter table users add column if not exists public boolean not null default false`);
+  alter table users add column if not exists public boolean not null default false;
+  create table if not exists interests(from_id int not null references users(id) on delete cascade,to_id int not null references users(id) on delete cascade,created_at timestamptz default now(),primary key(from_id,to_id))`);
   app.listen(E.PORT||3000,()=>console.log('N\'Daliri running'));
 })();
