@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>N'Daliri: meet someone serious and ready</title>
+<meta name="claude:search" content="A matchmaking website for single people aged 22 to 45 in Tamale and the Northern Region of Ghana who want to marry. An AI interviews you in English, Hausa or Dagbani and writes your profile, with no photos. Think of a village matchmaker moved online. The name N'Daliri means my soulmate in Dagbani.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,700&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F4F7F8;--surface:#FFFFFF;--text:#14232B;--muted:#4A5B64;--line:#C9D5DA;--accent:#0B5C6B;--on-accent:#FFFFFF;--danger:#A32B2B;
+--s1:8px;--s2:16px;--s3:24px;--s4:48px;--s5:96px;--r:12px;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0E1A20;--surface:#16262E;--text:#E8EFF2;--muted:#A7B7BF;--line:#2E434D;--accent:#6CC4D4;--on-accent:#06222A;--danger:#FF9B9B;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0E1A20;--surface:#16262E;--text:#E8EFF2;--muted:#A7B7BF;--line:#2E434D;--accent:#6CC4D4;--on-accent:#06222A;--danger:#FF9B9B;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font:400 1.0625rem/1.5 Figtree,system-ui,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:0 var(--s2)}
+h1,h2{font-family:Literata,Georgia,serif;text-wrap:balance;margin:0}
+h1{font-size:clamp(2.4rem,7vw,4.5rem);line-height:1.05;letter-spacing:-.02em;font-weight:700;max-width:16ch}
+h2{font-size:clamp(1.6rem,4vw,2.25rem);line-height:1.15;font-weight:500}
+p{text-wrap:pretty;max-width:65ch;margin:0 0 var(--s2)}
+.muted{color:var(--muted)}
+header{padding:var(--s3) 0;font-family:Literata,Georgia,serif;font-weight:700;font-size:1.25rem}
+.hero{padding:var(--s4) 0 var(--s5)}
+.hero p{font-size:1.2rem;margin-top:var(--s3)}
+.circ{position:relative;display:inline-block;padding:0 .12em}
+.circ svg{position:absolute;inset:-14% -10%;width:120%;height:128%;overflow:visible}
+.circ path{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round}
+.btn{display:inline-block;min-height:44px;padding:11px 22px;border:0;border-radius:var(--r);background:var(--accent);color:var(--on-accent);font:600 1rem Figtree,system-ui,sans-serif;cursor:pointer;text-decoration:none;transition:opacity .2s}
+.btn:hover{opacity:.88}.btn:active{opacity:.75}.btn:disabled{opacity:.5;cursor:default}
+.btn.alt{background:transparent;color:var(--text);border:1.5px solid var(--text)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+section{padding:var(--s4) 0}
+dl{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s2) var(--s4);margin:var(--s3) 0 0}
+dt{font:500 1.25rem/1.25 Literata,Georgia,serif}
+dd{margin:0 0 var(--s3);color:var(--muted);max-width:60ch}
+@media(min-width:760px){dl{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}dd{margin:0 0 var(--s3)}}
+.panel{background:var(--surface);border-radius:20px;padding:var(--s3);margin-top:var(--s3);max-width:720px}
+label{display:block;font-weight:600;margin-bottom:6px}
+input,select,textarea{width:100%;min-height:44px;padding:10px 12px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--bg);color:var(--text);font:inherit}
+.row{display:grid;gap:var(--s2);grid-template-columns:1fr;margin-bottom:var(--s2)}
+@media(min-width:600px){.row{grid-template-columns:2fr 1fr 1fr}}
+.err{color:var(--danger);min-height:1.5em;margin:var(--s1) 0 0}
+#log{display:flex;flex-direction:column;gap:12px;margin-bottom:var(--s2);max-height:55vh;overflow:auto}
+.b{padding:12px 16px;border-radius:var(--r);max-width:88%;white-space:pre-wrap}
+.b.ai{background:var(--bg);align-self:flex-start}
+.b.me{background:var(--accent);color:var(--on-accent);align-self:flex-end}
+.send{display:flex;gap:var(--s1);margin-bottom:var(--s1)}
+.send .btn{flex:none}
+.bio h3{font:700 1.6rem/1.2 Literata,Georgia,serif;margin:0 0 4px}
+.bio p{white-space:pre-wrap}
+.actions{display:flex;flex-wrap:wrap;gap:var(--s1)}
+footer{padding:var(--s4) 0;color:var(--muted)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>N'Daliri</header>
+
+<div class="hero">
+<h1>Meet someone who is serious and <span class="circ">ready<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M8 24 C4 8 40 2 70 5 C98 8 99 30 70 36 C40 42 6 36 12 16"/></svg></span>.</h1>
+<p>For single people in Tamale and across northern Ghana. Answer a few questions, get a profile without a photo, and we introduce you to people who are serious too.</p>
+<a class="btn" href="#start">Build my profile</a>
+</div>
+
+<section aria-labelledby="how">
+<h2 id="how">How an introduction happens</h2>
+<dl>
+<dt>You talk, we write</dt>
+<dd>Answer a few questions and the AI writes your bio. Read it or listen, in English, Hausa or Dagbani.</dd>
+<dt>Interest goes to the mediator</dt>
+<dd>Tell the mediator who you like. It compares you both and suggests an introduction.</dd>
+<dt>Then you meet</dt>
+<dd>It helps you pick a public place, like Jubilee Park, then checks in afterwards.</dd>
+</dl>
+</section>
+
+<section aria-labelledby="free">
+<h2 id="free">Free, and meant seriously</h2>
+<p>Free. If it goes well, you can buy the team a coffee to say thanks. Your phone number stays private.</p>
+</section>
+
+<section id="start" aria-labelledby="try">
+<h2 id="try">Build your profile</h2>
+<div class="panel">
+<form id="intro" novalidate>
+<div class="row">
+<div><label for="name">Your first name</label><input id="name" autocomplete="given-name" required></div>
+<div><label for="age">Age</label><input id="age" type="number" inputmode="numeric" min="22" max="45" required></div>
+<div><label for="lang">Language</label><select id="lang"><option value="English">English</option><option value="Hausa">Hausa</option><option value="Dagbani">Dagbani</option></select></div>
+</div>
+<div style="margin-bottom:16px"><label for="ph">Phone number</label><input id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="024 123 4567"></div>
+<button class="btn" type="submit" id="sub">Send me a code</button>
+<p class="err" id="e1" role="alert"></p>
+</form>
+
+<div id="otp" hidden><label for="code">Code we texted you</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="max-width:200px;margin-bottom:16px"><br><button class="btn" id="vf" type="button">Confirm and continue</button><p class="err" id="e3" role="alert"></p></div>
+
+<div id="chat" hidden>
+<div id="log" aria-live="polite"></div>
+<div class="send"><input id="msg" aria-label="Your answer" autocomplete="off"><button class="btn" id="go" type="button">Send</button></div>
+<button class="btn alt" id="fin" type="button">Write my profile now</button>
+<p class="err" id="e2" role="alert"></p>
+</div>
+
+<div id="done" class="bio" hidden>
+<h3 id="pn"></h3>
+<p class="muted" id="pa"></p>
+<p id="pb"></p>
+<div class="actions"><button class="btn" id="play" type="button">Listen</button><button class="btn alt" id="redo" type="button">Start again</button></div>
+<p class="muted" style="margin-top:16px">Your profile is saved.</p>
+</div>
+</div>
+</section>
+
+<footer>N'Daliri. First meetings happen in public places only.</footer>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+let hist=[],busy=false,bio="",L="English";
+const api=async(p,b)=>{const r=await fetch(p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Something went wrong. Please try again.");return j};
+const say=(t,c)=>{const d=document.createElement("div");d.className="b "+c;d.textContent=t;$("#log").append(d);d.scrollIntoView({block:"nearest"})};
+const show=(n,a)=>{$("#pn").textContent=n;$("#pa").textContent=a+" years old";$("#pb").textContent=bio;$("#intro").hidden=$("#otp").hidden=$("#chat").hidden=true;$("#done").hidden=false};
+async function turn(){
+ if(busy)return;busy=true;$("#e2").textContent="";$("#go").disabled=$("#fin").disabled=true;
+ try{const r=await api("/api/chat",{messages:hist});
+  if(r.done){bio=r.bio;show(r.name,r.age)}else{hist.push({role:"assistant",content:r.text});say(r.text,"ai")}
+ }catch(e){$("#e2").textContent=e.message}
+ busy=false;$("#go").disabled=$("#fin").disabled=false;
+}
+function chat(){$("#otp").hidden=true;$("#chat").hidden=false;turn()}
+$("#intro").addEventListener("submit",async e=>{e.preventDefault();
+ const n=$("#name").value.trim(),a=+$("#age").value;
+ if(!n){$("#e1").textContent="Please enter your first name.";return}
+ if(!(a>=22&&a<=45)){$("#e1").textContent="N'Daliri is for people aged 22 to 45.";return}
+ $("#e1").textContent="";$("#sub").disabled=true;
+ try{await api("/api/otp",{phone:$("#ph").value});$("#intro").hidden=true;$("#otp").hidden=false;$("#code").focus()}
+ catch(x){$("#e1").textContent=x.message}
+ $("#sub").disabled=false;
+});
+$("#vf").onclick=async()=>{$("#e3").textContent="";$("#vf").disabled=true;L=$("#lang").value;
+ try{const r=await api("/api/verify",{phone:$("#ph").value,code:$("#code").value,name:$("#name").value.trim(),age:+$("#age").value,lang:L});
+  if(r.bio){bio=r.bio;show($("#name").value.trim(),$("#age").value)}else chat()
+ }catch(x){$("#e3").textContent=x.message}
+ $("#vf").disabled=false};
+function send(){const v=$("#msg").value.trim();if(!v||busy)return;say(v,"me");$("#msg").value="";hist.push({role:"user",content:v});turn()}
+$("#go").onclick=send;$("#msg").addEventListener("keydown",e=>{if(e.key==="Enter")send()});
+$("#fin").onclick=()=>{if(busy)return;hist.push({role:"user",content:"Please write my profile now."});turn()};
+$("#play").onclick=()=>{const s=window.speechSynthesis;if(!s)return;if(s.speaking){s.cancel();return}
+ const u=new SpeechSynthesisUtterance(bio);u.lang=L==="Hausa"?"ha-NG":"en-GB";s.speak(u)};
+$("#redo").onclick=()=>{window.speechSynthesis&&speechSynthesis.cancel();hist=[];$("#log").textContent="";$("#done").hidden=true;$("#chat").hidden=false;turn()};
+</script>
+</body>
+</html>
