@@ -104,11 +104,13 @@ footer h2{font-size:1.25rem;margin-bottom:var(--s1)}footer details{margin:0 0 4p
 @media(min-width:1000px){#plist{grid-template-columns:1fr 1fr 1fr}}
 h1{font-size:clamp(2rem,6vw,3rem)}a.brand{font-size:1.25rem}
 .filter{display:flex;gap:8px;margin:8px 0 16px}.filter .btn{padding:9px 18px}
+nav .btn[aria-current]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.member,body.in .guest{display:none!important}body.in .member{display:inline-block!important}
 </style>
 </head>
 <body>
 <main>
-<header><a href="/" class="brand">N'Daliri</a><nav aria-label="Main"><a class="btn alt" href="how-it-works.html">How it works</a><a class="btn alt guest" href="/#signin">Sign in</a><a class="btn alt member" href="/#me">My profile</a></nav></header>
+<header><a href="/" class="brand">N'Daliri</a><nav aria-label="Main"><a class="btn alt" href="/">Home</a><a class="btn alt" href="profiles.html" aria-current="page">View profiles</a><a class="btn alt" href="how-it-works.html">How it works</a><a class="btn alt guest" href="/#signin">Sign in</a><a class="btn alt member" href="/#me">My profile</a><button class="btn alt member" id="so" type="button">Sign out</button></nav></header>
 <section style="padding-top:var(--s2)" aria-labelledby="ppl">
 <h1 id="ppl">Profiles</h1>
 <p class="muted" id="hint" style="margin-top:8px"></p>
@@ -141,5 +143,6 @@ async function loadPeople(){try{const R=await (await fetch("/api/profiles")).jso
  document.querySelectorAll("#filter button").forEach(x=>x.onclick=()=>{only=x.dataset.g;document.querySelectorAll("#filter button").forEach(y=>{const on=y===x;y.className=on?"btn":"btn alt";y.setAttribute("aria-pressed",on)});loadPeople()});
  loadPeople()})();
 </script>
+<script>document.getElementById("so").onclick=async()=>{try{await fetch("/api/logout",{method:"POST"})}catch(e){}try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done")}catch(e){}location.href="/"};</script>
 </body>
 </html>
