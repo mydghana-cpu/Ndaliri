@@ -160,10 +160,10 @@ async function evaluate(){
       for(const r of await rate(p,others)){
         const o=others.find(x=>x.id===+r.id);if(!o||!['strong','possible','weak'].includes(r.rating))continue;
         const first=p.id<o.id;
-        await pool.query(`insert into matches(a,b,rating,common_a,common_b,concern,status) values($1,$2,$3,$4,$5,$6,$7) on conflict(a,b) do nothing`,
-          [first?p.id:o.id,first?o.id:p.id,r.rating,clean(first?r.for_person:r.for_candidate),clean(first?r.for_candidate:r.for_person),clean(r.check),r.rating==='weak'?'weak':'ready']);
+        stat.made+=(await pool.query(`insert into matches(a,b,rating,common_a,common_b,concern,status) values($1,$2,$3,$4,$5,$6,$7) on conflict(a,b) do nothing`,
+          [first?p.id:o.id,first?o.id:p.id,r.rating,clean(first?r.for_person:r.for_candidate),clean(first?r.for_candidate:r.for_person),clean(r.check),r.rating==='weak'?'weak':'ready'])).rowCount;
       }
-    }catch(e){console.error('matching failed for',p.id,e.message)}
+    }catch(e){console.error('matching failed for',p.id,e.message);stat.errors.push(e.message)}
   }
 }
 async function propose(){
@@ -173,7 +173,7 @@ async function propose(){
     const r=await pool.query(`update matches set status='proposed',proposed_at=now() where id=$1 and status='ready'
       and not exists(select 1 from matches x where x.${ACTIVE} and (x.a in($2,$3) or x.b in($2,$3)))
       and (select count(*) from users where id in($2,$3) and ${READY})=2 returning id`,[m.id,m.a,m.b]);
-    if(r.rowCount)for(const id of [m.a,m.b])await text(await person(id),`We found a ${m.rating==='strong'?'very promising':'promising'} match for you. Sign in to see and answer.`);
+    if(r.rowCount&&++stat.proposed)for(const id of [m.a,m.b])await text(await person(id),`We found a ${m.rating==='strong'?'very promising':'promising'} match for you. Sign in to see and answer.`);
   }
 }
 async function followUp(){
@@ -184,13 +184,15 @@ async function followUp(){
   // a connection nobody reports on is closed after 3 weeks, so both can be matched again
   await pool.query(`update matches set status='closed' where status='connected' and connected_at<now()-interval '21 days'`);
 }
-let running=false;
+let running=false,stat={made:0,proposed:0,errors:[]};
 async function runMatching(force){
-  if(running)return;running=true;
+  if(running)return {busy:true,errors:[]};running=true;stat={made:0,proposed:0,errors:[]};
   try{
     const h=new Date().getUTCHours(); // Ghana time; no texts to members at night
     if(force||(h>=8&&h<20)){await followUp();await evaluate();await propose()}
-  }catch(e){console.error('matching run failed',e)}finally{running=false}
+  }catch(e){console.error('matching run failed',e);stat.errors.push(e.message)}finally{running=false}
+  let c={};try{c=(await pool.query(`select count(*) filter (where ${READY} and gender='man')::int men,count(*) filter (where ${READY} and gender='woman')::int women,count(*) filter (where bio is not null)::int profiles,count(*) filter (where bio is not null and not matching)::int optedout from users`)).rows[0]}catch(e){}
+  return {...stat,...c};
 }
 let soon;const matchSoon=()=>{clearTimeout(soon);soon=setTimeout(runMatching,60000)};
 const rematch=async id=>{await pool.query("delete from matches where status in ('weak','ready') and (a=$1 or b=$1)",[id]);matchSoon()};
@@ -251,7 +253,7 @@ app.post('/api/match/report',lim(10),signedIn,wrap(async(q,s)=>{
 app.post('/api/admin/note',admin,wrap(async(q,s)=>{
   await pool.query('update matches set admin_note=$1,called=$2 where id=$3',[String(q.body.note||'').slice(0,1000),!!q.body.called,parseInt(q.body.id,10)||0]);s.json({ok:true});
 }));
-app.post('/api/admin/run',admin,wrap(async(q,s)=>{await runMatching(true);s.json({ok:true})}));
+app.post('/api/admin/run',admin,wrap(async(q,s)=>{s.json({ok:true,...(await runMatching(true))})}));
 
 (async()=>{
   await pool.query(`create table if not exists users(id serial primary key,phone text unique not null,name text not null,age int not null,lang text not null,bio text,profile_at timestamptz,created_at timestamptz default now());
