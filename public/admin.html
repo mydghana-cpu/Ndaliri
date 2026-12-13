@@ -80,7 +80,16 @@ function people(){
   if(u.public){const h=el("button","Hide");h.type="button";h.onclick=()=>act("user",{id:u.id,action:"hide"});row.append(h)}
   const d=el("button","Delete");d.type="button";d.onclick=()=>{if(confirm("Delete "+u.name+" for good? This cannot be undone."))act("user",{id:u.id,action:"delete"})};row.append(d);c.append(row);box.append(c)})}
 $("#login").onsubmit=e=>{e.preventDefault();key=$("#key").value;$("#err").textContent="";load()};
-$("#refresh").onclick=load;$("#run").onclick=async()=>{$("#run").disabled=true;$("#msg").textContent="Matching…";await act("run",{});$("#run").disabled=false};$("#find").oninput=people;$("#who").onchange=people;
+$("#refresh").onclick=load;$("#run").onclick=async()=>{$("#run").disabled=true;$("#msg").textContent="Matching…";
+ try{const r=await api("run",{});await load();let t;
+  if(r.busy)t="A matching run is already in progress. Try again in a minute.";
+  else{t=r.made+" new pairings rated, "+r.proposed+" matches proposed. People ready to match: "+(r.men||0)+" men, "+(r.women||0)+" women.";
+   if(!r.men||!r.women)t+=" Matching needs at least one man and one woman who finished a profile and turned on \"Find matches for me\".";
+   else if(!r.made&&!r.errors.length)t+=" No new pairs to rate: everyone ready has already been compared.";
+   if(r.optedout)t+=" "+r.optedout+" finished profile(s) have matching switched off.";
+   if(r.errors.length)t+=" Problem: "+r.errors[0]}
+  $("#msg").textContent=t}catch(x){$("#msg").textContent=x.message}
+ $("#run").disabled=false};$("#find").oninput=people;$("#who").onchange=people;
 $("#out").onclick=()=>{try{sessionStorage.removeItem("ndk")}catch(e){}location.reload()};
 if(key)load();
 </script>
