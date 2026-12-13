@@ -60,8 +60,12 @@ app.post('/api/chat',lim(120),wrap(async(q,s)=>{
   const id=uid(q);if(!id)return s.status(401).json({error:'Please verify your phone first.'});
   const u=(await pool.query('select * from users where id=$1',[id])).rows[0];if(!u)return s.status(401).json({error:'Please verify your phone first.'});
   const m=(Array.isArray(q.body.messages)?q.body.messages:[]).slice(-30).filter(x=>x&&(x.role==='user'||x.role==='assistant')&&typeof x.content==='string').map(x=>({role:x.role,content:x.content.slice(0,1000)}));
-  const t=await ai(rules(u),[{role:'user',content:'Begin with a short greeting and your first question.'},...m]);
-  if(t.startsWith('PROFILE:')){const raw=t.slice(8).trim(),mm=raw.match(/^([^\n]{3,90})\n\s*\n([\s\S]+)$/),bio=mm?mm[2].trim():raw,tag=mm?mm[1].trim():null;await pool.query('update users set bio=$1,tagline=$3,profile_at=now() where id=$2',[bio,id,tag]);await rematch(id);return s.json({done:true,bio,name:u.name,age:u.age})}
+  const fin=q.body.finish===true,more=q.body.more===true;
+  if((fin||more)&&(!m.length||m[m.length-1].role==='assistant'))m.push({role:'user',content:fin?'Please write my profile now.':'Please continue with your next question.'});
+  const extra=(fin?'\n\nThe person wants to stop the interview now. Reply with PROFILE: then the headline, a blank line, then the bio, using only what they have told you so far. Do not ask another question and do not invent details. If they said very little, write a short, honest profile from just that.':'')+(more&&!fin?'\n\nThe person has already seen a first version of their profile and wants to add more. Ask short questions, one at a time, about things not yet covered. Do not write the profile until they ask you to.':'');
+  const t=await ai(rules(u)+extra,[{role:'user',content:'Begin with a short greeting and your first question.'},...m]);
+  const pi=t.indexOf('PROFILE:');
+  if(pi>=0||fin){const raw=(pi>=0?t.slice(pi+8):t).trim(),mm=raw.match(/^([^\n]{3,90})\n\s*\n([\s\S]+)$/),bio=mm?mm[2].trim():raw,tag=mm?mm[1].trim():null;await pool.query('update users set bio=$1,tagline=$3,profile_at=now() where id=$2',[bio,id,tag]);await rematch(id);return s.json({done:true,bio,name:u.name,age:u.age})}
   s.json({text:t});
 }));
 async function checkOtp(p,code){
