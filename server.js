@@ -1,7 +1,7 @@
 const express=require('express'),{Pool}=require('pg'),crypto=require('crypto'),rateLimit=require('express-rate-limit');
 const E=process.env;
 const pool=new Pool({connectionString:E.DATABASE_URL,ssl:E.DATABASE_URL&&!/localhost|127\.0\.0\.1/.test(E.DATABASE_URL)?{rejectUnauthorized:false}:false});
-const app=express();app.set('trust proxy',1);app.use(express.json({limit:'50kb'}));app.use(express.static('public'));
+const app=express();app.set('trust proxy',1);app.use(express.json({limit:'50kb'}));app.use(express.static('public',{extensions:['html']}));
 const sign=v=>crypto.createHmac('sha256',E.SESSION_SECRET||'dev').update(v).digest('hex');
 const phoneOf=p=>{p=String(p||'').replace(/\D/g,'');if(p.startsWith('0'))p='233'+p.slice(1);return /^233\d{9}$/.test(p)?p:null};
 const uid=req=>{const m=(req.headers.cookie||'').match(/nd=(\d+)\.([a-f0-9]+)/);return m&&sign(m[1])===m[2]?+m[1]:null};
