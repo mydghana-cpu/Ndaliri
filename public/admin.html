@@ -73,6 +73,7 @@ function render(){
   c.append(el("span",m.reported_at?"Reported":m.status,m.reported_at||m.status==="connected"?"tag hot":"tag"),el("span",m.rating,"tag"),person(A),el("p",m.a_feedback?"Says: "+F[m.a_feedback]:Y(m.a_yes),"muted"),person(B),el("p",m.b_feedback?"Says: "+F[m.b_feedback]:Y(m.b_yes),"muted"),el("p","In common: "+(m.common_a||"")));
   if(m.concern)c.append(el("p","AI says check: "+m.concern));
   if(m.chat_flag)c.append(el("p","A message asking about money was blocked.","tag hot"));
+  if(m.shared&&m.shared.length)c.append(el("p","Number shared by "+m.shared.map(i=>(by.get(i)||{}).name).join(" and "),"tag"));
   if(m.reported_at)c.append(el("p","Reported by "+(by.get(m.reported_by)||{}).name+": "+(m.report||"no reason given")));
   mb.append(c)});
  people()}
