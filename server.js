@@ -212,10 +212,11 @@ async function propose(){
 async function followUp(){
   const old=(await pool.query(`update matches set status='declined' where status='proposed' and proposed_at<now()-interval '7 days' returning *`)).rows;
   for(const m of old)for(const [id,yes] of [[m.a,m.a_yes],[m.b,m.b_yes]])if(yes)await text(await person(id),'Your last match did not answer in time. We will keep looking for you.');
-  const due=(await pool.query(`update matches set checkin_at=now() where status='connected' and checkin_at is null and connected_at<now()-interval '3 days' returning *`)).rows;
+  const due=(await pool.query(`update matches set checkin_at=now() where status='connected' and checkin_at is null and meet_at<now()-interval '3 days' returning *`)).rows;
   for(const m of due)for(const id of [m.a,m.b])await text(await person(id),'Have you two met? Sign in and tell us how it went.');
   // a connection nobody reports on is closed after 3 weeks, so both can be matched again
   await pool.query(`update matches set status='closed' where status='connected' and connected_at<now()-interval '21 days'`);
+  await pool.query("delete from messages where at<now()-interval '30 days'");
 }
 let running=false,stat={made:0,proposed:0,errors:[]};
 async function runMatching(force){
@@ -241,7 +242,7 @@ app.get('/api/match',signedIn,wrap(async(q,s)=>{
   let current=null;const history=[];
   for(const m of rows){
     const mine=m.a===q.me,o=await person(mine?m.b:m.a),joined=!!m.connected_at,said=mine?m.a_feedback:m.b_feedback;
-    const x={id:m.id,status:m.status,name:o.name,age:o.age,bio:o.bio,common:mine?m.common_a:m.common_b,answered:!!(mine?m.a_yes:m.b_yes),theyAnswered:!!(mine?m.b_yes:m.a_yes),feedback:said,phone:joined?'+'+o.phone:null,place:joined?MEET:null};
+    const x={id:m.id,status:m.status,name:o.name,age:o.age,bio:o.bio,common:mine?m.common_a:m.common_b,answered:!!(mine?m.a_yes:m.b_yes),theyAnswered:!!(mine?m.b_yes:m.a_yes),feedback:said,phone:m.meet_at?'+'+o.phone:null,place:m.meet_at?MEET:null};
     if(!current&&['proposed','connected'].includes(m.status))current=x;else history.push(x);
   }
   s.json({matching:me.matching,flagged:me.flagged,written:!!me.bio,current,history});
@@ -259,10 +260,53 @@ app.post('/api/match/answer',lim(30),signedIn,wrap(async(q,s)=>{
   const both=await pool.query("update matches set status='connected',connected_at=now() where id=$1 and status='proposed' and a_yes and b_yes returning id",[m.id]);
   if(both.rowCount){
     const me=await person(q.me),o=await person(otherId);
-    await text(me,`You both said yes! ${o.name}: +${o.phone}. Meet in daytime at ${MEET} and tell someone you trust.`);
-    await text(o,`You both said yes! ${me.name}: +${me.phone}. Meet in daytime at ${MEET} and tell someone you trust.`);
-    if(E.ADMIN_PHONE)await text({id:0,phone:phoneOf(E.ADMIN_PHONE)},`Couple agreed to meet: ${me.name} +${me.phone} and ${o.name} +${o.phone}. Call to follow up.`);
+    await text(me,`You both said yes! Say hello to ${o.name} in the chat on N'Daliri.`);
+    await text(o,`You both said yes! Say hello to ${me.name} in the chat on N'Daliri.`);
+    starter(m.id).catch(e=>console.error('starter failed',e.message));
   }else if(changed.rowCount)await text(await person(otherId),'Good news: your match said yes. Sign in to give your answer.');
+  s.json({ok:true});
+}));
+async function starter(id){
+  const m=(await pool.query('select * from matches where id=$1',[id])).rows[0];if(!m)return;
+  const A=await person(m.a),B=await person(m.b);let t;
+  try{t=await ai("You are the friendly N'Daliri mediator. Two people have agreed to be introduced and can now chat before deciding to meet. Reply in plain English with a one-sentence welcome, then three short, light conversation starters on separate lines, each starting with a dash. Use their common ground. No phone numbers, no pressure, under 70 words in total.",[{role:'user',content:`Person 1: ${A.name}, ${A.age}. ${A.bio}\nPerson 2: ${B.name}, ${B.age}. ${B.bio}\nCommon ground: ${m.common_a||''}`}],300)}
+  catch(e){t=`Welcome, ${A.name} and ${B.name}. Take your time getting to know each other. When you both feel ready, tap "I'd like to meet".\n- What does a perfect Sunday look like for you?\n- What are you most proud of this year?\n- What kind of home do you hope to build?`}
+  await pool.query('insert into messages(match_id,from_id,body) values($1,null,$2)',[id,t.slice(0,800)]);
+}
+app.get('/api/talk',signedIn,wrap(async(q,s)=>{
+  const m=(await pool.query('select * from matches where id=$1 and (a=$2 or b=$2)',[parseInt(q.query.id,10)||0,q.me])).rows[0];
+  if(!m||!m.connected_at)return s.status(404).json({error:'No chat here.'});
+  const mine=m.a===q.me;
+  await pool.query(`update matches set ${mine?'a_seen':'b_seen'}=now() where id=$1`,[m.id]);
+  const ms=(await pool.query('select id,from_id,body from messages where match_id=$1 and id>$2 order by id limit 100',[m.id,parseInt(q.query.since,10)||0])).rows;
+  s.json({messages:ms.map(x=>({id:x.id,body:x.body,mine:x.from_id===q.me,med:x.from_id==null})),iMeet:mine?m.a_meet:m.b_meet,meet_at:m.meet_at,closed:m.status==='closed'});
+}));
+const MONEY=/\b(momo|mobile\s*money|send\s+(me\s+)?(some\s+)?(money|cash|airtime|credit)|loan|western\s*union|bitcoin|gift\s*card|investment)\b/i;
+app.post('/api/talk',lim(60),signedIn,wrap(async(q,s)=>{
+  const m=await mineMatch(q),t=String(q.body.text||'').trim().slice(0,500);
+  if(!m||m.status!=='connected'||!t)return s.status(400).json({error:'This chat is closed.'});
+  if(m.meet_at)return s.status(400).json({error:'You can call each other now.'});
+  if(/\d(?:[\s().-]*\d){6,}/.test(t))return s.status(400).json({error:'Please keep phone numbers out of the chat. You swap them when you both choose to meet.'});
+  if(MONEY.test(t)){await pool.query('update matches set chat_flag=true where id=$1',[m.id]);return s.status(400).json({error:'For your safety, please do not ask for or send money.'})}
+  await pool.query('insert into messages(match_id,from_id,body) values($1,$2,$3)',[m.id,q.me,t]);
+  const mine=m.a===q.me,other=mine?m.b:m.a,seen=mine?m.b_seen:m.a_seen,noted=mine?m.b_noted:m.a_noted,ncol=mine?'b_noted':'a_noted';
+  if((!seen||Date.now()-new Date(seen)>120000)&&(!noted||Date.now()-new Date(noted)>3*3600000)){
+    await pool.query(`update matches set ${ncol}=now() where id=$1`,[m.id]);
+    await text(await person(other),`${(await person(q.me)).name} sent you a message. Sign in to reply.`);
+  }
+  s.json({ok:true});
+}));
+app.post('/api/talk/meet',lim(20),signedIn,wrap(async(q,s)=>{
+  const m=await mineMatch(q);if(!m||m.status!=='connected')return s.status(400).json({error:'This chat is closed.'});
+  const col=m.a===q.me?'a_meet':'b_meet',other=m.a===q.me?m.b:m.a;
+  await pool.query(`update matches set ${col}=true where id=$1`,[m.id]);
+  const both=await pool.query('update matches set meet_at=now() where id=$1 and a_meet and b_meet and meet_at is null returning id',[m.id]);
+  const me=await person(q.me),o=await person(other);
+  if(both.rowCount){
+    await text(me,`You both want to meet! ${o.name}: +${o.phone}. Meet in daytime at ${MEET} and tell someone you trust.`);
+    await text(o,`You both want to meet! ${me.name}: +${me.phone}. Meet in daytime at ${MEET} and tell someone you trust.`);
+    if(E.ADMIN_PHONE)await text({id:0,phone:phoneOf(E.ADMIN_PHONE)},`Couple agreed to meet: ${me.name} +${me.phone} and ${o.name} +${o.phone}. Call to follow up.`);
+  }else await text(o,`${me.name} would like to meet you. Sign in to answer.`);
   s.json({ok:true});
 }));
 app.post('/api/match/feedback',lim(30),signedIn,wrap(async(q,s)=>{
@@ -286,6 +330,7 @@ app.post('/api/match/report',lim(10),signedIn,wrap(async(q,s)=>{
 app.post('/api/admin/note',admin,wrap(async(q,s)=>{
   await pool.query('update matches set admin_note=$1,called=$2 where id=$3',[String(q.body.note||'').slice(0,1000),!!q.body.called,parseInt(q.body.id,10)||0]);s.json({ok:true});
 }));
+app.get('/api/admin/chat/:id',admin,wrap(async(q,s)=>{s.json({messages:(await pool.query('select from_id,body from messages where match_id=$1 order by id',[parseInt(q.params.id,10)||0])).rows})}));
 app.post('/api/admin/run',admin,wrap(async(q,s)=>{s.json({ok:true,...(await runMatching(true))})}));
 
 (async()=>{
@@ -305,7 +350,17 @@ app.post('/api/admin/run',admin,wrap(async(q,s)=>{s.json({ok:true,...(await runM
   alter table users add column if not exists voice_type text;
   alter table users add column if not exists pw text;
   alter table users add column if not exists pw_fails int not null default 0;
-  alter table users add column if not exists pw_lock timestamptz`);
+  alter table users add column if not exists pw_lock timestamptz;
+  alter table matches add column if not exists a_meet boolean not null default false;
+  alter table matches add column if not exists b_meet boolean not null default false;
+  alter table matches add column if not exists meet_at timestamptz;
+  alter table matches add column if not exists a_seen timestamptz;
+  alter table matches add column if not exists b_seen timestamptz;
+  alter table matches add column if not exists a_noted timestamptz;
+  alter table matches add column if not exists b_noted timestamptz;
+  alter table matches add column if not exists chat_flag boolean not null default false;
+  create table if not exists messages(id serial primary key,match_id int not null references matches(id) on delete cascade,from_id int,body text not null,at timestamptz not null default now());
+  create index if not exists messages_match on messages(match_id,id)`);
   app.listen(E.PORT||3000,()=>console.log('N\'Daliri running'));
   setTimeout(runMatching,30000);setInterval(runMatching,3600000);
 })();
