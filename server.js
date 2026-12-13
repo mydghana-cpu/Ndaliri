@@ -7,6 +7,11 @@ const phoneOf=p=>{p=String(p||'').replace(/\D/g,'');if(p.startsWith('0'))p='233'
 const uid=req=>{const m=(req.headers.cookie||'').match(/nd=(\d+)\.([a-f0-9]+)/);return m&&sign(m[1])===m[2]?+m[1]:null};
 const lim=n=>rateLimit({windowMs:600000,max:n,standardHeaders:true,message:{error:'Too many tries. Please wait a few minutes.'}});
 const wrap=f=>(q,s)=>f(q,s).catch(e=>{console.error(e);s.status(500).json({error:'Something went wrong. Please try again.'})});
+const scrypt=require('util').promisify(crypto.scrypt);
+const hashPw=async pw=>{const salt=crypto.randomBytes(16);return salt.toString('hex')+':'+(await scrypt(pw,salt,32)).toString('hex')};
+const okPw=async(pw,h)=>{const [sa,k]=String(h||'').split(':');if(!sa||!k)return false;const d=await scrypt(String(pw),Buffer.from(sa,'hex'),32),b=Buffer.from(k,'hex');return d.length===b.length&&crypto.timingSafeEqual(d,b)};
+const pwOk=p=>typeof p==='string'&&p.length>=8&&p.length<=100;
+const setSess=(s,id,remember)=>s.setHeader('Set-Cookie',`nd=${id}.${sign(String(id))}; HttpOnly; Secure; SameSite=Lax; Path=/${remember?`; Max-Age=${60*60*24*90}`:''}`);
 
 async function sms(to,msg){
   if(!E.ARKESEL_API_KEY){console.log('[dev] SMS to',to,':',msg);return}
@@ -32,15 +37,16 @@ app.post('/api/otp',lim(8),wrap(async(q,s)=>{
 app.post('/api/verify',lim(20),wrap(async(q,s)=>{
   const {code,name,age,lang,gender,matching}=q.body,p=phoneOf(q.body.phone);
   const n=String(name||'').trim().slice(0,40),a=+age;
+  if(!pwOk(q.body.password))return s.status(400).json({error:'Choose a password of at least 8 characters.'});
   if(!p||!n||!(a>=22&&a<=45)||!['English','Hausa','Dagbani'].includes(lang)||!['man','woman'].includes(gender))return s.status(400).json({error:'Please check your details.'});
   const o=(await pool.query('select * from otps where phone=$1',[p])).rows[0];
   if(!o||new Date(o.expires)<new Date()||o.tries>=5)return s.status(400).json({error:'That code has expired. Ask for a new one.'});
   await pool.query('update otps set tries=tries+1 where phone=$1',[p]);
   if(o.hash!==sign(p+String(code).trim()))return s.status(400).json({error:'That code is not right.'});
   await pool.query('delete from otps where phone=$1',[p]);
-  const u=(await pool.query(`insert into users(phone,name,age,lang,public,gender,matching) values($1,$2,$3,$4,$5,$6,$7) on conflict(phone) do update set name=$2,age=$3,lang=$4,public=$5,gender=coalesce(users.gender,$6),matching=$7 and not users.flagged returning id,bio`,[p,n,a,lang,!!q.body.consent,gender,!!matching])).rows[0];
+  const u=(await pool.query(`insert into users(phone,name,age,lang,public,gender,matching,pw) values($1,$2,$3,$4,$5,$6,$7,$8) on conflict(phone) do update set name=$2,age=$3,lang=$4,public=$5,gender=coalesce(users.gender,$6),matching=$7 and not users.flagged,pw=$8,pw_fails=0,pw_lock=null returning id,bio`,[p,n,a,lang,!!q.body.consent,gender,!!matching,await hashPw(q.body.password)])).rows[0];
   const id=String(u.id);
-  s.setHeader('Set-Cookie',`nd=${id}.${sign(id)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${60*60*24*90}`);
+  setSess(s,id,q.body.remember!==false);
   s.json({ok:true,bio:u.bio});
 }));
 app.post('/api/chat',lim(120),wrap(async(q,s)=>{
@@ -58,13 +64,29 @@ async function checkOtp(p,code){
   if(o.hash!==sign(p+String(code).trim()))return 'That code is not right.';
   await pool.query('delete from otps where phone=$1',[p]);return null;
 }
+app.post('/api/signin',lim(40),wrap(async(q,s)=>{
+  const p=phoneOf(q.body.phone),bad={error:'Phone number or password is not right.'};
+  if(!p||typeof q.body.password!=='string')return s.status(400).json(bad);
+  const u=(await pool.query('select id,name,age,lang,bio,public,gender,matching,pw,pw_lock from users where phone=$1',[p])).rows[0];
+  if(u&&u.pw_lock&&new Date(u.pw_lock)>new Date())return s.status(429).json({error:'Too many wrong tries. Please wait 15 minutes, or use the code option.'});
+  if(u&&!u.pw)return s.status(400).json({error:'This number has no password yet. Use the code option below to set one.'});
+  if(!u||!(await okPw(q.body.password,u.pw))){
+    if(u)await pool.query(`update users set pw_lock=case when pw_fails+1>=5 then now()+interval '15 minutes' else pw_lock end,pw_fails=case when pw_fails+1>=5 then 0 else pw_fails+1 end where id=$1`,[u.id]);
+    return s.status(400).json(bad);
+  }
+  await pool.query('update users set pw_fails=0,pw_lock=null where id=$1',[u.id]);
+  setSess(s,u.id,q.body.remember!==false);
+  s.json({ok:true,name:u.name,age:u.age,lang:u.lang,bio:u.bio,public:u.public,gender:u.gender,matching:u.matching});
+}));
 app.post('/api/login',lim(20),wrap(async(q,s)=>{
   const p=phoneOf(q.body.phone);if(!p)return s.status(400).json({error:'Enter a Ghana phone number, like 024 123 4567.'});
   const u=(await pool.query('select id,name,age,lang,bio,public,gender,matching from users where phone=$1',[p])).rows[0];
+  if(!pwOk(q.body.password))return s.status(400).json({error:'Choose a new password of at least 8 characters.'});
   const bad=await checkOtp(p,q.body.code);if(bad)return s.status(400).json({error:bad});
   if(!u)return s.status(404).json({error:'No profile for this number yet. Please sign up.'});
+  await pool.query('update users set pw=$1,pw_fails=0,pw_lock=null where id=$2',[await hashPw(q.body.password),u.id]);
   const id=String(u.id);
-  s.setHeader('Set-Cookie',`nd=${id}.${sign(id)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${60*60*24*90}`);
+  setSess(s,id,q.body.remember!==false);
   s.json({ok:true,name:u.name,age:u.age,lang:u.lang,bio:u.bio,public:u.public,gender:u.gender,matching:u.matching});
 }));
 app.get('/api/me',wrap(async(q,s)=>{const id=uid(q);if(!id)return s.json({});s.json((await pool.query('select name,age,lang,bio,public,gender,matching,(voice is not null) as voice from users where id=$1',[id])).rows[0]||{})}));
@@ -269,7 +291,10 @@ app.post('/api/admin/run',admin,wrap(async(q,s)=>{s.json({ok:true,...(await runM
   alter table matches add column if not exists called boolean not null default false;
   alter table users add column if not exists tagline text;
   alter table users add column if not exists voice bytea;
-  alter table users add column if not exists voice_type text`);
+  alter table users add column if not exists voice_type text;
+  alter table users add column if not exists pw text;
+  alter table users add column if not exists pw_fails int not null default 0;
+  alter table users add column if not exists pw_lock timestamptz`);
   app.listen(E.PORT||3000,()=>console.log('N\'Daliri running'));
   setTimeout(runMatching,30000);setInterval(runMatching,3600000);
 })();
