@@ -1,6 +1,6 @@
 # N'Daliri
 
-Phone-verified sign-up, AI interview in English, Hausa or Dagbani, and saved profiles.
+Phone-verified sign-up, AI interview in English, saved profiles, AI matching, chat and an admin page.
 
 ## Run locally
 1. `npm install`
@@ -14,5 +14,5 @@ Without an Arkesel key, the SMS code prints in the terminal.
 3. Create a Web Service from the repo: build `npm install`, start `npm start`.
 4. Add the variables from `.env.example`. Register your sender ID with Arkesel first.
 
-Tables are created automatically. Conversations are never stored; only the finished profile is.
-See all profiles: GET /api/admin/users with header `x-admin-key: <ADMIN_KEY>`.
+Tables are created automatically. Interview conversations are not stored on the server; only the finished profile is. Chats between matches are deleted after 30 days.
+Admin page: `/admin` (needs `ADMIN_KEY`).
