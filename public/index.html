@@ -107,6 +107,7 @@ footer h2{font-size:1.25rem;margin-bottom:var(--s1)}footer details{margin:0 0 4p
 .cm.them{align-self:flex-start;background:var(--line)}
 .cm.med{align-self:center;background:none;color:var(--muted);text-align:center;max-width:95%}
 .chact{display:flex;flex-wrap:wrap;gap:0 16px;margin-top:4px}
+.cm audio{display:block;max-width:100%}
 </style>
 </head>
 <body>
@@ -197,18 +198,34 @@ function chatView(box,m){
  const h=document.createElement("h3");h.textContent=m.name+", "+m.age;
  const list=document.createElement("div");list.className="chat";list.setAttribute("aria-live","polite");
  const row=document.createElement("form");row.className="send";const inp=document.createElement("input");inp.maxLength=500;inp.placeholder="Message";inp.setAttribute("aria-label","Message");inp.autocomplete="off";
- const go=document.createElement("button");go.className="btn";go.type="submit";go.textContent="Send";row.append(inp,go);
+ const go=document.createElement("button");go.className="btn";go.type="submit";go.textContent="Send";const mic=document.createElement("button");mic.type="button";mic.className="btn alt";mic.textContent="Voice";mic.setAttribute("aria-label","Record a voice message");
+ if(!window.MediaRecorder||!navigator.mediaDevices)mic.hidden=true;
+ let rc=null,rt=null;
+ mic.onclick=async()=>{if(rc){rc.stop();return}err.textContent="";
+  try{const st=await navigator.mediaDevices.getUserMedia({audio:true}),ch=[];rc=new MediaRecorder(st);
+   rc.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};
+   rc.onstop=async()=>{st.getTracks().forEach(t=>t.stop());clearTimeout(rt);const type=(rc.mimeType||"audio/webm").split(";")[0];rc=null;mic.textContent="Voice";const blob=new Blob(ch,{type});
+    if(blob.size<2000)return;if(blob.size>550000){err.textContent="That is too long. Keep it under 30 seconds.";return}
+    try{const r=await fetch("/api/talk/voice?id="+m.id,{method:"POST",headers:{"Content-Type":type},body:blob});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Could not send.");await poll()}catch(x){err.textContent=x.message}};
+   rc.start();mic.textContent="Stop and send";rt=setTimeout(()=>{if(rc)rc.stop()},30000)
+  }catch(e){err.textContent="Allow the microphone to send a voice message."}};
+ row.append(inp,mic,go);
  const err=document.createElement("p");err.className="err";err.setAttribute("role","alert");
  const wrap=document.createElement("div");wrap.className="chatwrap";const main=document.createElement("div");
  const acts=document.createElement("div");acts.className="rail";
  const lk=(t,cls,f)=>{const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=t;b.onclick=f;acts.append(b);return b};
  if(m.phone){const n=document.createElement("a");n.className="btn";n.href="tel:"+m.phone;n.textContent=m.phone;main.append(n)}
  const meet=lk("Let's meet","main",async()=>{if(!confirm("Ask to meet? If you both agree, you will see each other's phone number."))return;meet.disabled=true;try{await api("/api/talk/meet",{id:m.id});await poll()}catch(x){err.textContent=x.message;meet.disabled=false}});
+ const shr=lk("Share my number","",async()=>{if(!confirm("Share your phone number with "+m.name+"?"))return;try{await api("/api/talk/number",{id:m.id});await poll()}catch(x){err.textContent=x.message}});if(m.phone)shr.hidden=true;
  lk("End chat","",async()=>{if(!confirm("End this chat for good? Neither of you can send more messages."))return;try{await api("/api/match/feedback",{id:m.id,result:"not_for_me"});openId=0;await loadMatch()}catch(x){err.textContent=x.message}});
  lk("Report","",async()=>{const t=prompt("What happened? This pauses their account.");if(t===null)return;try{await api("/api/match/report",{id:m.id,reason:t});openId=0;await loadMatch()}catch(x){err.textContent=x.message}});
  main.append(list,row,err);wrap.append(main,acts);box.append(h,wrap);bioToggle(box,m.name,m.bio);
  let last=0,timer=null;
- const draw=ms=>{ms.forEach(x=>{if(x.id<=last)return;last=x.id;const b=document.createElement("div");b.className="cm "+(x.mine?"me":x.med?"med":"them");b.textContent=x.body;list.append(b)});if(ms.length)list.scrollTop=list.scrollHeight};
+ const draw=ms=>{ms.forEach(x=>{if(x.id<=last)return;last=x.id;const b=document.createElement("div");b.className="cm "+(x.mine?"me":x.med?"med":"them");
+   if(x.kind==="voice"){const a=document.createElement("audio");a.controls=true;a.preload="none";a.src="/api/talk/voice/"+x.id;b.append(a)}
+   else if(x.kind==="number"){if(x.mine)b.textContent="You shared your number";else{b.append(m.name+"'s number: ");const a=document.createElement("a");a.href="tel:"+x.body;a.textContent=x.body;a.style.color="inherit";b.append(a)}}
+   else b.textContent=x.body;
+   list.append(b)});if(ms.length)list.scrollTop=list.scrollHeight};
  async function poll(){if(!document.body.contains(list)){clearInterval(timer);return}if(document.hidden||!list.offsetParent)return;
   try{const r=await fetch("/api/talk?id="+m.id+"&since="+last);if(!r.ok)return;const d=await r.json();draw(d.messages);
    if(d.closed||(d.meet_at&&!m.phone)){clearInterval(timer);loadMatch();return}
