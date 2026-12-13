@@ -19,11 +19,18 @@ async function sms(to,msg){
   const j=await r.json().catch(()=>({}));console.log('Arkesel',r.status,JSON.stringify(j));if(!r.ok||(j.status&&String(j.status).toLowerCase()!=='success'))throw new Error('sms rejected');
 }
 async function ai(system,messages,max=700){
-  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':E.ANTHROPIC_API_KEY,'anthropic-version':'2023-06-01','content-type':'application/json'},body:JSON.stringify({model:E.MODEL||'claude-sonnet-5-5',max_tokens:max,system,messages})});
-  if(!r.ok)throw new Error('ai failed '+r.status);
-  return (await r.json()).content.map(c=>c.text||'').join('').trim();
+  for(let i=0;i<3;i++){
+    try{
+      const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':E.ANTHROPIC_API_KEY,'anthropic-version':'2023-06-01','content-type':'application/json'},body:JSON.stringify({model:E.MODEL||'claude-sonnet-5-5',max_tokens:max,system,messages}),signal:AbortSignal.timeout(45000)});
+      if(r.ok)return (await r.json()).content.map(c=>c.text||'').join('').trim();
+      if(![429,500,502,503,529].includes(r.status))throw new Error('ai failed '+r.status);
+      console.error('ai retry, status',r.status);
+    }catch(e){if(i===2||/ai failed/.test(e.message))throw e;console.error('ai retry',e.message)}
+    await new Promise(z=>setTimeout(z,1500*(i+1)));
+  }
+  throw new Error('ai busy');
 }
-const rules=u=>`You are a warm, respectful matchmaker for marriage-minded singles in Tamale and the Northern Region of Ghana. You are interviewing ${u.name}, aged ${u.age}${u.gender?', a '+u.gender:''}, to write their profile. Speak only in ${u.lang}, in simple, friendly words. Ask exactly one short question at a time. Cover: where they are from and live, work, family and faith values (ask gently), what they enjoy, their personality, and what they want in a partner and in marriage. Never ask for photos, phone numbers, addresses or surnames. After about 8 answers, or when told to finish, reply with nothing except the word PROFILE: then a short headline of at most 10 words on its own line, then a blank line, then a first-person bio of about 110 words in ${u.lang}, warm and honest, without their surname or contact details.`;
+const rules=u=>`You are a warm, respectful matchmaker for marriage-minded singles in Tamale and the Northern Region of Ghana. You are interviewing ${u.name}, aged ${u.age}${u.gender?', a '+u.gender:''}, to write their profile. ${u.lang==='Dagbani'?'Speak in simple, clear English. The person may answer in Dagbani, English or a mix. Understand what you can, and if you are unsure what they mean, ask them kindly to say it in simpler words or in English. Never write Dagbani sentences yourself, because you may get them wrong.':'Speak only in '+u.lang+', in simple, friendly words.'} Ask exactly one short question at a time. Cover: where they are from and live, work, family and faith values (ask gently), what they enjoy, their personality, and what they want in a partner and in marriage. Never ask for photos, phone numbers, addresses or surnames. After about 8 answers, or when told to finish, reply with nothing except the word PROFILE: then a short headline of at most 10 words on its own line, then a blank line, then a first-person bio of about 110 words in ${u.lang==='Dagbani'?'English':u.lang}, warm and honest, without their surname or contact details.`;
 
 app.post('/api/otp',lim(8),wrap(async(q,s)=>{
   const p=phoneOf(q.body.phone);if(!p)return s.status(400).json({error:'Enter a Ghana phone number, like 024 123 4567.'});
