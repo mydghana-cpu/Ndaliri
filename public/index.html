@@ -104,6 +104,8 @@ footer h2{font-size:1.25rem;margin-bottom:var(--s1)}footer details{margin:0 0 4p
 <div><label for="lang">Language</label><select id="lang"><option value="English">English</option><option value="Hausa">Hausa</option><option value="Dagbani">Dagbani</option></select></div>
 </div>
 <div style="margin-bottom:16px"><label for="ph">Phone number</label><input id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="024 123 4567"></div>
+<div style="margin-bottom:16px"><label for="pw">Choose a password</label><input id="pw" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters"></div>
+<label class="chk"><input id="rem" type="checkbox" checked> Keep me signed in on this phone</label>
 <label class="chk"><input id="cons" type="checkbox"> Show my first name, age and bio to visitors, so people can find me. I can change this later.</label>
 <label class="chk"><input id="mm" type="checkbox"> Find matches for me and text me about them. My matches can see my first name, age and bio.</label>
 <p class="muted" style="font-size:.95rem">By continuing you agree to our <a href="#notices">privacy notice and terms</a>.</p>
@@ -111,8 +113,12 @@ footer h2{font-size:1.25rem;margin-bottom:var(--s1)}footer details{margin:0 0 4p
 <p class="err" id="e1" role="alert"></p>
 </form>
 <p class="muted" id="sil">Already have a profile? <a href="#start" id="si2">Sign in</a></p>
-<div id="signin" hidden><label for="sp">Phone number</label><input id="sp" type="tel" inputmode="tel" autocomplete="tel" placeholder="024 123 4567" style="margin-bottom:16px"><button class="btn" id="sc" type="button">Send me a code</button>
-<div id="sv2" hidden style="margin-top:16px"><label for="scode">Code we texted you</label><input id="scode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="max-width:200px;margin-bottom:16px"><br><button class="btn" id="sv" type="button">Sign in</button></div><p class="err" id="e4" role="alert"></p></div>
+<div id="signin" hidden><label for="sp">Phone number</label><input id="sp" type="tel" inputmode="tel" autocomplete="username" placeholder="024 123 4567" style="margin-bottom:16px">
+<div id="spwbox"><label for="spw">Password</label><input id="spw" type="password" autocomplete="current-password" style="margin-bottom:12px">
+<label class="chk"><input id="srem" type="checkbox" checked> Keep me signed in on this phone</label>
+<button class="btn" id="spwgo" type="button">Sign in</button>
+<p style="margin:16px 0 0"><button class="more" id="sc" type="button">Forgot your password, or no password yet? Send me a code</button></p></div>
+<div id="sv2" hidden style="margin-top:16px"><label for="scode">Code we texted you</label><input id="scode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="max-width:200px;margin-bottom:16px"><label for="snp">New password</label><input id="snp" type="password" autocomplete="new-password" placeholder="At least 8 characters" style="margin-bottom:16px"><button class="btn" id="sv" type="button">Set password and sign in</button></div><p class="err" id="e4" role="alert"></p></div>
 
 <div id="otp" hidden><label for="code">Code we texted you</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="max-width:200px;margin-bottom:16px"><br><button class="btn" id="vf" type="button">Confirm and continue</button><p class="err" id="e3" role="alert"></p></div>
 
@@ -144,7 +150,7 @@ footer h2{font-size:1.25rem;margin-bottom:var(--s1)}footer details{margin:0 0 4p
 </section>
 
 <footer id="notices"><h2>Notices</h2>
-<details><summary>Privacy notice</summary><p>We collect your first name, age, whether you are a man or a woman, phone number and the profile written from your interview. Your phone number is not shown to visitors, and is shared with a match only if you both say yes. The N'Daliri team can see it. We use it to send sign-in codes and, later, to arrange introductions. Your answers are sent to an AI service to write your profile. We do not keep the conversation, only the finished profile. We save who you say you are interested in; the N'Daliri team can see it, and it helps choose matches. The other person is not told. If you turn on matching, an AI service compares your profile with others, your matches see your first name, age and bio, and we text you about progress. Your phone number is given to a match only after you both say yes. If you answer by voice, your browser's speech service may process your voice. If you record a voice intro, we store the recording and play it only to signed-in members while your profile is shown. Your first name, age and bio are shown to visitors only if you tick the box that allows it, and you can untick it at any time. To see, correct or delete your data, email harrunalansah@gmail.com.</p></details>
+<details><summary>Privacy notice</summary><p>We collect your first name, age, whether you are a man or a woman, phone number and the profile written from your interview. Your phone number is not shown to visitors, and is shared with a match only if you both say yes. The N'Daliri team can see it. We use it to send sign-in codes and, later, to arrange introductions. Your answers are sent to an AI service to write your profile. We do not keep the conversation, only the finished profile. We save who you say you are interested in; the N'Daliri team can see it, and it helps choose matches. The other person is not told. If you turn on matching, an AI service compares your profile with others, your matches see your first name, age and bio, and we text you about progress. Your phone number is given to a match only after you both say yes. If you answer by voice, your browser's speech service may process your voice. If you record a voice intro, we store the recording and play it only to signed-in members while your profile is shown. Your first name, age and bio are shown to visitors only if you tick the box that allows it, and you can untick it at any time. Your password is stored in scrambled form, never as readable text. To see, correct or delete your data, email harrunalansah@gmail.com.</p></details>
 <details><summary>Safety notice</summary><p>Meet in a busy public place such as a restaurant or Jubilee Park, in daytime. Tell a friend or family member where you are going and who you are meeting. Never send money or share your bank or mobile money details with someone you met here. If anyone makes you uncomfortable, leave and tell us.</p></details>
 <details><summary>Terms of use</summary><p>N'Daliri is free and is for single adults aged 22 to 45 in the Northern Region who are looking to marry. Be honest in your profile. Do not use the site to harass, scam or pretend to be someone else. We may remove a profile that breaks these rules. Introductions are suggestions only: N'Daliri cannot guarantee a match or vouch for anyone you meet.</p></details>
 <p>N'Daliri is a project of MYD Innovations, part of Betterway Group LBG, Tamale.</p></footer>
@@ -198,13 +204,14 @@ $("#intro").addEventListener("submit",async e=>{e.preventDefault();
  if(!n){$("#e1").textContent="Please enter your first name.";return}
  if(!$("#gender").value){$("#e1").textContent="Please choose man or woman.";return}
  if(!(a>=22&&a<=45)){$("#e1").textContent="N'Daliri is for people aged 22 to 45.";return}
+ if($("#pw").value.length<8){$("#e1").textContent="Choose a password of at least 8 characters.";return}
  $("#e1").textContent="";$("#sub").disabled=true;
  try{await api("/api/otp",{phone:$("#ph").value});$("#intro").hidden=true;$("#otp").hidden=false;$("#code").focus()}
  catch(x){$("#e1").textContent=x.message}
  $("#sub").disabled=false;
 });
 $("#vf").onclick=async()=>{$("#e3").textContent="";$("#vf").disabled=true;L=$("#lang").value;
- try{localStorage.removeItem("nd_hist");pubFlag=$("#cons").checked;setAuto($("#mm").checked);const r=await api("/api/verify",{phone:$("#ph").value,code:$("#code").value,name:$("#name").value.trim(),age:+$("#age").value,lang:L,gender:$("#gender").value,matching:$("#mm").checked,consent:$("#cons").checked});
+ try{localStorage.removeItem("nd_hist");pubFlag=$("#cons").checked;setAuto($("#mm").checked);const r=await api("/api/verify",{phone:$("#ph").value,code:$("#code").value,name:$("#name").value.trim(),age:+$("#age").value,lang:L,gender:$("#gender").value,matching:$("#mm").checked,consent:$("#cons").checked,password:$("#pw").value,remember:$("#rem").checked});
   if(r.bio){bio=r.bio;show($("#name").value.trim(),$("#age").value)}else chat()
  }catch(x){$("#e3").textContent=x.message}
  $("#vf").disabled=false};
@@ -251,8 +258,10 @@ async function loadPeople(){try{const R=await (await fetch("/api/profiles")).jso
 loadPeople();
 (async()=>{try{const u=await (await fetch("/api/me")).json();if(u&&u.name){needGender(u.gender);setAuto(u.matching);bio=u.bio||"";L=u.lang||"English";pubFlag=!!u.public;if(bio)show(u.name,u.age);else chat()}}catch(e){}})();
 $("#si").onclick=$("#si2").onclick=e=>{e.preventDefault();$("#intro").hidden=true;$("#sil").hidden=true;$("#signin").hidden=false;location.hash="start";$("#sp").focus()};
-$("#sc").onclick=async()=>{$("#e4").textContent="";try{await api("/api/otp",{phone:$("#sp").value});$("#sv2").hidden=false;$("#scode").focus()}catch(x){$("#e4").textContent=x.message}};
-$("#sv").onclick=async()=>{$("#e4").textContent="";try{const r=await api("/api/login",{phone:$("#sp").value,code:$("#scode").value});try{localStorage.removeItem("nd_hist")}catch(e){}needGender(r.gender);setAuto(r.matching);bio=r.bio||"";L=r.lang||"English";pubFlag=!!r.public;if(bio)show(r.name,r.age);else chat()}catch(x){$("#e4").textContent=x.message}};
+$("#spwgo").onclick=async()=>{$("#e4").textContent="";$("#spwgo").disabled=true;try{const r=await api("/api/signin",{phone:$("#sp").value,password:$("#spw").value,remember:$("#srem").checked});try{localStorage.removeItem("nd_hist")}catch(e){}needGender(r.gender);setAuto(r.matching);bio=r.bio||"";L=r.lang||"English";pubFlag=!!r.public;if(bio)show(r.name,r.age);else chat()}catch(x){$("#e4").textContent=x.message}$("#spwgo").disabled=false};
+$("#spw").addEventListener("keydown",e=>{if(e.key==="Enter")$("#spwgo").click()});
+$("#sc").onclick=async()=>{$("#e4").textContent="";try{await api("/api/otp",{phone:$("#sp").value});$("#sv2").hidden=false;$("#spwbox").hidden=true;$("#scode").focus()}catch(x){$("#e4").textContent=x.message}};
+$("#sv").onclick=async()=>{$("#e4").textContent="";try{const r=await api("/api/login",{phone:$("#sp").value,code:$("#scode").value,password:$("#snp").value,remember:true});try{localStorage.removeItem("nd_hist")}catch(e){}needGender(r.gender);setAuto(r.matching);bio=r.bio||"";L=r.lang||"English";pubFlag=!!r.public;if(bio)show(r.name,r.age);else chat()}catch(x){$("#e4").textContent=x.message}};
 // Enter key presses the matching button, once at a time
 [["#code","#vf"],["#sp","#sc"],["#scode","#sv"],["#name","#sub"],["#age","#sub"],["#ph","#sub"]].forEach(([i,b])=>$(i).addEventListener("keydown",e=>{if(e.key!=="Enter")return;e.preventDefault();if(!e.repeat)$(b).click()}));
 ["#sc","#sv"].forEach(id=>{const b=$(id),run=b.onclick;b.onclick=async()=>{b.disabled=true;await run();b.disabled=false}});
