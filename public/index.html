@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#F4F7F8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0E1A20" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FFF5F9" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#1E0B16" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="N'Daliri"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" type="image/png" href="/icons/icon-192.png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <title>N'Daliri: meet someone serious and ready</title>
@@ -13,11 +13,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,700&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#FBF7F2;--surface:#FFFFFF;--text:#2A1C16;--muted:#6B564B;--line:#E4D6C8;--accent:#A8431F;--on-accent:#FFFFFF;--danger:#A32B2B;
+:root{--bg:#FFF5F9;--surface:#FFFFFF;--text:#2D0A1E;--muted:#6E4A5E;--line:#F5C2D6;--accent:#D81B60;--on-accent:#FFFFFF;--danger:#B3261E;
 --s1:8px;--s2:16px;--s3:24px;--s4:48px;--s5:96px;--r:12px;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1A1310;--surface:#261C17;--text:#F6EDE6;--muted:#C4B0A3;--line:#46352C;--accent:#F0946A;--on-accent:#2A1006;--danger:#FF9B9B;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#1A1310;--surface:#261C17;--text:#F6EDE6;--muted:#C4B0A3;--line:#46352C;--accent:#F0946A;--on-accent:#2A1006;--danger:#FF9B9B;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1E0B16;--surface:#2E1224;--text:#FFF0F6;--muted:#E2BDD0;--line:#5A2A45;--accent:#FF5C9A;--on-accent:#2D0A1E;--danger:#FF9B9B;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1E0B16;--surface:#2E1224;--text:#FFF0F6;--muted:#E2BDD0;--line:#5A2A45;--accent:#FF5C9A;--on-accent:#2D0A1E;--danger:#FF9B9B;color-scheme:dark}
 *{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--text);font:400 1.0625rem/1.5 Figtree,system-ui,sans-serif}
@@ -192,7 +192,7 @@ input,select,textarea{font-size:max(16px,1rem)}img{max-width:100%;height:auto}
 <p id="n0" class="note" hidden>We collect your first name, age, whether you are a man or a woman, phone number and the profile written from your interview. Your phone number is not shown to visitors, and is shared with a match only if you both choose to meet. The N'Daliri team can see it. We use it to send sign-in codes and updates about your matches. Your answers are sent to an AI service to write your profile. We do not keep the conversation, only the finished profile. We save who you say you are interested in; the N'Daliri team can see it, and it helps choose matches. The other person is not told. If you turn on matching, an AI service compares your profile with others, your matches see your first name, age and bio, and we text you about progress. If you both say yes you can chat on the site. Your phone number is given to a match only after you both choose to meet. Your first name, age and bio are shown to visitors only if you tick the box that allows it, and you can untick it at any time. Messages between matched members are kept for 30 days and then deleted. A chat stays open until one of you ends or reports it. Our team cannot read them on the admin page. An automatic check blocks requests for money. Your password is stored in scrambled form, never as readable text. To see, correct or delete your data, email harrunalansah@gmail.com.</p>
 <p id="n1" class="note" hidden>Meet in a busy public place such as a restaurant or Jubilee Park, in daytime. Tell a friend or family member where you are going and who you are meeting. Never send money or share your bank or mobile money details with someone you met here. If anyone makes you uncomfortable, leave and tell us.</p>
 <p id="n2" class="note" hidden>N'Daliri is free and is for single adults aged 22 to 45 in the Northern Region who are looking to marry. Be honest in your profile. Do not use the site to harass, scam or pretend to be someone else. We may remove a profile that breaks these rules. Introductions are suggestions only: N'Daliri cannot guarantee a match or vouch for anyone you meet.</p>
-<p>N'Daliri is a project of MYD Innovations, part of Betterway Group LBG, Tamale.</p></footer>
+</footer>
 </main>
 <script>
 const $=s=>document.querySelector(s);
@@ -358,5 +358,6 @@ $("#mp").onclick=e=>{e.preventDefault();setTab("me");goStart()};
 $("#so").onclick=async()=>{await api("/api/logout");try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done")}catch(e){}location.reload()};
 </script>
 <script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}))</script>
+<script src="/install.js" defer></script>
 </body>
 </html>

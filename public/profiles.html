@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#F4F7F8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0E1A20" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FFF5F9" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#1E0B16" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="N'Daliri"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" type="image/png" href="/icons/icon-192.png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <title>N'Daliri profiles</title>
@@ -12,11 +12,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,700&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#FBF7F2;--surface:#FFFFFF;--text:#2A1C16;--muted:#6B564B;--line:#E4D6C8;--accent:#A8431F;--on-accent:#FFFFFF;--danger:#A32B2B;
+:root{--bg:#FFF5F9;--surface:#FFFFFF;--text:#2D0A1E;--muted:#6E4A5E;--line:#F5C2D6;--accent:#D81B60;--on-accent:#FFFFFF;--danger:#B3261E;
 --s1:8px;--s2:16px;--s3:24px;--s4:48px;--s5:96px;--r:12px;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1A1310;--surface:#261C17;--text:#F6EDE6;--muted:#C4B0A3;--line:#46352C;--accent:#F0946A;--on-accent:#2A1006;--danger:#FF9B9B;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#1A1310;--surface:#261C17;--text:#F6EDE6;--muted:#C4B0A3;--line:#46352C;--accent:#F0946A;--on-accent:#2A1006;--danger:#FF9B9B;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1E0B16;--surface:#2E1224;--text:#FFF0F6;--muted:#E2BDD0;--line:#5A2A45;--accent:#FF5C9A;--on-accent:#2D0A1E;--danger:#FF9B9B;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1E0B16;--surface:#2E1224;--text:#FFF0F6;--muted:#E2BDD0;--line:#5A2A45;--accent:#FF5C9A;--on-accent:#2D0A1E;--danger:#FF9B9B;color-scheme:dark}
 *{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--text);font:400 1.0625rem/1.5 Figtree,system-ui,sans-serif}
@@ -153,5 +153,6 @@ async function loadPeople(){try{const R=await (await fetch("/api/profiles")).jso
 </script>
 <script>document.getElementById("so").onclick=async()=>{try{await fetch("/api/logout",{method:"POST"})}catch(e){}try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done")}catch(e){}location.href="/"};</script>
 <script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}))</script>
+<script src="/install.js" defer></script>
 </body>
 </html>
