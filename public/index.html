@@ -105,7 +105,7 @@ footer h2{font-size:1.25rem;margin-bottom:var(--s1)}footer details{margin:0 0 4p
 </head>
 <body>
 <main>
-<header><a href="/" class="brand">N'Daliri</a><nav aria-label="Main"><a class="btn alt" href="#ppl">View profiles</a><a class="btn alt" href="how-it-works.html">How it works</a><a class="btn alt member" id="mine" href="#start">My profile</a><button class="btn alt member" id="so" type="button">Sign out</button><button class="btn alt guest" id="si" type="button">Sign in</button></nav></header>
+<header><a href="/" class="brand">N'Daliri</a><nav aria-label="Main"><a class="btn alt" href="profiles.html">View profiles</a><a class="btn alt" href="how-it-works.html">How it works</a><a class="btn alt member" id="mine" href="#start">My profile</a><button class="btn alt member" id="so" type="button">Sign out</button><button class="btn alt guest" id="si" type="button">Sign in</button></nav></header>
 
 <div class="hero guest">
 <h1>Meet someone who is serious and <span class="circ">ready<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M8 24 C4 8 40 2 70 5 C98 8 99 30 70 36 C40 42 6 36 12 16"/></svg></span>.</h1>
@@ -113,12 +113,6 @@ footer h2{font-size:1.25rem;margin-bottom:var(--s1)}footer details{margin:0 0 4p
 <a class="btn" href="#start">Build my profile</a>
 <img class="pic" src="couple.jpg" width="960" height="640" alt="A young man and woman talking over coffee in a courtyard">
 </div>
-
-<section aria-labelledby="ppl">
-<h2 id="ppl">People on N'Daliri</h2>
-<div id="plist" aria-live="polite" tabindex="0"></div>
-<a class="btn guest" href="#start">Build my profile</a>
-</section>
 
 <section id="start" aria-labelledby="try">
 <h2 id="try">Build your profile</h2>
@@ -187,7 +181,7 @@ let autoDone=false,moreMode=false,wantFin=false,hist=[],busy=false,bio="",pubFla
 const api=async(p,b,wait=70000)=>{const r=await fetch(p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{}),signal:AbortSignal.timeout(wait)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Something went wrong. Please try again.");return j};
 const say=(t,c)=>{const d=document.createElement("div");d.className="b "+c;d.textContent=t;$("#log").append(d);d.scrollIntoView({block:"nearest"})};
 const needGender=g=>{$("#gq").hidden=!!g};
-document.querySelectorAll("#gq [data-g]").forEach(b=>b.onclick=async()=>{try{await api("/api/gender",{gender:b.dataset.g});needGender(1);loadPeople()}catch(x){alert(x.message)}});
+document.querySelectorAll("#gq [data-g]").forEach(b=>b.onclick=async()=>{try{await api("/api/gender",{gender:b.dataset.g});needGender(1)}catch(x){alert(x.message)}});
 let autoOn=false;
 const bioToggle=(box,name,text)=>{const b=document.createElement("button"),p=document.createElement("p");b.type="button";b.className="more small";b.textContent="View "+name+"'s bio";b.setAttribute("aria-expanded","false");p.className="muted biotext";p.textContent=text;p.hidden=true;
  b.onclick=()=>{p.hidden=!p.hidden;b.textContent=(p.hidden?"View ":"Hide ")+name+"'s bio";b.setAttribute("aria-expanded",!p.hidden)};box.append(b,p)};
@@ -236,7 +230,7 @@ async function loadMatch(){try{const r=await fetch("/api/match");if(!r.ok)return
  if(d.history.length){add("h3","Past matches");d.history.forEach(h=>{const p=add("p",h.name+", "+h.age+(h.phone?" \u00b7 ":""));if(h.phone){const a=add("a",h.phone,"",p);a.href="tel:"+h.phone}})}
 }catch(e){}}
 const setAuto=on=>{autoOn=!!on;$("#auto").checked=autoOn};
-const signedIn=()=>{loadMatch();document.body.classList.add("in");$("#try").textContent="Your profile";$("#ppl").textContent="People you may like";$("#signin").hidden=true;$("#sil").hidden=true;$("#intro").hidden=true;loadPeople()};
+const signedIn=()=>{loadMatch();document.body.classList.add("in");$("#try").textContent="Your profile";$("#signin").hidden=true;$("#sil").hidden=true;$("#intro").hidden=true };
 const show=(n,a)=>{signedIn();$("#signin").hidden=true;$("#sil").hidden=true;$("#pub").checked=pubFlag;$("#pn").textContent=n;$("#pa").textContent=a+" years old";$("#pb").textContent=bio;fold();$("#intro").hidden=$("#otp").hidden=$("#chat").hidden=true;$("#done").hidden=false};
 async function turn(){
  if(busy)return;busy=true;$("#e2").textContent="";$("#retry").hidden=true;$("#go").disabled=$("#fin").disabled=true;
@@ -282,18 +276,6 @@ $("#fin").onclick=()=>{if(busy)return;wantFin=true;turn()};
 $("#play").onclick=()=>{const s=window.speechSynthesis;if(!s)return;if(s.speaking){s.cancel();return}
  const u=new SpeechSynthesisUtterance(bio);u.lang="en-GB";s.speak(u)};
 $("#redo").onclick=()=>{window.speechSynthesis&&speechSynthesis.cancel();hist=[];moreMode=false;wantFin=false;try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done")}catch(e){}$("#log").textContent="";$("#done").hidden=true;$("#chat").hidden=false;turn()};
-async function loadPeople(){try{const R=await (await fetch("/api/profiles")).json(),l=R.list;const b=$("#plist"),me=document.body.classList.contains("in");b.textContent="";
- if(!l.length){b.textContent=R.note==="none-women"?"No women have chosen to show their profile yet.":R.note==="none-men"?"No men have chosen to show their profile yet.":me?"No one else has chosen to show their profile yet.":"No profiles yet. Be one of the first.";return}
- if(me){const n=document.createElement("p");n.className="muted";n.style.cssText="grid-column:1/-1;margin:0;font-size:.95rem";n.textContent="Your interest is private. It helps us choose your matches.";b.append(n)}
- l.forEach(p=>{const d=document.createElement("div");d.className="pp";const h=document.createElement("h3");h.textContent=p.name+", "+p.age;const sum=p.tagline||(p.bio.length>110?p.bio.slice(0,110).replace(/\s+\S*$/,"")+"\u2026":p.bio);const t=document.createElement("p");t.textContent=sum;d.append(h,t);
-  if(p.bio.length>sum.length){const r=document.createElement("button");r.type="button";r.className="more";r.textContent="Read more";r.setAttribute("aria-expanded","false");r.onclick=()=>{const o=r.getAttribute("aria-expanded")==="true";t.textContent=o?sum:p.bio;r.textContent=o?"Read more":"Show less";r.setAttribute("aria-expanded",String(!o))};d.append(r)}
-  if(me){const f=document.createElement("div");f.className="pfoot";const k=document.createElement("button");k.type="button";k.className=p.liked?"btn":"btn alt";k.textContent=p.liked?"Interested \u2713":"I'm interested";k.setAttribute("aria-pressed",!!p.liked);
-   const m=document.createElement("p");m.className="match";m.setAttribute("role","status");
-   k.onclick=async()=>{k.disabled=true;try{await api("/api/interest",{id:p.id,on:!p.liked});await loadPeople()}catch(x){m.textContent=x.message;k.disabled=false}};
-   const rp=document.createElement("button");rp.type="button";rp.className="more small muted";rp.textContent="Report";rp.onclick=async()=>{const t=prompt("What is wrong with this profile?");if(t===null)return;try{await api("/api/report",{id:p.id,reason:t});m.textContent="Thank you. Our team will look at it.";rp.disabled=true}catch(x){m.textContent=x.message}};
-   f.append(k,rp);d.append(f,m)}
-  b.append(d)})}catch(e){$("#plist").textContent="Could not load profiles. Please refresh the page."}}
-loadPeople();
 (async()=>{try{const u=await (await fetch("/api/me")).json();if(u&&u.name){needGender(u.gender);setAuto(u.matching);bio=u.bio||"";pubFlag=!!u.public;if(bio)show(u.name,u.age);else chat()}}catch(e){}})();
 $("#si").onclick=$("#si2").onclick=e=>{e.preventDefault();$("#intro").hidden=true;$("#sil").hidden=true;$("#signin").hidden=false;goStart();$("#sp").focus({preventScroll:true})};
 $("#spwgo").onclick=async()=>{$("#e4").textContent="";$("#spwgo").disabled=true;try{const r=await api("/api/signin",{phone:$("#sp").value,password:$("#spw").value,remember:$("#srem").checked});try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done")}catch(e){}needGender(r.gender);setAuto(r.matching);bio=r.bio||"";pubFlag=!!r.public;if(bio)show(r.name,r.age);else chat()}catch(x){$("#e4").textContent=x.message}$("#spwgo").disabled=false};
@@ -308,12 +290,13 @@ const goStart=()=>{openStart();$("#start").scrollIntoView({behavior:matchMedia("
 document.querySelectorAll('a[href="#start"]:not(#si2)').forEach(a=>a.addEventListener("click",e=>{e.preventDefault();history.replaceState(null,"","#start");goStart()}));
 addEventListener("hashchange",()=>{if(location.hash==="#start")goStart()});
 if(location.hash==="#start")goStart();
+if(location.hash==="#signin")$("#si").click();
 // Enter key presses the matching button, once at a time
 [["#sp","#spw"],["#scode","#snp"]].forEach(([a,b])=>$(a).addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();if(!$(b).closest("[hidden]"))$(b).focus()}}));
 [["#code","#vf"],["#snp","#sv"],["#name","#sub"],["#age","#sub"],["#ph","#sub"]].forEach(([i,b])=>$(i).addEventListener("keydown",e=>{if(e.key!=="Enter")return;e.preventDefault();if(!e.repeat)$(b).click()}));
 ["#sc","#sv"].forEach(id=>{const b=$(id),run=b.onclick;b.onclick=async()=>{b.disabled=true;await run();b.disabled=false}});
 $("#auto").onchange=()=>api("/api/matching",{on:$("#auto").checked}).then(loadMatch).catch(x=>{alert(x.message);$("#auto").checked=!$("#auto").checked});
-$("#pub").onchange=()=>api("/api/consent",{public:$("#pub").checked}).then(loadPeople).catch(()=>{});
+$("#pub").onchange=()=>api("/api/consent",{public:$("#pub").checked}).catch(()=>{});
 function fold(){const p=$("#pb"),b=$("#pbmore");p.classList.add("clamp");b.textContent="Read more";b.setAttribute("aria-expanded","false");requestAnimationFrame(()=>{b.hidden=!p.offsetParent?bio.length<150:p.scrollHeight<=p.clientHeight+1})}
 $("#pbmore").onclick=()=>{const short=$("#pb").classList.toggle("clamp");$("#pbmore").textContent=short?"Read more":"Show less";$("#pbmore").setAttribute("aria-expanded",!short)};
 $("#setbtn").onclick=()=>{const hid=$("#settings").hidden=!$("#settings").hidden;$("#setbtn").setAttribute("aria-expanded",!hid)};
@@ -321,7 +304,7 @@ $("#mine").addEventListener("click",()=>{document.body.classList.add("mine");fol
 const editing=on=>{$("#ed").hidden=!on;$("#pb").hidden=$("#edit").hidden=on;$("#e5").textContent=""};
 $("#edit").onclick=()=>{$("#eb").value=bio;editing(true);$("#eb").focus()};
 $("#cancel").onclick=()=>editing(false);
-$("#save").onclick=async()=>{try{const r=await api("/api/bio",{bio:$("#eb").value});bio=r.bio;$("#pb").textContent=bio;editing(false);fold();loadPeople()}catch(x){$("#e5").textContent=x.message}};
+$("#save").onclick=async()=>{try{const r=await api("/api/bio",{bio:$("#eb").value});bio=r.bio;$("#pb").textContent=bio;editing(false);fold()}catch(x){$("#e5").textContent=x.message}};
 $("#so").onclick=async()=>{await api("/api/logout");try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done")}catch(e){}location.reload()};
 </script>
 </body>
