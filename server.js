@@ -244,7 +244,9 @@ app.get('/api/match',signedIn,wrap(async(q,s)=>{
     const mine=m.a===q.me,o=await person(mine?m.b:m.a),said=mine?m.a_feedback:m.b_feedback;
     if(o.flagged)continue;
     const unread=(await pool.query('select count(*)::int n from messages where match_id=$1 and from_id=$2 and at>coalesce($3::timestamptz,\'epoch\')',[m.id,o.id,mine?m.a_seen:m.b_seen])).rows[0].n;
-    const x={id:m.id,status:m.status,name:o.name,age:o.age,bio:o.bio,common:mine?m.common_a:m.common_b,answered:!!(mine?m.a_yes:m.b_yes),theyAnswered:!!(mine?m.b_yes:m.a_yes),feedback:said,checkin:!!m.checkin_at,phone:m.meet_at?'+'+o.phone:null,place:m.meet_at?MEET:null,ended:!!m.ended_at,unread};
+    const lm=(await pool.query('select body,at,from_id,kind from messages where match_id=$1 order by id desc limit 1',[m.id])).rows[0],seen=mine?m.b_seen:m.a_seen;
+    const preview=lm?{body:lm.kind==='number'?'Phone number shared':lm.body,at:lm.at,mine:lm.from_id===q.me,read:!!seen&&new Date(seen)>=new Date(lm.at)}:null;
+    const x={preview,id:m.id,status:m.status,name:o.name,age:o.age,bio:o.bio,common:mine?m.common_a:m.common_b,answered:!!(mine?m.a_yes:m.b_yes),theyAnswered:!!(mine?m.b_yes:m.a_yes),feedback:said,checkin:!!m.checkin_at,phone:m.meet_at?'+'+o.phone:null,place:m.meet_at?MEET:null,ended:!!m.ended_at,unread};
     if(!current&&!m.ended_at&&['proposed','connected'].includes(m.status))current=x;
     if(!last&&m.connected_at)last=x;
     if(m.connected_at&&(!m.ended_at||m.meet_at))chats.push(x);
@@ -286,16 +288,16 @@ app.get('/api/talk',signedIn,wrap(async(q,s)=>{
   if(!m||!m.connected_at)return s.status(404).json({error:'No chat here.'});
   const mine=m.a===q.me;
   const sc=mine?'a_seen':'b_seen';
-  await pool.query(`update matches set ${sc}=now() where id=$1 and (${sc} is null or ${sc}<now()-interval '15 seconds')`,[m.id]);
-  const since=parseInt(q.query.since,10)||0,load=async()=>(await pool.query('select id,from_id,body,kind from messages where match_id=$1 and id>$2 order by id limit 100',[m.id,since])).rows;
+  await pool.query(`update matches set ${sc}=now() where id=$1 and (${sc} is null or ${sc}<now()-interval '15 seconds' or ${sc}<(select max(at) from messages where match_id=$1 and from_id<>$2))`,[m.id,q.me]);
+  const since=parseInt(q.query.since,10)||0,load=async()=>(await pool.query('select id,from_id,body,kind,at from messages where match_id=$1 and id>$2 order by id limit 100',[m.id,since])).rows;
   let ms=await load();
   if(!ms.length&&q.query.wait==='1'){
     await new Promise(res=>{let done=false;const set=waiters.get(m.id)||new Set();waiters.set(m.id,set);
       const fin=()=>{if(done)return;done=true;clearTimeout(t);set.delete(fin);res()};const t=setTimeout(fin,20000);set.add(fin);q.on('close',fin)});
     ms=await load();
   }
-  const f=(await pool.query('select a_meet,b_meet,meet_at,ended_at,reported_at from matches where id=$1',[m.id])).rows[0];
-  s.json({messages:ms.map(x=>({id:x.id,body:x.body,kind:x.kind||'text',mine:x.from_id===q.me,med:x.from_id==null})),iMeet:mine?f.a_meet:f.b_meet,meet_at:f.meet_at,closed:!!(f.ended_at||f.reported_at)});
+  const f=(await pool.query('select a_meet,b_meet,a_seen,b_seen,meet_at,ended_at,reported_at from matches where id=$1',[m.id])).rows[0];
+  s.json({messages:ms.map(x=>({id:x.id,body:x.body,kind:x.kind||'text',mine:x.from_id===q.me,med:x.from_id==null,at:x.at})),read:mine?f.b_seen:f.a_seen,iMeet:mine?f.a_meet:f.b_meet,meet_at:f.meet_at,closed:!!(f.ended_at||f.reported_at)});
 }));
 const MONEY=/\b(send|lend|give|transfer|borrow)\s+(me|us)\b[^.?!]{0,30}\b(money|cash|airtime|credit|momo|cedis|ghs|loan)\b|\b(send|lend|transfer)\s+(me\s+|us\s+)?(ghs\s*|gh₵\s*)?\d+\s*(cedis|ghs)?\b|\b(can|could|may)\s+i\s+borrow\b|\bmomo\s+me\b|\bi\s+need\b[^.?!]{0,20}\b(money|cash|loan|airtime)\b|\b(western\s*union|bitcoin|gift\s*card)\b/i;
 app.post('/api/talk',lim(60),signedIn,wrap(async(q,s)=>{
