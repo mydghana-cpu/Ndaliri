@@ -4,20 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#FFF5F9" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#1E0B16" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#140C26" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="N'Daliri"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" type="image/png" href="/icons/icon-192.png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <title>N'Daliri: meet someone serious and ready</title>
+<meta property="og:type" content="website"><meta property="og:title" content="N'Daliri: meet someone serious and ready"><meta property="og:description" content="Marriage-minded matchmaking for singles in Tamale and northern Ghana."><meta property="og:url" content="https://ndaliri.onrender.com/"><meta property="og:image" content="https://ndaliri.onrender.com/preview.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="629"><meta name="twitter:card" content="summary_large_image">
 <meta name="claude:search" content="A matchmaking website for single people aged 22 to 45 in Tamale and the Northern Region of Ghana who want to marry. An AI interviews you in simple English and writes your profile, with no photos. Think of a village matchmaker moved online. The name N'Daliri means my soulmate in Dagbani.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,700&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#FFF5F9;--surface:#FFFFFF;--text:#2D0A1E;--muted:#6E4A5E;--line:#F5C2D6;--accent:#D81B60;--on-accent:#FFFFFF;--danger:#B3261E;
+:root{--bg:#FFFFFF;--surface:#F5F1FF;--text:#1E1238;--muted:#5B4F77;--line:#E3D7FF;--accent:#6B2BE0;--on-accent:#FFFFFF;--pop:#FF3D7F;--on-pop:#1E1238;--danger:#B3261E;
 --s1:8px;--s2:16px;--s3:24px;--s4:48px;--s5:96px;--r:12px;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1E0B16;--surface:#2E1224;--text:#FFF0F6;--muted:#E2BDD0;--line:#5A2A45;--accent:#FF5C9A;--on-accent:#2D0A1E;--danger:#FF9B9B;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#1E0B16;--surface:#2E1224;--text:#FFF0F6;--muted:#E2BDD0;--line:#5A2A45;--accent:#FF5C9A;--on-accent:#2D0A1E;--danger:#FF9B9B;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#140C26;--surface:#22163D;--text:#F5F1FF;--muted:#C9BEE6;--line:#43326E;--accent:#A97CFF;--on-accent:#140C26;--danger:#FF9B9B;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#140C26;--surface:#22163D;--text:#F5F1FF;--muted:#C9BEE6;--line:#43326E;--accent:#A97CFF;--on-accent:#140C26;--danger:#FF9B9B;color-scheme:dark}
 *{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--text);font:400 1.0625rem/1.5 Figtree,system-ui,sans-serif}
@@ -32,7 +33,7 @@ header{padding:var(--s3) 0;font-family:Literata,Georgia,serif;font-weight:700;fo
 .hero p{font-size:1.2rem;margin-top:var(--s3)}
 .circ{position:relative;display:inline-block;padding:0 .12em}
 .circ svg{position:absolute;inset:-14% -10%;width:120%;height:128%;overflow:visible}
-.circ path{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round}
+.circ path{fill:none;stroke:var(--pop);stroke-width:3;stroke-linecap:round}
 .btn{display:inline-block;min-height:44px;padding:11px 22px;border:0;border-radius:var(--r);background:var(--accent);color:var(--on-accent);font:600 1rem Figtree,system-ui,sans-serif;cursor:pointer;text-decoration:none;transition:opacity .2s}
 .btn:hover{opacity:.88}.btn:active{opacity:.75}.btn:disabled{opacity:.5;cursor:default}
 .btn.alt{background:transparent;color:var(--text);border:1.5px solid var(--text)}
@@ -65,7 +66,7 @@ body:not(.in):not(.open) #start{display:none}
 body.in main{display:flex;flex-direction:column}body.in #start{order:1}body.in main>section[aria-labelledby="ppl"]{order:2}body.in footer{order:3}
 .ptitle{font-size:1.05rem!important}.bar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;list-style:none;padding:0;margin:8px 0 12px}
 .bar li{border-top:8px solid var(--line);border-radius:4px;padding-top:6px;text-align:center;font-size:.72rem;line-height:1.2;color:var(--muted)}
-.bar li.ok{border-color:var(--accent);color:var(--text);font-weight:600}.bar li.now{border-color:#E0A458;color:var(--text)}
+.bar li.ok{border-color:var(--accent);color:var(--text);font-weight:600}.bar li.now{border-color:var(--pop);color:var(--text)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #match a:not(.btn){color:var(--accent)}
 .pp .btn{margin-top:12px}.pp .match{margin-top:8px;color:var(--accent);font-weight:600}
@@ -79,11 +80,11 @@ body.in .panel{padding:14px}
 .chatwrap .chat{height:46vh;max-height:none;margin:8px 0;padding:8px;border:1px solid var(--line);border-radius:var(--r)}
 .chatwrap .send input{min-width:0}.chatwrap .send .btn{padding:11px 14px}
 .chatrow{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 14px;margin-bottom:8px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--bg);color:var(--text);font:inherit;cursor:pointer;text-align:left}
-.chatrow .new{background:var(--accent);color:var(--on-accent);border-radius:99px;padding:2px 10px;font-size:.85rem;font-weight:600}
+.chatrow .new{background:var(--pop);color:var(--on-pop);border-radius:99px;padding:2px 10px;font-size:.85rem;font-weight:600}
 .tabbar{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:2px solid var(--line);margin-bottom:16px}
 .tabbar button{min-height:48px;background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;color:var(--muted);font:600 1rem Figtree,system-ui,sans-serif;cursor:pointer}
 .tabbar button[aria-selected="true"]{color:var(--text);border-bottom-color:var(--accent)}
-#badge{background:var(--accent);color:var(--on-accent);border-radius:99px;padding:1px 8px;font-size:.8rem}
+#badge{background:var(--pop);color:var(--on-pop);border-radius:99px;padding:1px 8px;font-size:.8rem}
 body.in #try{display:none}body.in #start{padding-top:0}body.in .panel{margin-top:0}body.in footer{padding-top:8px}#match h3{margin-top:12px}#match .actions{margin:12px 0}
 .rail{display:flex;flex-direction:column;gap:8px;padding-top:8px}
 .rail button{min-height:56px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--bg);color:var(--text);font:600 .8rem/1.2 Figtree,system-ui,sans-serif;cursor:pointer;padding:6px}
@@ -128,7 +129,7 @@ input,select,textarea{font-size:max(16px,1rem)}img{max-width:100%;height:auto}
 <h1>Meet someone who is serious and <span class="circ">ready<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M8 24 C4 8 40 2 70 5 C98 8 99 30 70 36 C40 42 6 36 12 16"/></svg></span>.</h1>
 <p>For single people in Tamale and across northern Ghana. Answer a few questions, get a profile without a photo, and we introduce you to people who are serious too.</p>
 <a class="btn" href="#start">Build my profile</a>
-<img class="pic" src="couple.jpg" width="960" height="640" alt="A young man and woman talking over coffee in a courtyard">
+<img class="pic" src="couple.jpg" width="960" height="720" alt="A young man and woman talking over coffee in a courtyard">
 </div>
 
 <section id="start" aria-labelledby="try">
