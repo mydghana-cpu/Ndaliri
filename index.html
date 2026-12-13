@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#F4F7F8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0E1A20" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="N'Daliri"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" type="image/png" href="/icons/icon-192.png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<title>N'Daliri: meet someone serious and ready</title>
+<meta name="claude:search" content="A matchmaking website for single people aged 22 to 45 in Tamale and the Northern Region of Ghana who want to marry. An AI interviews you in simple English and writes your profile, with no photos. Think of a village matchmaker moved online. The name N'Daliri means my soulmate in Dagbani.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,700&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FBF7F2;--surface:#FFFFFF;--text:#2A1C16;--muted:#6B564B;--line:#E4D6C8;--accent:#A8431F;--on-accent:#FFFFFF;--danger:#A32B2B;
+--s1:8px;--s2:16px;--s3:24px;--s4:48px;--s5:96px;--r:12px;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1A1310;--surface:#261C17;--text:#F6EDE6;--muted:#C4B0A3;--line:#46352C;--accent:#F0946A;--on-accent:#2A1006;--danger:#FF9B9B;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1A1310;--surface:#261C17;--text:#F6EDE6;--muted:#C4B0A3;--line:#46352C;--accent:#F0946A;--on-accent:#2A1006;--danger:#FF9B9B;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font:400 1.0625rem/1.5 Figtree,system-ui,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:0 var(--s2)}
+h1,h2{font-family:Literata,Georgia,serif;text-wrap:balance;margin:0}
+h1{font-size:clamp(2.4rem,7vw,4.5rem);line-height:1.05;letter-spacing:-.02em;font-weight:700;max-width:16ch}
+h2{font-size:clamp(1.6rem,4vw,2.25rem);line-height:1.15;font-weight:500}
+p{text-wrap:pretty;max-width:65ch;margin:0 0 var(--s2)}
+.muted{color:var(--muted)}
+header{padding:var(--s3) 0;font-family:Literata,Georgia,serif;font-weight:700;font-size:1.25rem}
+.hero{padding:var(--s4) 0}
+.hero p{font-size:1.2rem;margin-top:var(--s3)}
+.circ{position:relative;display:inline-block;padding:0 .12em}
+.circ svg{position:absolute;inset:-14% -10%;width:120%;height:128%;overflow:visible}
+.circ path{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round}
+.btn{display:inline-block;min-height:44px;padding:11px 22px;border:0;border-radius:var(--r);background:var(--accent);color:var(--on-accent);font:600 1rem Figtree,system-ui,sans-serif;cursor:pointer;text-decoration:none;transition:opacity .2s}
+.btn:hover{opacity:.88}.btn:active{opacity:.75}.btn:disabled{opacity:.5;cursor:default}
+.btn.alt{background:transparent;color:var(--text);border:1.5px solid var(--text)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+section{padding:var(--s4) 0}
+dl{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s2) var(--s4);margin:var(--s3) 0 0}
+dt{font:500 1.25rem/1.25 Literata,Georgia,serif}
+dd{margin:0 0 var(--s3);color:var(--muted);max-width:60ch}
+@media(min-width:760px){dl{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}dd{margin:0 0 var(--s3)}}
+.panel{background:var(--surface);border-radius:20px;padding:var(--s3);margin-top:var(--s3);max-width:720px}
+label{display:block;font-weight:600;margin-bottom:6px}
+input,select,textarea{width:100%;min-height:44px;padding:10px 12px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--bg);color:var(--text);font:inherit}
+.row{display:grid;gap:var(--s2);grid-template-columns:1fr;margin-bottom:var(--s2)}
+@media(min-width:600px){.row{grid-template-columns:2fr 1fr 1fr}}
+.err{color:var(--danger);min-height:1.5em;margin:var(--s1) 0 0}
+#log{display:flex;flex-direction:column;gap:12px;margin-bottom:var(--s2);max-height:55vh;overflow:auto}
+.b{padding:12px 16px;border-radius:var(--r);max-width:88%;white-space:pre-wrap}
+.b.ai{background:var(--bg);align-self:flex-start}
+.b.me{background:var(--accent);color:var(--on-accent);align-self:flex-end}
+.send{display:flex;gap:var(--s1);margin-bottom:var(--s1)}
+.send .btn{flex:none}
+.bio h3{font:700 1.6rem/1.2 Literata,Georgia,serif;margin:0 0 4px}
+.bio p{white-space:pre-wrap}
+.actions{display:flex;flex-wrap:wrap;gap:var(--s1)}
+footer{padding:var(--s4) 0;color:var(--muted)}
+.pic{display:block;width:100%;max-width:720px;height:auto;border-radius:20px;margin-top:var(--s3)}
+[hidden]{display:none!important}
+body:not(.in):not(.open) #start{display:none}
+.member,body.in .guest{display:none!important}body.in .member{display:inline-block!important}
+body.in main{display:flex;flex-direction:column}body.in #start{order:1}body.in main>section[aria-labelledby="ppl"]{order:2}body.in footer{order:3}
+.ptitle{font-size:1.05rem!important}.bar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;list-style:none;padding:0;margin:8px 0 12px}
+.bar li{border-top:8px solid var(--line);border-radius:4px;padding-top:6px;text-align:center;font-size:.72rem;line-height:1.2;color:var(--muted)}
+.bar li.ok{border-color:var(--accent);color:var(--text);font-weight:600}.bar li.now{border-color:#E0A458;color:var(--text)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#match a:not(.btn){color:var(--accent)}
+.pp .btn{margin-top:12px}.pp .match{margin-top:8px;color:var(--accent);font-weight:600}
+.clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.small{font-size:.9rem;padding-right:0}.more.muted{color:var(--muted)}
+#done .clamp{white-space:pre-wrap}.biotext{white-space:pre-wrap;overflow-wrap:anywhere;max-height:30vh;overflow:auto}
+#settings{margin-top:8px}#settings .chk{font-size:.95rem}
+header nav .btn{font-size:.9rem;padding:9px 11px}
+body.in .panel{padding:14px}
+.chatwrap{display:grid;grid-template-columns:minmax(0,1fr) 78px;gap:8px;align-items:stretch}
+.chatwrap .chat{height:46vh;max-height:none;margin:8px 0;padding:8px;border:1px solid var(--line);border-radius:var(--r)}
+.chatwrap .send input{min-width:0}.chatwrap .send .btn{padding:11px 14px}
+.chatrow{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 14px;margin-bottom:8px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--bg);color:var(--text);font:inherit;cursor:pointer;text-align:left}
+.chatrow .new{background:var(--accent);color:var(--on-accent);border-radius:99px;padding:2px 10px;font-size:.85rem;font-weight:600}
+.tabbar{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:2px solid var(--line);margin-bottom:16px}
+.tabbar button{min-height:48px;background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;color:var(--muted);font:600 1rem Figtree,system-ui,sans-serif;cursor:pointer}
+.tabbar button[aria-selected="true"]{color:var(--text);border-bottom-color:var(--accent)}
+#badge{background:var(--accent);color:var(--on-accent);border-radius:99px;padding:1px 8px;font-size:.8rem}
+body.in #try{display:none}body.in #start{padding-top:0}body.in .panel{margin-top:0}body.in footer{padding-top:8px}#match h3{margin-top:12px}#match .actions{margin:12px 0}
+.rail{display:flex;flex-direction:column;gap:8px;padding-top:8px}
+.rail button{min-height:56px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--bg);color:var(--text);font:600 .8rem/1.2 Figtree,system-ui,sans-serif;cursor:pointer;padding:6px}
+.rail button.main{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}.rail button:disabled{opacity:.6}
+#plist .pp{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;overflow-wrap:anywhere}
+.pfoot{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);margin-top:12px;padding-top:12px}.pfoot .btn{margin:0}
+.note{max-height:40vh;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:var(--s2);font-size:.95rem}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.pp h3{font:500 1.25rem/1.25 Literata,Georgia,serif;margin:0 0 4px}.pp p{margin:0;color:var(--muted);max-width:55ch}
+#plist{display:grid;gap:var(--s3);grid-template-columns:1fr;margin:var(--s3) 0}
+@media(min-width:760px){#plist{grid-template-columns:1fr 1fr}}
+header{display:flex;flex-wrap:wrap;gap:var(--s2);justify-content:space-between;align-items:center}
+nav{display:flex;flex-wrap:wrap;gap:var(--s1);font:400 1rem Figtree,system-ui,sans-serif}nav .btn{padding:9px 14px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin-bottom:16px}.chk input{width:24px;min-height:24px;flex:none}
+.tabs{display:flex;gap:24px;white-space:nowrap}.note{max-width:62ch}
+footer h2{font-size:1.25rem;margin-bottom:var(--s1)}footer details{margin:0 0 4px}footer summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:600;color:var(--text)}footer details p{max-width:62ch}
+.brand{color:inherit;text-decoration:none}
+.more{background:none;border:0;color:var(--accent);font:600 1rem Figtree,system-ui,sans-serif;cursor:pointer;min-height:44px;padding:0 14px 0 0;text-decoration:underline}
+#plist{max-height:min(80vh,900px);overflow-y:auto;padding-right:8px}
+.chat{display:flex;flex-direction:column;gap:8px;max-height:50vh;min-height:140px;overflow-y:auto;margin:12px 0}
+.cm{padding:8px 14px;border-radius:18px;max-width:85%;white-space:pre-wrap;overflow-wrap:anywhere}
+.cm.me{align-self:flex-end;background:var(--accent);color:var(--on-accent)}
+.cm.them{align-self:flex-start;background:var(--line)}
+.cm.med{align-self:center;background:none;color:var(--muted);text-align:center;max-width:95%}
+.chact{display:flex;flex-wrap:wrap;gap:0 16px;margin-top:4px}
+.cm audio{display:block;max-width:100%}
+nav .btn[aria-current]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.member,body.in .guest{display:none!important}body.in .member{display:inline-block!important}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+a,button,input,select,textarea,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+input,select,textarea{font-size:max(16px,1rem)}img{max-width:100%;height:auto}
+.chatwrap .chat{height:min(46dvh,520px);overscroll-behavior:contain}
+@media(max-width:480px){header nav{width:100%}header nav .btn{flex:1 1 auto;text-align:center}}
+@media(min-width:1100px){#plist{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<main>
+<header><a href="/" class="brand">N'Daliri</a><nav aria-label="Main"><a class="btn alt" href="/" aria-current="page">Home</a><a class="btn alt" href="profiles.html">View profiles</a><a class="btn alt" href="how-it-works.html">How it works</a><button class="btn alt guest" id="si" type="button">Sign in</button><a class="btn alt member" href="#me" id="mp">My profile</a><button class="btn alt member" id="so" type="button">Sign out</button></nav></header>
+
+<div class="hero guest">
+<h1>Meet someone who is serious and <span class="circ">ready<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M8 24 C4 8 40 2 70 5 C98 8 99 30 70 36 C40 42 6 36 12 16"/></svg></span>.</h1>
+<p>For single people in Tamale and across northern Ghana. Answer a few questions, get a profile without a photo, and we introduce you to people who are serious too.</p>
+<a class="btn" href="#start">Build my profile</a>
+<img class="pic" src="couple.jpg" width="960" height="640" alt="A young man and woman talking over coffee in a courtyard">
+</div>
+
+<section id="start" aria-labelledby="try">
+<h2 id="try">Build your profile</h2>
+<div class="panel">
+<form id="intro" novalidate>
+<div class="row">
+<div><label for="name">Your first name</label><input id="name" autocomplete="given-name" required></div>
+<div><label for="gender">I am a</label><select id="gender"><option value="">Choose</option><option value="man">Man</option><option value="woman">Woman</option></select></div>
+<div><label for="age">Age</label><input id="age" type="number" inputmode="numeric" min="22" max="45" required></div>
+</div>
+<div style="margin-bottom:16px"><label for="ph">Phone number</label><input id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="024 123 4567"></div>
+<div style="margin-bottom:16px"><label for="pw">Choose a password</label><input id="pw" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters"></div>
+<label class="chk"><input id="rem" type="checkbox" checked> Keep me signed in on this phone</label>
+<label class="chk"><input id="cons" type="checkbox"> Show my first name, age and bio to visitors, so people can find me. I can change this later.</label>
+<label class="chk"><input id="mm" type="checkbox"> Find matches for me and text me about them. My matches can see my first name, age and bio.</label>
+<p class="muted" style="font-size:.95rem">By continuing you agree to our <a href="#notices">privacy notice and terms</a>.</p>
+<button class="btn" type="submit" id="sub">Register</button>
+<p class="muted" style="font-size:.9rem;margin:8px 0 0">We will text you a code to confirm your number.</p>
+<p class="err" id="e1" role="alert"></p>
+</form>
+<p class="muted" id="sil">Already have a profile? <a href="#start" id="si2">Sign in</a></p>
+<div id="signin" hidden><label for="sp">Phone number</label><input id="sp" type="tel" inputmode="tel" autocomplete="username" placeholder="024 123 4567" style="margin-bottom:16px">
+<div id="spwbox"><label for="spw">Password</label><input id="spw" type="password" autocomplete="current-password" style="margin-bottom:12px">
+<label class="chk"><input id="srem" type="checkbox" checked> Keep me signed in on this phone</label>
+<button class="btn" id="spwgo" type="button">Sign in</button>
+<p style="margin:16px 0 0"><button class="more" id="sc" type="button">Forgot your password, or no password yet? Send me a code</button></p></div>
+<div id="sv2" hidden style="margin-top:16px"><label for="scode">Code we texted you</label><input id="scode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="max-width:200px;margin-bottom:16px"><label for="snp">New password</label><input id="snp" type="password" autocomplete="new-password" placeholder="At least 8 characters" style="margin-bottom:16px"><button class="btn" id="sv" type="button">Set password and sign in</button></div><p class="err" id="e4" role="alert"></p></div>
+
+<div id="otp" hidden><label for="code">Code we texted you</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="max-width:200px;margin-bottom:16px"><br><button class="btn" id="vf" type="button">Confirm and continue</button><p class="err" id="e3" role="alert"></p></div>
+
+<div id="chat" hidden>
+<div id="log" aria-live="polite"></div>
+<div class="send"><input id="msg" aria-label="Your answer" autocomplete="off"><button class="btn" id="go" type="button">Send</button></div>
+<button class="btn alt" id="fin" type="button">Write my profile now</button>
+<p class="err" id="e2" role="alert"></p>
+<button class="btn alt" id="retry" type="button" hidden>Try again</button>
+</div>
+
+<div id="tabs" class="tabbar" role="tablist" hidden><button type="button" role="tab" data-tab="match">Match</button><button type="button" role="tab" data-tab="chats">Chats <span id="badge" hidden></span></button><button type="button" role="tab" data-tab="me">Profile</button></div>
+<div id="gq" hidden style="margin-bottom:16px"><p>Are you a man or a woman? We need this to show you the right people.</p><div class="actions"><button class="btn" type="button" data-g="man">Man</button><button class="btn" type="button" data-g="woman">Woman</button></div></div>
+<div id="match" class="bio" hidden style="border:2px solid var(--accent);border-radius:var(--r);padding:var(--s2);margin-bottom:var(--s3)"></div>
+<div id="chats" hidden></div>
+<div id="done" class="bio" hidden>
+<h3 id="pn"></h3>
+<p class="muted" id="pa"></p>
+<p id="pb" class="clamp"></p><button class="more small" id="pbmore" type="button" aria-expanded="false" hidden>Read more</button>
+<div id="ed" hidden><label for="eb">Your bio</label><textarea id="eb" rows="7" maxlength="1200"></textarea><div class="actions" style="margin:8px 0 16px"><button class="btn" id="save" type="button">Save</button><button class="btn alt" id="cancel" type="button">Cancel</button></div></div>
+<p class="err" id="e5" role="alert"></p>
+<button class="more small" id="setbtn" type="button" aria-expanded="false" aria-controls="settings">Profile settings</button>
+<div id="settings" hidden>
+<div class="actions"><button class="btn" id="play" type="button">Listen</button><button class="btn alt" id="edit" type="button">Edit</button><button class="btn alt" id="more" type="button">Answer more questions</button><button class="btn alt" id="redo" type="button">Redo interview</button></div>
+<label class="chk"><input id="pub" type="checkbox"> Show my profile to visitors</label>
+<label class="chk"><input id="auto" type="checkbox"> Find matches and text me (matches see my name, age and bio)</label>
+</div>
+</div>
+</div>
+</section>
+
+<footer id="notices"><div class="tabs" role="group" aria-label="Notices"><button type="button" class="more" data-n="n0" aria-expanded="false" aria-controls="n0">Privacy</button><button type="button" class="more" data-n="n1" aria-expanded="false" aria-controls="n1">Safety</button><button type="button" class="more" data-n="n2" aria-expanded="false" aria-controls="n2">Terms</button></div>
+<p id="n0" class="note" hidden>We collect your first name, age, whether you are a man or a woman, phone number and the profile written from your interview. Your phone number is not shown to visitors, and is shared with a match only if you both choose to meet. The N'Daliri team can see it. We use it to send sign-in codes and updates about your matches. Your answers are sent to an AI service to write your profile. We do not keep the conversation, only the finished profile. We save who you say you are interested in; the N'Daliri team can see it, and it helps choose matches. The other person is not told. If you turn on matching, an AI service compares your profile with others, your matches see your first name, age and bio, and we text you about progress. If you both say yes you can chat on the site. Your phone number is given to a match only after you both choose to meet. Your first name, age and bio are shown to visitors only if you tick the box that allows it, and you can untick it at any time. Messages between matched members are kept for 30 days and then deleted. A chat stays open until one of you ends or reports it. Our team cannot read them on the admin page. An automatic check blocks requests for money. Your password is stored in scrambled form, never as readable text. To see, correct or delete your data, email harrunalansah@gmail.com.</p>
+<p id="n1" class="note" hidden>Meet in a busy public place such as a restaurant or Jubilee Park, in daytime. Tell a friend or family member where you are going and who you are meeting. Never send money or share your bank or mobile money details with someone you met here. If anyone makes you uncomfortable, leave and tell us.</p>
+<p id="n2" class="note" hidden>N'Daliri is free and is for single adults aged 22 to 45 in the Northern Region who are looking to marry. Be honest in your profile. Do not use the site to harass, scam or pretend to be someone else. We may remove a profile that breaks these rules. Introductions are suggestions only: N'Daliri cannot guarantee a match or vouch for anyone you meet.</p>
+<p>N'Daliri is a project of MYD Innovations, part of Betterway Group LBG, Tamale.</p></footer>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+let autoDone=false,moreMode=false,wantFin=false,hist=[],busy=false,bio="",pubFlag=false;
+const api=async(p,b,wait=70000)=>{const r=await fetch(p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{}),signal:AbortSignal.timeout(wait)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Something went wrong. Please try again.");return j};
+const say=(t,c)=>{const d=document.createElement("div");d.className="b "+c;d.textContent=t;$("#log").append(d);d.scrollIntoView({block:"nearest"})};
+const needGender=g=>{$("#gq").hidden=!!g};
+document.querySelectorAll("#gq [data-g]").forEach(b=>b.onclick=async()=>{try{await api("/api/gender",{gender:b.dataset.g});needGender(1)}catch(x){alert(x.message)}});
+let autoOn=false;
+const bioToggle=(box,name,text)=>{const b=document.createElement("button"),p=document.createElement("p");b.type="button";b.className="more small";b.textContent="View "+name+"'s bio";b.setAttribute("aria-expanded","false");p.className="muted biotext";p.textContent=text;p.hidden=true;
+ b.onclick=()=>{p.hidden=!p.hidden;b.textContent=(p.hidden?"View ":"Hide ")+name+"'s bio";b.setAttribute("aria-expanded",!p.hidden)};box.append(b,p)};
+function chatView(box,m){
+ const h=document.createElement("h3");h.textContent=m.name+", "+m.age;
+ const list=document.createElement("div");list.className="chat";list.setAttribute("aria-live","polite");
+ const row=document.createElement("form");row.className="send";const inp=document.createElement("input");inp.maxLength=500;inp.placeholder="Message";inp.setAttribute("aria-label","Message");inp.autocomplete="off";
+ const go=document.createElement("button");go.className="btn";go.type="submit";go.textContent="Send";row.append(inp,go);
+ const err=document.createElement("p");err.className="err";err.setAttribute("role","alert");
+ const wrap=document.createElement("div");wrap.className="chatwrap";const main=document.createElement("div");
+ const acts=document.createElement("div");acts.className="rail";
+ const lk=(t,cls,f)=>{const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=t;b.onclick=f;acts.append(b);return b};
+ if(m.phone){const n=document.createElement("a");n.className="more";n.href="tel:"+m.phone;n.textContent=m.phone;n.style.cssText="font-size:1rem;margin-left:12px";h.append(n)}
+ const meet=lk("Let's meet","main",async()=>{if(!confirm("Ask to meet? If you both agree, you will see each other's phone number."))return;meet.disabled=true;try{await api("/api/talk/meet",{id:m.id});await poll()}catch(x){err.textContent=x.message;meet.disabled=false}});
+ const shr=lk("Share my number","",async()=>{if(!confirm("Share your phone number with "+m.name+"?"))return;try{await api("/api/talk/number",{id:m.id});await poll()}catch(x){err.textContent=x.message}});if(m.phone)shr.hidden=true;
+ lk("Close chat","",()=>{dead=true;openId=0;setTab("chats")});
+ lk("End chat","",async()=>{if(!confirm("End this chat for good? Neither of you can send more messages."))return;try{await api("/api/match/feedback",{id:m.id,result:"not_for_me"});openId=0;await loadMatch()}catch(x){err.textContent=x.message}});
+ lk("Report","",async()=>{const t=prompt("What happened? This pauses their account.");if(t===null)return;try{await api("/api/match/report",{id:m.id,reason:t});openId=0;await loadMatch()}catch(x){err.textContent=x.message}});
+ main.append(list,row,err);wrap.append(main,acts);box.append(h,wrap);bioToggle(box,m.name,m.bio);
+ let last=0,dead=false;
+ const draw=ms=>{ms.forEach(x=>{if(x.id<=last)return;last=x.id;const b=document.createElement("div");b.className="cm "+(x.mine?"me":x.med?"med":"them");
+   if(x.kind==="number"){if(x.mine)b.textContent="You shared your number";else{b.append(m.name+"'s number: ");const a=document.createElement("a");a.href="tel:"+x.body;a.textContent=x.body;a.style.color="inherit";b.append(a)}}
+   else b.textContent=x.body;
+   list.append(b)});if(ms.length)list.scrollTop=list.scrollHeight};
+ async function poll(wait){if(dead||!document.body.contains(list)){dead=true;return false}
+  try{const r=await fetch("/api/talk?id="+m.id+"&since="+last+(wait?"&wait=1":""));if(!r.ok)return false;const d=await r.json();draw(d.messages);
+   if(d.closed||(d.meet_at&&!m.phone)){dead=true;loadMatch();return false}
+   if(m.phone)meet.hidden=true;
+   meet.textContent=d.iMeet?"Waiting\u2026":"Let's meet";meet.disabled=d.iMeet;return true}catch(e){return false}}
+ row.onsubmit=async e=>{e.preventDefault();const t=inp.value.trim();if(!t)return;go.disabled=true;err.textContent="";try{await api("/api/talk",{id:m.id,text:t});inp.value="";await poll(false)}catch(x){err.textContent=x.message}go.disabled=false;inp.focus()};
+ (async()=>{while(!dead&&document.body.contains(list)){if(document.hidden||!list.offsetParent){await new Promise(z=>setTimeout(z,1500));continue}if(!(await poll(true)))await new Promise(z=>setTimeout(z,3000))}})();
+}
+let tab="match",picked=false,openId=0,interviewing=false;
+function paint(){const on=document.body.classList.contains("in")&&!interviewing;$("#tabs").hidden=!on;
+ $("#match").hidden=!on||tab!=="match";$("#chats").hidden=!on||tab!=="chats";$("#done").hidden=!on||tab!=="me"||!bio;
+ document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab))}
+function setTab(t){tab=t;picked=true;paint();if(t==="me")fold();if(t!=="chats"||!openId)loadMatch()}
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+const make=(box,tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;box.append(e);return e};
+const button=(box,label,cls,run)=>{const b=make(box,"button",label,cls);b.type="button";b.onclick=async()=>{b.disabled=true;try{await run()}catch(x){alert(x.message)}b.disabled=false};return b};
+const report=async m=>{const t=prompt("What happened? This pauses their account.");if(t===null)return;await api("/api/match/report",{id:m.id,reason:t});openId=0;await loadMatch()};
+function chatList(list){const box=$("#chats");
+ const c=list.find(x=>x.id===openId);
+ if(c){if(box.dataset.open==c.id&&box.querySelector(".chat"))return;box.textContent="";box.dataset.open=c.id;
+  button(box,"\u2190 All chats","more small",async()=>{openId=0;await loadMatch()});chatView(box,c);return}
+ openId=0;box.dataset.open="";box.textContent="";
+ if(!list.length){make(box,"p","No chats yet. When you and a match both say yes, your chat appears here.","muted");return}
+ list.forEach(c=>{const b=make(box,"button","","chatrow");b.type="button";make(b,"strong",c.name+", "+c.age);make(b,"span",c.unread?c.unread+" new":c.ended?c.phone:"\u203a",c.unread?"new":"");
+  b.onclick=()=>{if(c.ended){location.href="tel:"+c.phone;return}openId=c.id;chatList(list)}})}
+async function loadMatch(){try{const r=await fetch("/api/match");if(!r.ok)return;const d=await r.json(),m=d.current,chats=d.chats||[],box=$("#match");box.textContent="";setAuto(d.matching);
+ const unread=chats.reduce((n,c)=>n+c.unread,0);$("#badge").textContent=unread;$("#badge").hidden=!unread;
+ if(!picked&&unread){tab="chats"}picked=true;
+ const last=d.last,met=m&&m.feedback&&m.feedback!=="not_met";
+ const well=!m&&!d.matching&&last&&last.feedback==="going_well";
+ const step=well?5:m?(m.status==="proposed"?2:met?5:4):d.matching&&d.written?2:d.written?1:0;
+ const bar=make(box,"ul","","bar");bar.setAttribute("aria-label","Your progress");
+ ["Profile","Matching","Match","Both yes","Feedback"].forEach((t,i)=>{const done=well||(i===0?d.written:i===1?(d.matching||!!m):m?(i===2||(i===3&&m.status==="connected")||(i===4&&met)):false);const li=make(bar,"li",t,done?"ok":i===step?"now":"");if(done)li.setAttribute("aria-label",t+", done");else if(i===step)li.setAttribute("aria-current","step")});
+ const row=()=>make(box,"div","","actions");
+ const answer=(to,label,cls,path,body)=>button(to,label,cls,async()=>{await api(path,{id:m.id,...body});await loadMatch()});
+ const problem=()=>button(box,"Report a problem","more small muted",()=>report(m));
+ const openChat=to=>button(to,"Open chat","btn",async()=>{openId=m.id;setTab("chats");chatList(chats)});
+ const someoneNew=to=>button(to,"Meet someone new","btn alt",async()=>{if(!confirm("Look for a new match? This chat stays in Chats."))return;await api("/api/match/next",{id:m.id});await loadMatch()});
+ if(!m){make(box,"p",d.flagged?"Your account is paused. Email harrunalansah@gmail.com.":!d.written?"Finish your profile to start.":d.matching?"We are looking for your match. We will text you.":last&&last.feedback==="going_well"?"Glad it is going well. New matches are paused.":"Matching is off. Turn it on in the Profile tab.","muted");
+  if(d.written){const a=make(box,"a","Browse profiles","btn");a.href="profiles.html"}}
+ else if(m.status==="proposed"){make(box,"h3","Your match: "+m.name+", "+m.age);make(box,"p",m.common,"clamp");bioToggle(box,m.name,m.bio);
+  if(m.answered)make(box,"p","You said yes. Waiting for their answer.");
+  else make(box,"p",(m.theyAnswered?"They said yes. ":"")+"Say yes to chat here.");
+  const w=row();if(!m.answered)answer(w,"Yes, let's chat","btn","/api/match/answer",{yes:true});answer(w,"No thanks","btn alt","/api/match/answer",{yes:false});problem()}
+ else if(m.phone){make(box,"h3","You and "+m.name);const a=make(box,"a",m.phone,"btn");a.href="tel:"+m.phone;make(box,"p","Meet by day at "+m.place+". Never send money.","muted").style.marginTop="12px";
+  if(met)make(box,"p","Thank you for telling us.");
+  else if(m.checkin){make(box,"p","Have you met yet?");const w=row();answer(w,"Going well","btn alt","/api/match/feedback",{result:"going_well"});answer(w,"Not for me","btn alt","/api/match/feedback",{result:"not_for_me"});answer(w,"Not met yet","btn alt","/api/match/feedback",{result:"not_met"})}
+  const w=row();openChat(w);someoneNew(w);problem()}
+ else{make(box,"h3","You are chatting with "+m.name);const w=row();openChat(w);someoneNew(w)}
+ chatList(chats);paint()
+}catch(e){}}
+// new messages show up without reloading
+setInterval(()=>{if(document.body.classList.contains("in")&&!document.hidden&&!interviewing&&!openId)loadMatch()},30000);
+const setAuto=on=>{autoOn=!!on;$("#auto").checked=autoOn};
+const signedIn=()=>{loadMatch();document.body.classList.add("in");$("#try").textContent="Your profile";$("#signin").hidden=true;$("#sil").hidden=true;$("#intro").hidden=true };
+const show=(n,a)=>{signedIn();$("#signin").hidden=true;$("#sil").hidden=true;$("#pub").checked=pubFlag;$("#pn").textContent=n;$("#pa").textContent=a+" years old";$("#pb").textContent=bio;fold();$("#intro").hidden=$("#otp").hidden=$("#chat").hidden=true;if(interviewing){interviewing=false;tab="me";picked=true}paint();fold()};
+async function turn(){
+ if(busy)return;busy=true;$("#e2").textContent="";$("#retry").hidden=true;$("#go").disabled=$("#fin").disabled=true;
+ const w=document.createElement("div");w.className="b ai";w.textContent="Thinking\u2026";$("#log").append(w);w.scrollIntoView({block:"nearest"});
+ const slow=setTimeout(()=>{w.textContent="Still thinking, one moment\u2026"},8000);
+ let auto=false;
+ try{const r=await api("/api/chat",{messages:hist,finish:wantFin,more:moreMode},wantFin?60000:20000);
+  if(r.done){bio=r.bio;try{localStorage.setItem("nd_hist_done",JSON.stringify(hist));localStorage.removeItem("nd_hist")}catch(e){}const late=autoDone;autoDone=false;wantFin=false;moreMode=false;show(r.name,r.age);if(late)$("#e5").textContent="The questions were taking too long, so we wrote your profile from your answers so far. You can edit it, answer more or redo it."}else{hist.push({role:"assistant",content:r.text});sv();say(r.text,"ai");}
+ }catch(e){auto=!wantFin&&!moreMode&&hist.filter(x=>x.role==="user").length>=2;$("#e2").textContent=(e.name==="TimeoutError"||e.name==="TypeError")?"The connection is slow or dropped. Tap Try again.":e.message;$("#retry").hidden=false}
+ clearTimeout(slow);w.remove();
+ busy=false;$("#go").disabled=$("#fin").disabled=false;
+ if(auto){wantFin=true;autoDone=true;turn()}
+}
+function sv(){try{localStorage.setItem("nd_hist",JSON.stringify(hist))}catch(e){}}
+function restore(){let s=[];try{s=JSON.parse(localStorage.getItem("nd_hist")||"[]")}catch(e){}
+ s=Array.isArray(s)?s.filter(m=>m&&(m.role==="user"||m.role==="assistant")&&typeof m.content==="string"):[];
+ if(s.length){hist=s;$("#log").textContent="";s.forEach(m=>{if(m.content!=="Please write my profile now.")say(m.content,m.role==="user"?"me":"ai")});if(s[s.length-1].role==="user")turn()}else turn()}
+function chat(){interviewing=true;signedIn();$("#otp").hidden=true;$("#chat").hidden=false;paint();restore()}
+$("#intro").addEventListener("submit",async e=>{e.preventDefault();
+ const n=$("#name").value.trim(),a=+$("#age").value;
+ if(!n){$("#e1").textContent="Please enter your first name.";return}
+ if(!$("#gender").value){$("#e1").textContent="Please choose man or woman.";return}
+ if(!(a>=22&&a<=45)){$("#e1").textContent="N'Daliri is for people aged 22 to 45.";return}
+ if($("#pw").value.length<8){$("#e1").textContent="Choose a password of at least 8 characters.";return}
+ $("#e1").textContent="";$("#sub").disabled=true;
+ try{await api("/api/otp",{phone:$("#ph").value});$("#intro").hidden=true;$("#otp").hidden=false;$("#code").focus()}
+ catch(x){$("#e1").textContent=x.message}
+ $("#sub").disabled=false;
+});
+$("#vf").onclick=async()=>{$("#e3").textContent="";$("#vf").disabled=true;
+ try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done");pubFlag=$("#cons").checked;setAuto($("#mm").checked);const r=await api("/api/verify",{phone:$("#ph").value,code:$("#code").value,name:$("#name").value.trim(),age:+$("#age").value,gender:$("#gender").value,matching:$("#mm").checked,consent:$("#cons").checked,password:$("#pw").value,remember:$("#rem").checked});
+  if(r.bio){bio=r.bio;show($("#name").value.trim(),$("#age").value)}else chat()
+ }catch(x){$("#e3").textContent=x.message}
+ $("#vf").disabled=false};
+$("#more").onclick=()=>{let o=[];try{o=JSON.parse(localStorage.getItem("nd_hist_done")||"[]")}catch(e){}
+ hist=Array.isArray(o)?o.filter(m=>m&&(m.role==="user"||m.role==="assistant")&&typeof m.content==="string"&&m.content!=="Please write my profile now."):[];
+ moreMode=true;wantFin=false;$("#log").textContent="";hist.forEach(m=>say(m.content,m.role==="user"?"me":"ai"));
+ interviewing=true;paint();$("#chat").hidden=false;sv();turn()};
+function send(){wantFin=false;const v=$("#msg").value.trim();if(!v||busy)return;say(v,"me");$("#msg").value="";hist.push({role:"user",content:v});sv();turn()}
+$("#retry").onclick=()=>turn();
+$("#go").onclick=send;$("#msg").addEventListener("keydown",e=>{if(e.key==="Enter")send()});
+$("#fin").onclick=()=>{if(busy)return;wantFin=true;turn()};
+$("#play").onclick=()=>{const s=window.speechSynthesis;if(!s)return;if(s.speaking){s.cancel();return}
+ const u=new SpeechSynthesisUtterance(bio);u.lang="en-GB";s.speak(u)};
+$("#redo").onclick=()=>{window.speechSynthesis&&speechSynthesis.cancel();hist=[];moreMode=false;wantFin=false;try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done")}catch(e){}$("#log").textContent="";interviewing=true;paint();$("#chat").hidden=false;turn()};
+(async()=>{try{const u=await (await fetch("/api/me")).json();if(u&&u.name){needGender(u.gender);setAuto(u.matching);bio=u.bio||"";pubFlag=!!u.public;if(bio)show(u.name,u.age);else chat()}}catch(e){}})();
+$("#si").onclick=$("#si2").onclick=e=>{e.preventDefault();$("#intro").hidden=true;$("#sil").hidden=true;$("#signin").hidden=false;goStart();$("#sp").focus({preventScroll:true})};
+$("#spwgo").onclick=async()=>{$("#e4").textContent="";$("#spwgo").disabled=true;try{const r=await api("/api/signin",{phone:$("#sp").value,password:$("#spw").value,remember:$("#srem").checked});try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done")}catch(e){}needGender(r.gender);setAuto(r.matching);bio=r.bio||"";pubFlag=!!r.public;if(bio)show(r.name,r.age);else chat()}catch(x){$("#e4").textContent=x.message}$("#spwgo").disabled=false};
+$("#spw").addEventListener("keydown",e=>{if(e.key==="Enter")$("#spwgo").click()});
+$("#sc").onclick=async()=>{$("#e4").textContent="";try{await api("/api/otp",{phone:$("#sp").value});$("#sv2").hidden=false;$("#spwbox").hidden=true;$("#scode").focus()}catch(x){$("#e4").textContent=x.message}};
+$("#sv").onclick=async()=>{$("#e4").textContent="";try{const r=await api("/api/login",{phone:$("#sp").value,code:$("#scode").value,password:$("#snp").value,remember:true});try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done")}catch(e){}needGender(r.gender);setAuto(r.matching);bio=r.bio||"";pubFlag=!!r.public;if(bio)show(r.name,r.age);else chat()}catch(x){$("#e4").textContent=x.message}};
+const openNote=(id,toggle)=>document.querySelectorAll(".tabs button").forEach(b=>{const on=b.dataset.n===id&&!(toggle&&b.getAttribute("aria-expanded")==="true");b.setAttribute("aria-expanded",on);$("#"+b.dataset.n).hidden=!on});
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>openNote(b.dataset.n,true));
+document.querySelector('a[href="#notices"]').addEventListener("click",()=>openNote("n0"));
+const openStart=()=>{document.body.classList.add("open")};
+const goStart=()=>{openStart();$("#start").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})};
+document.querySelectorAll('a[href="#start"]:not(#si2)').forEach(a=>a.addEventListener("click",e=>{e.preventDefault();history.replaceState(null,"","#start");goStart()}));
+addEventListener("hashchange",()=>{if(location.hash==="#start")goStart()});
+if(location.hash==="#start")goStart();
+if(location.hash==="#signin")$("#si").click();
+if(location.hash==="#me"){tab="me";picked=true;openStart()}
+// Enter key presses the matching button, once at a time
+[["#sp","#spw"],["#scode","#snp"]].forEach(([a,b])=>$(a).addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();if(!$(b).closest("[hidden]"))$(b).focus()}}));
+[["#code","#vf"],["#snp","#sv"],["#name","#sub"],["#age","#sub"],["#ph","#sub"]].forEach(([i,b])=>$(i).addEventListener("keydown",e=>{if(e.key!=="Enter")return;e.preventDefault();if(!e.repeat)$(b).click()}));
+["#sc","#sv"].forEach(id=>{const b=$(id),run=b.onclick;b.onclick=async()=>{b.disabled=true;await run();b.disabled=false}});
+$("#auto").onchange=()=>api("/api/matching",{on:$("#auto").checked}).then(loadMatch).catch(x=>{alert(x.message);$("#auto").checked=!$("#auto").checked});
+$("#pub").onchange=()=>api("/api/consent",{public:$("#pub").checked}).catch(()=>{});
+function fold(){const p=$("#pb"),b=$("#pbmore");p.classList.add("clamp");b.textContent="Read more";b.setAttribute("aria-expanded","false");requestAnimationFrame(()=>{b.hidden=!p.offsetParent?bio.length<150:p.scrollHeight<=p.clientHeight+1})}
+$("#pbmore").onclick=()=>{const short=$("#pb").classList.toggle("clamp");$("#pbmore").textContent=short?"Read more":"Show less";$("#pbmore").setAttribute("aria-expanded",!short)};
+$("#setbtn").onclick=()=>{const hid=$("#settings").hidden=!$("#settings").hidden;$("#setbtn").setAttribute("aria-expanded",!hid)};
+const editing=on=>{$("#ed").hidden=!on;$("#pb").hidden=$("#edit").hidden=on;$("#e5").textContent=""};
+$("#edit").onclick=()=>{$("#eb").value=bio;editing(true);$("#eb").focus()};
+$("#cancel").onclick=()=>editing(false);
+$("#save").onclick=async()=>{try{const r=await api("/api/bio",{bio:$("#eb").value});bio=r.bio;$("#pb").textContent=bio;editing(false);fold()}catch(x){$("#e5").textContent=x.message}};
+$("#mp").onclick=e=>{e.preventDefault();setTab("me");goStart()};
+$("#so").onclick=async()=>{await api("/api/logout");try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done")}catch(e){}location.reload()};
+</script>
+<script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}))</script>
+</body>
+</html>
