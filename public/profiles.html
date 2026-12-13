@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#FFF5F9" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#1E0B16" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#140C26" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="N'Daliri"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" type="image/png" href="/icons/icon-192.png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <title>N'Daliri profiles</title>
@@ -12,11 +12,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,700&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#FFF5F9;--surface:#FFFFFF;--text:#2D0A1E;--muted:#6E4A5E;--line:#F5C2D6;--accent:#D81B60;--on-accent:#FFFFFF;--danger:#B3261E;
+:root{--bg:#FFFFFF;--surface:#F5F1FF;--text:#1E1238;--muted:#5B4F77;--line:#E3D7FF;--accent:#6B2BE0;--on-accent:#FFFFFF;--pop:#FF3D7F;--on-pop:#1E1238;--danger:#B3261E;
 --s1:8px;--s2:16px;--s3:24px;--s4:48px;--s5:96px;--r:12px;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1E0B16;--surface:#2E1224;--text:#FFF0F6;--muted:#E2BDD0;--line:#5A2A45;--accent:#FF5C9A;--on-accent:#2D0A1E;--danger:#FF9B9B;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#1E0B16;--surface:#2E1224;--text:#FFF0F6;--muted:#E2BDD0;--line:#5A2A45;--accent:#FF5C9A;--on-accent:#2D0A1E;--danger:#FF9B9B;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#140C26;--surface:#22163D;--text:#F5F1FF;--muted:#C9BEE6;--line:#43326E;--accent:#A97CFF;--on-accent:#140C26;--danger:#FF9B9B;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#140C26;--surface:#22163D;--text:#F5F1FF;--muted:#C9BEE6;--line:#43326E;--accent:#A97CFF;--on-accent:#140C26;--danger:#FF9B9B;color-scheme:dark}
 *{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--text);font:400 1.0625rem/1.5 Figtree,system-ui,sans-serif}
@@ -31,7 +31,7 @@ header{padding:var(--s3) 0;font-family:Literata,Georgia,serif;font-weight:700;fo
 .hero p{font-size:1.2rem;margin-top:var(--s3)}
 .circ{position:relative;display:inline-block;padding:0 .12em}
 .circ svg{position:absolute;inset:-14% -10%;width:120%;height:128%;overflow:visible}
-.circ path{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round}
+.circ path{fill:none;stroke:var(--pop);stroke-width:3;stroke-linecap:round}
 .btn{display:inline-block;min-height:44px;padding:11px 22px;border:0;border-radius:var(--r);background:var(--accent);color:var(--on-accent);font:600 1rem Figtree,system-ui,sans-serif;cursor:pointer;text-decoration:none;transition:opacity .2s}
 .btn:hover{opacity:.88}.btn:active{opacity:.75}.btn:disabled{opacity:.5;cursor:default}
 .btn.alt{background:transparent;color:var(--text);border:1.5px solid var(--text)}
@@ -64,7 +64,7 @@ body:not(.in):not(.open) #start{display:none}
 body.in main{display:flex;flex-direction:column}body.in #start{order:1}body.in main>section[aria-labelledby="ppl"]{order:2}body.in footer{order:3}
 .ptitle{font-size:1.05rem!important}.bar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;list-style:none;padding:0;margin:8px 0 12px}
 .bar li{border-top:8px solid var(--line);border-radius:4px;padding-top:6px;text-align:center;font-size:.72rem;line-height:1.2;color:var(--muted)}
-.bar li.ok{border-color:var(--accent);color:var(--text);font-weight:600}.bar li.now{border-color:#E0A458;color:var(--text)}
+.bar li.ok{border-color:var(--accent);color:var(--text);font-weight:600}.bar li.now{border-color:var(--pop);color:var(--text)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #match a:not(.btn){color:var(--accent)}
 .pp .btn{margin-top:12px}.pp .match{margin-top:8px;color:var(--accent);font-weight:600}
