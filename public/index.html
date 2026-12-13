@@ -71,11 +71,14 @@ header{display:flex;flex-wrap:wrap;gap:var(--s2);justify-content:space-between;a
 nav{display:flex;flex-wrap:wrap;gap:var(--s1);font:400 1rem Figtree,system-ui,sans-serif}nav .btn{padding:9px 14px}
 .chk{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin-bottom:16px}.chk input{width:24px;min-height:24px;flex:none}
 footer h2{font-size:1.25rem;margin-bottom:var(--s1)}footer details{margin:0 0 4px}footer summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:600;color:var(--text)}footer details p{max-width:62ch}
+.brand{color:inherit;text-decoration:none}
+.more{background:none;border:0;color:var(--accent);font:600 1rem Figtree,system-ui,sans-serif;cursor:pointer;min-height:44px;padding:0 14px 0 0;text-decoration:underline}
+#plist{max-height:min(80vh,900px);overflow-y:auto;padding-right:8px}
 </style>
 </head>
 <body>
 <main>
-<header><span>N'Daliri</span><nav aria-label="Main"><a class="btn alt" href="#ppl">View profiles</a><a class="btn alt" href="how-it-works.html">How it works</a><a class="btn alt member" href="#start">My profile</a><button class="btn alt guest" id="si" type="button">Sign in</button></nav></header>
+<header><a href="/" class="brand">N'Daliri</a><nav aria-label="Main"><a class="btn alt" href="#ppl">View profiles</a><a class="btn alt" href="how-it-works.html">How it works</a><a class="btn alt member" href="#start">My profile</a><button class="btn alt guest" id="si" type="button">Sign in</button></nav></header>
 
 <div class="hero guest">
 <h1>Meet someone who is serious and <span class="circ">ready<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M8 24 C4 8 40 2 70 5 C98 8 99 30 70 36 C40 42 6 36 12 16"/></svg></span>.</h1>
@@ -86,7 +89,7 @@ footer h2{font-size:1.25rem;margin-bottom:var(--s1)}footer details{margin:0 0 4p
 
 <section aria-labelledby="ppl">
 <h2 id="ppl">People on N'Daliri</h2>
-<div id="plist" aria-live="polite"></div>
+<div id="plist" aria-live="polite" tabindex="0"></div>
 <a class="btn guest" href="#start">Build my profile</a>
 </section>
 
@@ -130,6 +133,9 @@ footer h2{font-size:1.25rem;margin-bottom:var(--s1)}footer details{margin:0 0 4p
 <div id="ed" hidden><label for="eb">Your bio</label><textarea id="eb" rows="7" maxlength="1200"></textarea><div class="actions" style="margin:8px 0 16px"><button class="btn" id="save" type="button">Save</button><button class="btn alt" id="cancel" type="button">Cancel</button></div></div>
 <p class="err" id="e5" role="alert"></p>
 <div class="actions"><button class="btn" id="play" type="button">Listen</button><button class="btn alt" id="edit" type="button">Edit</button><button class="btn alt" id="redo" type="button">Redo interview</button></div>
+<div id="vbox" style="margin-top:16px"><p class="muted" style="margin-bottom:8px">Voice intro: record up to 30 seconds in your own words, in any language. Signed-in members can hear it on your profile.</p>
+<div class="actions"><button class="btn alt" id="vrec" type="button">Record</button><button class="btn alt" id="vdel" type="button" hidden>Remove</button></div>
+<audio id="vprev" controls hidden style="width:100%;margin-top:8px"></audio><p class="err" id="e6" role="status"></p></div>
 <label class="chk" style="margin-top:16px"><input id="pub" type="checkbox"> Show my profile to visitors</label>
 <label class="chk"><input id="auto" type="checkbox"> Find matches for me and text me. My matches can see my first name, age and bio.</label>
 <button class="btn alt" id="so" type="button">Sign out</button>
@@ -138,7 +144,7 @@ footer h2{font-size:1.25rem;margin-bottom:var(--s1)}footer details{margin:0 0 4p
 </section>
 
 <footer id="notices"><h2>Notices</h2>
-<details><summary>Privacy notice</summary><p>We collect your first name, age, whether you are a man or a woman, phone number and the profile written from your interview. Your phone number is not shown to visitors, and is shared with a match only if you both say yes. The N'Daliri team can see it. We use it to send sign-in codes and, later, to arrange introductions. Your answers are sent to an AI service to write your profile. We do not keep the conversation, only the finished profile. We save who you say you are interested in; the N'Daliri team can see it, and it helps choose matches. The other person is not told. If you turn on matching, an AI service compares your profile with others, your matches see your first name, age and bio, and we text you about progress. Your phone number is given to a match only after you both say yes. If you answer by voice, your browser's speech service may process your voice. Your first name, age and bio are shown to visitors only if you tick the box that allows it, and you can untick it at any time. To see, correct or delete your data, email harrunalansah@gmail.com.</p></details>
+<details><summary>Privacy notice</summary><p>We collect your first name, age, whether you are a man or a woman, phone number and the profile written from your interview. Your phone number is not shown to visitors, and is shared with a match only if you both say yes. The N'Daliri team can see it. We use it to send sign-in codes and, later, to arrange introductions. Your answers are sent to an AI service to write your profile. We do not keep the conversation, only the finished profile. We save who you say you are interested in; the N'Daliri team can see it, and it helps choose matches. The other person is not told. If you turn on matching, an AI service compares your profile with others, your matches see your first name, age and bio, and we text you about progress. Your phone number is given to a match only after you both say yes. If you answer by voice, your browser's speech service may process your voice. If you record a voice intro, we store the recording and play it only to signed-in members while your profile is shown. Your first name, age and bio are shown to visitors only if you tick the box that allows it, and you can untick it at any time. To see, correct or delete your data, email harrunalansah@gmail.com.</p></details>
 <details><summary>Safety notice</summary><p>Meet in a busy public place such as a restaurant or Jubilee Park, in daytime. Tell a friend or family member where you are going and who you are meeting. Never send money or share your bank or mobile money details with someone you met here. If anyone makes you uncomfortable, leave and tell us.</p></details>
 <details><summary>Terms of use</summary><p>N'Daliri is free and is for single adults aged 22 to 45 in the Northern Region who are looking to marry. Be honest in your profile. Do not use the site to harass, scam or pretend to be someone else. We may remove a profile that breaks these rules. Introductions are suggestions only: N'Daliri cannot guarantee a match or vouch for anyone you meet.</p></details>
 <p>N'Daliri is a project of MYD Innovations, part of Betterway Group LBG, Tamale.</p></footer>
@@ -174,7 +180,7 @@ async function loadMatch(){try{const r=await fetch("/api/match");if(!r.ok)return
 }catch(e){}}
 const setAuto=on=>{autoOn=!!on;$("#auto").checked=autoOn};
 const signedIn=()=>{loadMatch();document.body.classList.add("in");$("#try").textContent="Your profile";$("#ppl").textContent="People you may like";$("#signin").hidden=true;$("#sil").hidden=true;$("#intro").hidden=true;loadPeople()};
-const show=(n,a)=>{signedIn();$("#signin").hidden=true;$("#sil").hidden=true;$("#pub").checked=pubFlag;$("#pn").textContent=n;$("#pa").textContent=a+" years old";$("#pb").textContent=bio;$("#intro").hidden=$("#otp").hidden=$("#chat").hidden=true;$("#done").hidden=false};
+const show=(n,a)=>{vinit();signedIn();$("#signin").hidden=true;$("#sil").hidden=true;$("#pub").checked=pubFlag;$("#pn").textContent=n;$("#pa").textContent=a+" years old";$("#pb").textContent=bio;$("#intro").hidden=$("#otp").hidden=$("#chat").hidden=true;$("#done").hidden=false};
 async function turn(){
  if(busy)return;busy=true;$("#e2").textContent="";$("#go").disabled=$("#fin").disabled=true;
  try{const r=await api("/api/chat",{messages:hist});
@@ -213,10 +219,27 @@ $("#mic").onclick=()=>{if(rec){rec.stop();return}
  rec.onerror=e=>{$("#e2").textContent=e.error==="not-allowed"?"Allow the microphone to answer by voice.":"Voice is not available for this language on your device. Please type your answer."};
  rec.onend=()=>{rec=null;$("#mic").textContent="Speak"};
  $("#e2").textContent="";$("#mic").textContent="Stop";try{rec.start()}catch(x){rec=null;$("#mic").textContent="Speak"}};
+function vinit(){fetch("/api/me").then(r=>r.json()).then(u=>vshow(!!(u&&u.voice))).catch(()=>{})}
+function vshow(has){$("#vdel").hidden=!has;$("#vprev").hidden=!has;if(has)$("#vprev").src="/api/voice/me?t="+Date.now()}
+let vr=null,vch=[],vt=null;
+$("#vrec").onclick=async()=>{
+ if(vr){vr.stop();return}
+ $("#e6").textContent="";
+ if(!window.MediaRecorder||!navigator.mediaDevices){$("#e6").textContent="Recording is not available in this browser.";return}
+ try{const st=await navigator.mediaDevices.getUserMedia({audio:true});vch=[];vr=new MediaRecorder(st);
+  vr.ondataavailable=e=>{if(e.data.size)vch.push(e.data)};
+  vr.onstop=async()=>{st.getTracks().forEach(t=>t.stop());clearTimeout(vt);const type=(vr.mimeType||"audio/webm").split(";")[0];vr=null;$("#vrec").textContent="Record";
+   const blob=new Blob(vch,{type});if(blob.size>550000){$("#e6").textContent="That recording is too long. Please keep it under 30 seconds.";return}
+   try{const r=await fetch("/api/voice",{method:"POST",headers:{"Content-Type":type},body:blob});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Could not save.");vshow(true);$("#e6").textContent="Saved.";loadPeople()}catch(x){$("#e6").textContent=x.message}};
+  vr.start();$("#vrec").textContent="Stop and save";vt=setTimeout(()=>{if(vr)vr.stop()},30000)
+ }catch(e){$("#e6").textContent="Allow the microphone to record your voice intro."}};
+$("#vdel").onclick=async()=>{try{await api("/api/voice/delete");vshow(false);$("#vprev").removeAttribute("src");loadPeople()}catch(x){$("#e6").textContent=x.message}};
 async function loadPeople(){try{const l=await (await fetch("/api/profiles")).json();const b=$("#plist"),me=document.body.classList.contains("in");b.textContent="";
- if(!l.length){b.textContent=me?"No one else to show yet. Check back soon.":"No profiles yet. Be one of the first.";return}
+ if(!l.length){b.textContent=me?"No one else to show yet. People appear here once they choose to show their profile.":"No profiles yet. Be one of the first.";return}
  if(me){const n=document.createElement("p");n.className="muted";n.style.cssText="grid-column:1/-1;margin:0;font-size:.95rem";n.textContent="Your interest is private. It helps us choose your matches.";b.append(n)}
- l.forEach(p=>{const d=document.createElement("div");d.className="pp";const h=document.createElement("h3");h.textContent=p.name+", "+p.age;const t=document.createElement("p");t.textContent=p.bio;d.append(h,t);
+ l.forEach(p=>{const d=document.createElement("div");d.className="pp";const h=document.createElement("h3");h.textContent=p.name+", "+p.age;const sum=p.tagline||(p.bio.length>110?p.bio.slice(0,110).replace(/\s+\S*$/,"")+"\u2026":p.bio);const t=document.createElement("p");t.textContent=sum;d.append(h,t);
+  if(p.bio.length>sum.length){const r=document.createElement("button");r.type="button";r.className="more";r.textContent="Read more";r.setAttribute("aria-expanded","false");r.onclick=()=>{const o=r.getAttribute("aria-expanded")==="true";t.textContent=o?sum:p.bio;r.textContent=o?"Read more":"Show less";r.setAttribute("aria-expanded",String(!o))};d.append(r)}
+  if(p.voice&&me){const v=document.createElement("button");v.type="button";v.className="more";v.textContent="Hear their voice";let a=null;v.onclick=()=>{if(a&&!a.paused){a.pause();v.textContent="Hear their voice";return}a=a||new Audio("/api/voice/"+p.id);a.onended=()=>{v.textContent="Hear their voice"};a.onerror=()=>{v.textContent="Could not play"};a.play().then(()=>{v.textContent="Stop"}).catch(()=>{})};d.append(v)}
   if(me){const k=document.createElement("button");k.type="button";k.className=p.liked?"btn":"btn alt";k.textContent=p.liked?"Interested \u2713":"I'm interested";k.setAttribute("aria-pressed",!!p.liked);
    const m=document.createElement("p");m.className="match";m.setAttribute("role","status");if(p.liked)m.textContent="Noted.";
    k.onclick=async()=>{k.disabled=true;try{await api("/api/interest",{id:p.id,on:!p.liked});await loadPeople()}catch(x){m.textContent=x.message;k.disabled=false}};d.append(k,m)}
