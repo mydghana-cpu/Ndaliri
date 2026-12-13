@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#FFF5F9" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#1E0B16" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#140C26" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="N'Daliri"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" type="image/png" href="/icons/icon-192.png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <title>How N'Daliri works</title>
@@ -13,11 +13,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,700&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#FFF5F9;--surface:#FFFFFF;--text:#2D0A1E;--muted:#6E4A5E;--line:#F5C2D6;--accent:#D81B60;--on-accent:#FFFFFF;--danger:#B3261E;
+:root{--bg:#FFFFFF;--surface:#F5F1FF;--text:#1E1238;--muted:#5B4F77;--line:#E3D7FF;--accent:#6B2BE0;--on-accent:#FFFFFF;--pop:#FF3D7F;--on-pop:#1E1238;--danger:#B3261E;
 --s1:8px;--s2:16px;--s3:24px;--s4:48px;--s5:96px;--r:12px;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1E0B16;--surface:#2E1224;--text:#FFF0F6;--muted:#E2BDD0;--line:#5A2A45;--accent:#FF5C9A;--on-accent:#2D0A1E;--danger:#FF9B9B;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#1E0B16;--surface:#2E1224;--text:#FFF0F6;--muted:#E2BDD0;--line:#5A2A45;--accent:#FF5C9A;--on-accent:#2D0A1E;--danger:#FF9B9B;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#140C26;--surface:#22163D;--text:#F5F1FF;--muted:#C9BEE6;--line:#43326E;--accent:#A97CFF;--on-accent:#140C26;--danger:#FF9B9B;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#140C26;--surface:#22163D;--text:#F5F1FF;--muted:#C9BEE6;--line:#43326E;--accent:#A97CFF;--on-accent:#140C26;--danger:#FF9B9B;color-scheme:dark}
 *{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--text);font:400 1.0625rem/1.5 Figtree,system-ui,sans-serif}
@@ -32,7 +32,7 @@ header{padding:var(--s3) 0;font-family:Literata,Georgia,serif;font-weight:700;fo
 .hero p{font-size:1.2rem;margin-top:var(--s3)}
 .circ{position:relative;display:inline-block;padding:0 .12em}
 .circ svg{position:absolute;inset:-14% -10%;width:120%;height:128%;overflow:visible}
-.circ path{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round}
+.circ path{fill:none;stroke:var(--pop);stroke-width:3;stroke-linecap:round}
 .btn{display:inline-block;min-height:44px;padding:11px 22px;border:0;border-radius:var(--r);background:var(--accent);color:var(--on-accent);font:600 1rem Figtree,system-ui,sans-serif;cursor:pointer;text-decoration:none;transition:opacity .2s}
 .btn:hover{opacity:.88}.btn:active{opacity:.75}.btn:disabled{opacity:.5;cursor:default}
 .btn.alt{background:transparent;color:var(--text);border:1.5px solid var(--text)}
@@ -85,7 +85,7 @@ input,select,textarea{font-size:max(16px,1rem)}img{max-width:100%;height:auto}
 <section aria-labelledby="how">
 <h1 id="how">How it works</h1>
 <p class="muted">Build your profile, turn on matching, and we do the rest.</p>
-<img class="pic" src="matchmaker.jpg" width="960" height="640" alt="A man sitting in a chair, talking to his phone" style="margin-bottom:var(--s3)">
+<img class="pic" src="matchmaker.jpg" width="720" height="720" alt="A smiling man talking on his phone" style="max-width:420px;margin:var(--s3) auto">
 <dl>
 <dt>You talk, we write</dt>
 <dd>Answer a few questions and the AI writes your bio. The interview is in simple English. You can edit your profile, or listen to it.</dd>
