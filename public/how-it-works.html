@@ -66,11 +66,13 @@ header{display:flex;flex-wrap:wrap;gap:var(--s2);justify-content:space-between;a
 nav{display:flex;flex-wrap:wrap;gap:var(--s1);font:400 1rem Figtree,system-ui,sans-serif}nav .btn{padding:9px 14px}
 .chk{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin-bottom:16px}.chk input{width:24px;min-height:24px;flex:none}
 footer h2{font-size:1.25rem;margin-bottom:var(--s1)}footer details{margin:0 0 4px}footer summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:600;color:var(--text)}footer details p{max-width:62ch}
+nav .btn[aria-current]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.member,body.in .guest{display:none!important}body.in .member{display:inline-block!important}
 </style>
 </head>
 <body>
 <main>
-<header><a href="/" style="color:inherit;text-decoration:none">N'Daliri</a><nav aria-label="Main"><a class="btn alt" href="/">Home</a><a class="btn alt" href="profiles.html">View profiles</a></nav></header>
+<header><a href="/" class="brand" style="color:inherit;text-decoration:none">N'Daliri</a><nav aria-label="Main"><a class="btn alt" href="/">Home</a><a class="btn alt" href="profiles.html">View profiles</a><a class="btn alt" href="how-it-works.html" aria-current="page">How it works</a><a class="btn alt guest" href="/#signin">Sign in</a><a class="btn alt member" href="/#me">My profile</a><button class="btn alt member" id="so" type="button">Sign out</button></nav></header>
 
 <section aria-labelledby="how">
 <h1 id="how">How it works</h1>
@@ -89,5 +91,7 @@ footer h2{font-size:1.25rem;margin-bottom:var(--s1)}footer details{margin:0 0 4p
 <a class="btn" href="/#start">Build my profile</a>
 </section>
 </main>
+<script>fetch("/api/me").then(r=>r.json()).then(u=>{if(u&&u.name)document.body.classList.add("in")}).catch(()=>{});
+document.getElementById("so").onclick=async()=>{try{await fetch("/api/logout",{method:"POST"})}catch(e){}try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done")}catch(e){}location.href="/"};</script>
 </body>
 </html>
