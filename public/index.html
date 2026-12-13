@@ -180,6 +180,32 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 .wa .send input{flex:1;min-width:0;border-radius:24px;border:0;padding:0 18px;height:48px;background:var(--bg)}
 .wa .send button{width:48px;height:48px;flex:none;border:0;border-radius:50%;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;cursor:pointer}
 @media (prefers-reduced-motion:reduce){#menu[open]{animation:none}}
+
+/* profile cards */
+.pp{display:flex;flex-direction:column;gap:8px}#plist .pp.both{border:2px solid var(--pop)}
+.who{margin:0}.wtext{min-width:0}.nline{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.95rem}
+.who h3{font:700 1.08rem/1.3 Figtree,system-ui,sans-serif}
+.sex{display:inline-flex}.sex.woman{color:var(--heart)}.sex.man{color:var(--accent)}
+.fresh{background:#FFC233;color:#1E1238;border-radius:8px;padding:0 8px;font-size:.7rem;font-weight:700}
+.tags{display:flex;flex-wrap:wrap;gap:6px}.tags span{background:var(--bg);border-radius:12px;padding:2px 10px;font-size:.85rem}
+#plist .pp .about{margin:0;color:var(--muted);-webkit-line-clamp:2}
+.mutual{margin:0;font-weight:700;font-size:.9rem;color:var(--heart)}#plist .pp .mutual{color:var(--heart)}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line)}
+.acts button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;border:0;background:none;color:var(--text);font:600 .7rem Figtree,system-ui,sans-serif;cursor:pointer}
+.acts .locked{color:var(--muted)}.acts .open{color:var(--accent)}.acts .on{color:var(--heart)}.acts .on svg,.big.on svg,.acts .open svg{fill:currentColor}
+.acts button:disabled{opacity:.5}#plist .pp .match{margin:0;font-size:.9rem}#plist .pp .match:empty{display:none}
+.join-more{display:flex;align-items:center;gap:6px;min-height:44px;color:var(--accent);font-weight:700;text-decoration:none;margin-bottom:-6px}
+#person{width:100%;max-width:640px;height:100dvh;max-height:100dvh;margin:0 auto;padding:0 16px}
+#person[open]{display:flex;flex-direction:column;gap:12px}
+.ptop{display:flex;justify-content:space-between;padding-top:calc(8px + env(safe-area-inset-top,0px))}
+.phead{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px}
+.phead .av{width:96px;height:96px;font-size:2.5rem}.phead .nline{justify-content:center;font-size:1.05rem}.phead h2{font-size:1.5rem;margin:4px 0 8px}.phead .tags{justify-content:center}.phead .tags span{background:var(--surface)}
+.full{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0}
+.btn.alt.big.on{color:var(--heart);border-color:var(--heart)}
+.pbottom{margin-top:auto;display:flex;flex-direction:column;gap:8px;padding:8px 0 calc(16px + env(safe-area-inset-bottom,0px));position:sticky;bottom:0;background:var(--bg)}
+.pbottom .hint{margin:0;text-align:center;font-size:.85rem;color:var(--muted)}
+.big{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:26px;width:100%}
+:root{--heart:#C2185B}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--heart:#FF7AAB}}:root[data-theme="dark"]{--heart:#FF7AAB}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -207,7 +233,7 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 <div id="gq" hidden><p>Are you a man or a woman? We need this to show you the right people.</p><div class="actions"><button class="btn" type="button" data-g="man">Man</button><button class="btn" type="button" data-g="woman">Woman</button></div></div>
 <div class="filter guest" id="filter" role="group" aria-label="Show" hidden><button type="button" data-f="" aria-pressed="true">All</button><button type="button" data-f="woman" aria-pressed="false">Women</button><button type="button" data-f="man" aria-pressed="false">Men</button></div>
 <h2 class="sr">People on N'Daliri</h2>
-<p class="muted member" id="private">Your interest is private. It helps us choose your matches.</p>
+<p class="muted member" id="private">Your interest stays private unless they are interested too.</p>
 <div id="plist" aria-live="polite"><p class="muted">Loading&hellip;</p></div>
 </section>
 
@@ -220,10 +246,15 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 <div><label for="gender">I am a</label><select id="gender"><option value="">Choose</option><option value="man">Man</option><option value="woman">Woman</option></select></div>
 <div><label for="age">Age</label><input id="age" type="number" inputmode="numeric" min="22" max="45" required></div>
 </div>
+<div class="row">
+<div><label for="town">Town (optional)</label><input id="town" maxlength="30" placeholder="Tamale"></div>
+<div><label for="religion">Religion (optional)</label><select id="religion"><option value="">Prefer not to say</option><option>Muslim</option><option>Christian</option><option>Traditional</option><option>Other</option></select></div>
+<div><label for="work">Work (optional)</label><input id="work" maxlength="30" placeholder="Teacher"></div>
+</div>
 <div style="margin-bottom:16px"><label for="ph">Phone number</label><input id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="024 123 4567"></div>
 <div style="margin-bottom:16px"><label for="pw">Choose a password</label><input id="pw" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters"></div>
 <label class="chk"><input id="rem" type="checkbox" checked> Keep me signed in on this phone</label>
-<label class="chk"><input id="cons" type="checkbox"> Show my first name, age and bio to visitors, so people can find me. I can change this later.</label>
+<label class="chk"><input id="cons" type="checkbox"> Show my profile so people can find me. Visitors see my name, age, headline and tags; members also see my bio. I can change this later.</label>
 <label class="chk"><input id="mm" type="checkbox"> Find matches for me and text me about them. My matches can see my first name, age and bio.</label>
 <p class="muted" style="font-size:.95rem">By continuing you agree to our <a href="#notices">privacy notice and terms</a>.</p>
 <button class="btn" type="submit" id="sub">Register</button>
@@ -258,14 +289,22 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 <p class="err" id="e5" role="alert"></p>
 <button class="more small" id="setbtn" type="button" aria-expanded="false" aria-controls="settings">Profile settings</button>
 <div id="settings" hidden>
+<p style="margin:8px 0">The tags people see on your card:</p>
+<div class="row">
+<div><label for="dtown">Town (optional)</label><input id="dtown" maxlength="30" placeholder="Tamale"></div>
+<div><label for="dreligion">Religion (optional)</label><select id="dreligion"><option value="">Prefer not to say</option><option>Muslim</option><option>Christian</option><option>Traditional</option><option>Other</option></select></div>
+<div><label for="dwork">Work (optional)</label><input id="dwork" maxlength="30" placeholder="Teacher"></div>
+</div>
+<div class="actions" style="margin-bottom:24px"><button class="btn alt" id="dsave" type="button">Save tags</button><span id="dmsg" role="status"></span></div>
 <div class="actions"><button class="btn" id="play" type="button">Listen</button><button class="btn alt" id="edit" type="button">Edit</button><button class="btn alt" id="more" type="button">Answer more questions</button><button class="btn alt" id="redo" type="button">Redo interview</button></div>
 </div>
 </div>
 </div>
 </section>
 
+<dialog id="person" aria-label="Profile"></dialog>
 <dialog id="notices" aria-label="Notice"><button type="button" class="ic" data-close aria-label="Close">&times;</button>
-<p id="n0" class="note" hidden>We collect your first name, age, whether you are a man or a woman, phone number and the profile written from your interview. Your phone number is not shown to visitors. A match gets it only if you both tap "Let's meet", or if you choose "Share my number" in your chat, which sends it to that person straight away, even if they have not shared theirs. The N'Daliri team can see it, and is told when two people agree to meet or both share their numbers, so we can follow up. We use it to send sign-in codes and updates about your matches. Your answers are sent to an AI service to write your profile. We do not keep the conversation, only the finished profile. We save who you say you are interested in; the N'Daliri team can see it, and it helps choose matches. The other person is not told. If you turn on matching, an AI service compares your profile with others, your matches see your first name, age and bio, and we text you about progress. If you both say yes you can chat on the site. Your first name, age and bio are shown to visitors only if you tick the box that allows it, and you can untick it at any time. Messages between matched members are kept for 30 days and then deleted. A chat stays open until one of you ends or reports it. The other person can see when you have read their messages. Our team cannot read them on the admin page. An automatic check blocks requests for money. Your password is stored in scrambled form, never as readable text. To see, correct or delete your data, email harrunalansah@gmail.com.</p>
+<p id="n0" class="note" hidden>We collect your first name, age, whether you are a man or a woman, phone number and the profile written from your interview. Your phone number is not shown to visitors. A match gets it only if you both tap "Let's meet", or if you choose "Share my number" in your chat, which sends it to that person straight away, even if they have not shared theirs. The N'Daliri team can see it, and is told when two people agree to meet or both share their numbers, so we can follow up. We use it to send sign-in codes and updates about your matches. Your answers are sent to an AI service to write your profile. We do not keep the conversation, only the finished profile. We save who you say you are interested in; the N'Daliri team can see it, and it helps choose matches. The other person is not told unless they are interested in you too; then a chat opens between you and we may text them. If you turn on matching, an AI service compares your profile with others, your matches see your first name, age and bio, and we text you about progress. If you both say yes you can chat on the site. Your profile is shown to others only if you tick the box that allows it, and you can untick it at any time. Visitors see your first name, age, whether you are a man or a woman, headline and tags. Signed-in members also see your bio. Town, religion and work are optional; if you add them they appear as tags and help with matching. Messages between matched members are kept for 30 days and then deleted. A chat stays open until one of you ends or reports it. The other person can see when you have read their messages. Our team cannot read them on the admin page. An automatic check blocks requests for money. Your password is stored in scrambled form, never as readable text. To see, correct or delete your data, email harrunalansah@gmail.com.</p>
 <p id="n1" class="note" hidden>Meet in a busy public place such as a restaurant or Jubilee Park, in daytime. Tell a friend or family member where you are going and who you are meeting. Share your number only when you trust the person. Never send money or share your bank or mobile money details with someone you met here. If anyone makes you uncomfortable, leave and tell us.</p>
 <p id="n2" class="note" hidden>N'Daliri is free and is for single adults aged 22 to 45 in the Northern Region who are looking to marry. Be honest in your profile. Do not use the site to harass, scam or pretend to be someone else. We may remove a profile that breaks these rules. Introductions are suggestions only: N'Daliri cannot guarantee a match or vouch for anyone you meet.</p>
 </dialog>
@@ -340,7 +379,7 @@ function route(){const x=location.hash.slice(1),inn=document.body.classList.cont
  if(x==="signin"&&!inn){$("#intro").hidden=true;$("#sil").hidden=true;$("#signin").hidden=false}
  else if(x==="start"&&!inn){$("#intro").hidden=!$("#otp").hidden;$("#sil").hidden=false;$("#signin").hidden=true}
  paint();scrollTo(0,0);
- if(tab==="me")fold();
+ if(tab==="me"){fold();fillTags()}
  if(tab==="home")loadPeople();else if(inn&&!interviewing)loadMatch()}
 addEventListener("hashchange",route);
 const make=(box,tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;box.append(e);return e};
@@ -421,7 +460,7 @@ $("#intro").addEventListener("submit",async e=>{e.preventDefault();
  $("#sub").disabled=false;
 });
 $("#vf").onclick=async()=>{$("#e3").textContent="";$("#vf").disabled=true;
- try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done");pubFlag=$("#cons").checked;setAuto($("#mm").checked);const r=await api("/api/verify",{phone:$("#ph").value,code:$("#code").value,name:$("#name").value.trim(),age:+$("#age").value,gender:$("#gender").value,matching:$("#mm").checked,consent:$("#cons").checked,password:$("#pw").value,remember:$("#rem").checked});
+ try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done");pubFlag=$("#cons").checked;setAuto($("#mm").checked);const r=await api("/api/verify",{phone:$("#ph").value,code:$("#code").value,name:$("#name").value.trim(),age:+$("#age").value,gender:$("#gender").value,matching:$("#mm").checked,town:$("#town").value,religion:$("#religion").value,work:$("#work").value,consent:$("#cons").checked,password:$("#pw").value,remember:$("#rem").checked});
   if(r.bio){bio=r.bio;show($("#name").value.trim(),$("#age").value)}else chat()
  }catch(x){$("#e3").textContent=x.message}
  $("#vf").disabled=false};
@@ -448,24 +487,54 @@ document.querySelectorAll("[data-note]").forEach(b=>b.onclick=()=>openNote(b.dat
 document.querySelector('a[href="#notices"]').addEventListener("click",e=>{e.preventDefault();openNote("n0")});
 $("#menubtn").onclick=()=>{$("#inst").hidden=!window.ndInstall;$("#menu").showModal()};
 $("#inst").onclick=()=>{$("#menu").close();window.ndInstall()};
-document.querySelectorAll("dialog").forEach(d=>d.addEventListener("click",e=>{if(e.target===d||e.target.closest("[data-close],a"))d.close()}));
+document.querySelectorAll("#menu,#notices").forEach(d=>d.addEventListener("click",e=>{if(e.target===d||e.target.closest("[data-close],a"))d.close()}));
 let only="";
+const svg={eye:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',bubble:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>',lock:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',heart:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/></svg>',female:'<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="M12 15v7M9 19h6"/></svg>',male:'<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="14" r="6"/><path d="M14.5 9.5L20 4M15 4h5v5"/></svg>',back:'<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',flag:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4h12l-2 4 2 4H5"/></svg>'};
+const el=(box,tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;box.append(e);return e};
+const act=(box,icon,label,cls,run)=>{const b=el(box,"button",cls);b.type="button";b.innerHTML=svg[icon];el(b,"span","",label);b.onclick=run;return b};
+// name, age, gender, headline and tags: the same on the card and the full profile
+function head(box,p,full){
+ const who=el(box,"div",full?"phead":"who");el(who,"span","av"+(p.gender==="woman"?" woman":""),p.name[0]).setAttribute("aria-hidden","true");
+ const t=el(who,"div","wtext"),line=el(t,"div","nline");el(line,"span","",p.name+", "+p.age);
+ if(p.gender){const g=el(line,"span","sex "+p.gender);g.setAttribute("role","img");g.setAttribute("aria-label",p.gender==="woman"?"Female":"Male");g.innerHTML=svg[p.gender==="woman"?"female":"male"]}
+ if(p.fresh)el(line,"span","fresh","NEW");
+ el(t,full?"h2":"h3","",p.tagline||p.work||"Ready for something serious");
+ const tags=[p.town,p.religion,p.work].filter(Boolean);
+ if(tags.length){const r=el(full?t:box,"div","tags");tags.forEach(x=>el(r,"span","",x))}}
+async function like(p,msg){try{const r=await api("/api/interest",{id:p.id,on:!p.liked});p.liked=!p.liked;if(r.chat)p.chat=r.chat;await loadPeople();return true}catch(x){msg.textContent=x.message;return false}}
+function openPerson(p){const d=$("#person");d.textContent="";
+ const top=el(d,"div","ptop"),back=el(top,"button","ic");back.type="button";back.innerHTML=svg.back;back.setAttribute("aria-label","Back");back.onclick=()=>history.back();
+ const flag=el(top,"button","ic");flag.type="button";flag.innerHTML=svg.flag;flag.setAttribute("aria-label","Report this profile");
+ head(d,p,true);el(d,"p","full",p.bio);
+ const foot=el(d,"div","pbottom"),msg=el(foot,"p","hint");msg.setAttribute("role","status");
+ const draw=()=>{foot.querySelectorAll("button").forEach(b=>b.remove());
+  msg.textContent=p.chat?"You are both interested.":"You can message once you are both interested.";
+  if(p.chat)act(foot,"bubble","Message","btn big",()=>{d.close();history.replaceState(null,"","#chat-"+p.chat);route()});
+  const k=act(foot,"heart",p.liked?"Interested":"I'm interested","btn big"+(p.liked||p.chat?" alt":"")+(p.liked?" on":""),async()=>{k.disabled=true;if(await like(p,msg))draw();else k.disabled=false});k.setAttribute("aria-pressed",!!p.liked)};
+ draw();
+ flag.onclick=async()=>{const t=prompt("What is wrong with this profile?");if(t===null)return;try{await api("/api/report",{id:p.id,reason:t});msg.textContent="Thank you. Our team will look at it.";flag.disabled=true}catch(x){msg.textContent=x.message}};
+ history.pushState({person:p.id},"");d.showModal();d.scrollTop=0}
+addEventListener("popstate",()=>{const d=$("#person");if(d.open)d.close()});
+$("#person").addEventListener("cancel",e=>{e.preventDefault();history.back()});
+function card(box,p,me){
+ const d=el(box,"article","pp"+(p.chat?" both":""));head(d,p,false);
+ if(!me){const j=el(d,"a","join-more");j.href="#start";j.innerHTML=svg.lock;el(j,"span","","Join to read more");return}
+ el(d,"p","about clamp",p.bio);
+ if(p.chat)el(d,"p","mutual","You are both interested");
+ const row=el(d,"div","acts"),msg=el(d,"p","match");msg.setAttribute("role","status");
+ act(row,"eye","Read more","",()=>openPerson(p));
+ act(row,p.chat?"bubble":"lock","Message",p.chat?"open":"locked",()=>{if(p.chat)location.hash="#chat-"+p.chat;else msg.textContent="You can message once you are both interested."});
+ const k=act(row,"heart","Interested",p.liked?"on":"",async()=>{k.disabled=true;if(!(await like(p,msg)))k.disabled=false});k.setAttribute("aria-pressed",!!p.liked)}
 async function loadPeople(){const b=$("#plist");try{const R=await (await fetch("/api/profiles")).json(),l=R.list,me=document.body.classList.contains("in");
  $("#private").hidden=!l.length;$("#filter").hidden=!l.length;b.textContent="";
  const none=t=>{make(b,"p",t,"muted")};
  if(!l.length){none(R.note==="none-women"?"No women have chosen to show their profile yet.":R.note==="none-men"?"No men have chosen to show their profile yet.":me?"No one else has chosen to show their profile yet.":"No profiles yet. Be one of the first.");return}
  const shown=l.filter(p=>me||!only||p.gender===only);
  if(!shown.length){none(only==="woman"?"No women to show yet.":"No men to show yet.");return}
- shown.forEach(p=>{const d=make(b,"div","","pp"),who=make(d,"div","","who");make(who,"span",p.name[0],"av"+(p.gender==="woman"?" woman":"")).setAttribute("aria-hidden","true");
-  const t=make(who,"div","");make(t,"h3",p.name+", "+p.age);if(p.tagline)make(t,"p",p.tagline,"tag");
-  const about=make(d,"p",p.bio,"about clamp");
-  if(p.bio.length>90){const r=make(d,"button","Read more","more");r.type="button";r.setAttribute("aria-expanded","false");r.onclick=()=>{const short=about.classList.toggle("clamp");r.textContent=short?"Read more":"Show less";r.setAttribute("aria-expanded",!short)}}
-  if(me){const f=make(d,"div","","pfoot"),k=make(f,"button",p.liked?"Interested \u2713":"I'm interested",p.liked?"btn":"btn alt");k.type="button";k.setAttribute("aria-pressed",!!p.liked);
-   const msg=make(d,"p","","match");msg.setAttribute("role","status");
-   k.onclick=async()=>{k.disabled=true;try{await api("/api/interest",{id:p.id,on:!p.liked});await loadPeople()}catch(x){msg.textContent=x.message;k.disabled=false}};
-   const rp=make(f,"button","Report","more small muted");rp.type="button";rp.onclick=async()=>{const t=prompt("What is wrong with this profile?");if(t===null)return;try{await api("/api/report",{id:p.id,reason:t});msg.textContent="Thank you. Our team will look at it.";rp.disabled=true}catch(x){msg.textContent=x.message}}}
- })}catch(e){b.textContent="Could not load profiles. Please refresh the page."}}
+ shown.forEach(p=>card(b,p,me))}catch(e){b.textContent="Could not load profiles. Please refresh the page."}}
 document.querySelectorAll("#filter button").forEach(x=>x.onclick=()=>{only=x.dataset.f;document.querySelectorAll("#filter button").forEach(y=>y.setAttribute("aria-pressed",y===x));loadPeople()});
+async function fillTags(){try{const u=await (await fetch("/api/me")).json();["town","religion","work"].forEach(k=>$("#d"+k).value=u[k]||"");$("#dmsg").textContent=""}catch(e){}}
+$("#dsave").onclick=async()=>{try{await api("/api/details",{town:$("#dtown").value,religion:$("#dreligion").value,work:$("#dwork").value});$("#dmsg").textContent="Saved."}catch(x){$("#dmsg").textContent=x.message}};
 // the welcome shows once per visit, then slides up and away so the people take over
 (()=>{const w=$("#welcome");let seen=false;try{seen=sessionStorage.getItem("nd_welcomed")||localStorage.getItem("nd_in")}catch(e){}
  if(seen){w.hidden=true;return}
