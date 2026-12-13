@@ -77,6 +77,8 @@ body.in .panel{padding:14px}
 .chatwrap{display:grid;grid-template-columns:minmax(0,1fr) 78px;gap:8px;align-items:stretch}
 .chatwrap .chat{height:46vh;max-height:none;margin:8px 0;padding:8px;border:1px solid var(--line);border-radius:var(--r)}
 .chatwrap .send input{min-width:0}.chatwrap .send .btn{padding:11px 14px}
+.chatrow{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 14px;margin-bottom:8px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--bg);color:var(--text);font:inherit;cursor:pointer;text-align:left}
+.chatrow .new{background:var(--accent);color:var(--on-accent);border-radius:99px;padding:2px 10px;font-size:.85rem;font-weight:600}
 .rail{display:flex;flex-direction:column;gap:8px;padding-top:8px}
 .rail button{min-height:56px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--bg);color:var(--text);font:600 .8rem/1.2 Figtree,system-ui,sans-serif;cursor:pointer;padding:6px}
 .rail button.main{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}.rail button:disabled{opacity:.6}
@@ -170,7 +172,7 @@ footer h2{font-size:1.25rem;margin-bottom:var(--s1)}footer details{margin:0 0 4p
 </section>
 
 <footer id="notices"><div class="tabs" role="group" aria-label="Notices"><button type="button" class="more" data-n="n0" aria-expanded="false" aria-controls="n0">Privacy</button><button type="button" class="more" data-n="n1" aria-expanded="false" aria-controls="n1">Safety</button><button type="button" class="more" data-n="n2" aria-expanded="false" aria-controls="n2">Terms</button></div>
-<p id="n0" class="note" hidden>We collect your first name, age, whether you are a man or a woman, phone number and the profile written from your interview. Your phone number is not shown to visitors, and is shared with a match only if you both choose to meet. The N'Daliri team can see it. We use it to send sign-in codes and updates about your matches. Your answers are sent to an AI service to write your profile. We do not keep the conversation, only the finished profile. We save who you say you are interested in; the N'Daliri team can see it, and it helps choose matches. The other person is not told. If you turn on matching, an AI service compares your profile with others, your matches see your first name, age and bio, and we text you about progress. If you both say yes you can chat on the site. Your phone number is given to a match only after you both choose to meet. Your first name, age and bio are shown to visitors only if you tick the box that allows it, and you can untick it at any time. Messages between matched members are kept for 30 days and then deleted. Our team cannot read them on the admin page. An automatic check blocks requests for money. Your password is stored in scrambled form, never as readable text. To see, correct or delete your data, email harrunalansah@gmail.com.</p>
+<p id="n0" class="note" hidden>We collect your first name, age, whether you are a man or a woman, phone number and the profile written from your interview. Your phone number is not shown to visitors, and is shared with a match only if you both choose to meet. The N'Daliri team can see it. We use it to send sign-in codes and updates about your matches. Your answers are sent to an AI service to write your profile. We do not keep the conversation, only the finished profile. We save who you say you are interested in; the N'Daliri team can see it, and it helps choose matches. The other person is not told. If you turn on matching, an AI service compares your profile with others, your matches see your first name, age and bio, and we text you about progress. If you both say yes you can chat on the site. Your phone number is given to a match only after you both choose to meet. Your first name, age and bio are shown to visitors only if you tick the box that allows it, and you can untick it at any time. Messages between matched members are kept for 30 days and then deleted. A chat stays open until one of you ends or reports it. Our team cannot read them on the admin page. An automatic check blocks requests for money. Your password is stored in scrambled form, never as readable text. To see, correct or delete your data, email harrunalansah@gmail.com.</p>
 <p id="n1" class="note" hidden>Meet in a busy public place such as a restaurant or Jubilee Park, in daytime. Tell a friend or family member where you are going and who you are meeting. Never send money or share your bank or mobile money details with someone you met here. If anyone makes you uncomfortable, leave and tell us.</p>
 <p id="n2" class="note" hidden>N'Daliri is free and is for single adults aged 22 to 45 in the Northern Region who are looking to marry. Be honest in your profile. Do not use the site to harass, scam or pretend to be someone else. We may remove a profile that breaks these rules. Introductions are suggestions only: N'Daliri cannot guarantee a match or vouch for anyone you meet.</p>
 <p>N'Daliri is a project of MYD Innovations, part of Betterway Group LBG, Tamale.</p></footer>
@@ -194,27 +196,35 @@ function chatView(box,m){
  const wrap=document.createElement("div");wrap.className="chatwrap";const main=document.createElement("div");
  const acts=document.createElement("div");acts.className="rail";
  const lk=(t,cls,f)=>{const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=t;b.onclick=f;acts.append(b);return b};
+ if(m.phone){const n=document.createElement("a");n.className="btn";n.href="tel:"+m.phone;n.textContent=m.phone;main.append(n)}
  const meet=lk("Let's meet","main",async()=>{if(!confirm("Ask to meet? If you both agree, you will see each other's phone number."))return;meet.disabled=true;try{await api("/api/talk/meet",{id:m.id});await poll()}catch(x){err.textContent=x.message;meet.disabled=false}});
- lk("Not for me","",async()=>{if(!confirm("Close this chat?"))return;try{await api("/api/match/feedback",{id:m.id,result:"not_for_me"});await loadMatch()}catch(x){err.textContent=x.message}});
+ lk("End chat","",async()=>{if(!confirm("End this chat for good? Neither of you can send more messages."))return;try{await api("/api/match/feedback",{id:m.id,result:"not_for_me"});await loadMatch()}catch(x){err.textContent=x.message}});
  lk("Report","",async()=>{const t=prompt("What happened? This pauses their account.");if(t===null)return;try{await api("/api/match/report",{id:m.id,reason:t});await loadMatch()}catch(x){err.textContent=x.message}});
  main.append(list,row,err);wrap.append(main,acts);box.append(h,wrap);bioToggle(box,m.name,m.bio);
  let last=0,timer=null;
  const draw=ms=>{ms.forEach(x=>{if(x.id<=last)return;last=x.id;const b=document.createElement("div");b.className="cm "+(x.mine?"me":x.med?"med":"them");b.textContent=x.body;list.append(b)});if(ms.length)list.scrollTop=list.scrollHeight};
  async function poll(){if(!document.body.contains(list)){clearInterval(timer);return}if(document.hidden)return;
   try{const r=await fetch("/api/talk?id="+m.id+"&since="+last);if(!r.ok)return;const d=await r.json();draw(d.messages);
-   if(d.meet_at||d.closed){clearInterval(timer);loadMatch();return}
+   if(d.closed||(d.meet_at&&!m.phone)){clearInterval(timer);loadMatch();return}
+   if(m.phone)meet.hidden=true;
    meet.textContent=d.iMeet?"Waiting\u2026":"Let's meet";meet.disabled=d.iMeet}catch(e){}}
  row.onsubmit=async e=>{e.preventDefault();const t=inp.value.trim();if(!t)return;go.disabled=true;err.textContent="";try{await api("/api/talk",{id:m.id,text:t});inp.value="";await poll()}catch(x){err.textContent=x.message}go.disabled=false;inp.focus()};
  poll();timer=setInterval(poll,4000);
 }
-async function loadMatch(){try{const r=await fetch("/api/match");if(!r.ok)return;const d=await r.json(),m=d.current,box=$("#match");box.textContent="";box.hidden=false;setAuto(d.matching);document.body.classList.toggle("matched",!!m);const chatting=m&&m.status==="connected"&&!m.phone;box.style.border=chatting?"0":"2px solid var(--accent)";box.style.padding=chatting?"0":"var(--s2)";
+function chatList(box,list){if(!list.length)return;
+ const h=document.createElement("h3");h.textContent="Your chats";h.className="ptitle";h.style.marginTop="20px";box.append(h);
+ list.forEach(c=>{const b=document.createElement("button"),holder=document.createElement("div");b.type="button";b.className="chatrow";b.setAttribute("aria-expanded","false");
+  const name=document.createElement("strong");name.textContent=c.name+", "+c.age;const tag=document.createElement("span");tag.textContent=c.unread?c.unread+" new":c.ended?c.phone:"Open";if(c.unread)tag.className="new";b.append(name,tag);
+  b.onclick=()=>{if(c.ended){location.href="tel:"+c.phone;return}const open=b.getAttribute("aria-expanded")==="true";box.querySelectorAll(".chatrow").forEach(x=>{x.setAttribute("aria-expanded","false");x.nextSibling.textContent=""});if(open)return;b.setAttribute("aria-expanded","true");tag.textContent="Close";tag.className="";chatView(holder,c)};
+  box.append(b,holder)})}
+async function loadMatch(){try{const r=await fetch("/api/match");if(!r.ok)return;const d=await r.json(),m=d.current,chats=d.chats||[],box=$("#match");box.textContent="";box.hidden=false;setAuto(d.matching);document.body.classList.toggle("matched",!!m);const chatting=m&&m.status==="connected"&&!m.phone;box.style.border=chatting?"0":"2px solid var(--accent)";box.style.padding=chatting?"0":"var(--s2)";
  const add=(tag,t,c,to)=>{const e=document.createElement(tag);e.textContent=t;if(c)e.className=c;(to||box).append(e);return e};
- const last=d.history[0],met=m&&m.feedback&&m.feedback!=="not_met";
+ const last=d.last,met=m&&m.feedback&&m.feedback!=="not_met";
  const well=!m&&!d.matching&&last&&last.feedback==="going_well";
  const step=well?5:m?(m.status==="proposed"?2:met?5:4):d.matching&&d.written?2:d.written?1:0;
  add("h3","Your progress").className="ptitle";const ol=add("ol","","bar");ol.setAttribute("aria-label","Your progress");
  ["Profile","Matching","Match","Both yes","Feedback"].forEach((t,i)=>{const done=well||(i===0?d.written:i===1?(d.matching||!!m):m?(i===2||(i===3&&m.status==="connected")||(i===4&&met)):false);const li=add("li",t,done?"ok":i===step?"now":"",ol);if(done){const h=add("span"," done","sr",li)}else if(i===step)li.setAttribute("aria-current","step")});
- if(chatting){chatView(box,m);return}
+ if(chatting){chatView(box,m);const b=add("button","Meet someone new","btn alt");b.type="button";b.onclick=async()=>{if(!confirm("Look for a new match? This chat stays in Your chats."))return;try{await api("/api/match/next",{id:m.id});await loadMatch()}catch(x){alert(x.message)}};chatList(box,chats.filter(c=>c.id!==m.id));return}
  if(!m){add("p",d.flagged?"Your account is paused. Email harrunalansah@gmail.com.":!d.written?"Finish your profile to start.":d.matching?"We are looking for your match. We will text you.":last&&last.feedback==="going_well"?"Glad it is going well. New matches are paused. Tick the box below if you want to start again.":"Tick \"Find matches for me\" below to start.","muted")}
  const row=document.createElement("div");row.className="actions";
  const btn=(label,cls,path,body,ask)=>{const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=label;b.onclick=async()=>{const extra=ask?ask():{};if(!extra)return;b.disabled=true;try{await api(path,{id:m.id,...body,...extra});await loadMatch()}catch(x){alert(x.message);b.disabled=false}};row.append(b)};
@@ -227,7 +237,10 @@ async function loadMatch(){try{const r=await fetch("/api/match");if(!r.ok)return
   if(met)add("p","Thank you for telling us.");
   else if(m.checkin){add("p","Have you met yet?");btn("Going well","btn alt","/api/match/feedback",{result:"going_well"});btn("Not for me","btn alt","/api/match/feedback",{result:"not_for_me"});btn("Not met yet","btn alt","/api/match/feedback",{result:"not_met"});box.append(row)}
   report()}
- if(d.history.length){add("h3","Past matches");d.history.forEach(h=>{const p=add("p",h.name+", "+h.age+(h.phone?" \u00b7 ":""));if(h.phone){const a=add("a",h.phone,"",p);a.href="tel:"+h.phone}})}
+ // move on, keeping the chat
+ if(m&&m.status==="connected"){const b=add("button","Meet someone new","btn alt");b.type="button";b.onclick=async()=>{if(!confirm("Look for a new match? This chat stays in Your chats."))return;b.disabled=true;try{await api("/api/match/next",{id:m.id});await loadMatch()}catch(x){alert(x.message);b.disabled=false}};b.style.marginTop="12px"}
+ else if(!m&&d.written){const a=add("a","Meet other people","btn");a.href="profiles.html"}
+ chatList(box,chats.filter(c=>!(chatting&&m&&c.id===m.id)))
 }catch(e){}}
 const setAuto=on=>{autoOn=!!on;$("#auto").checked=autoOn};
 const signedIn=()=>{loadMatch();document.body.classList.add("in");$("#try").textContent="Your profile";$("#signin").hidden=true;$("#sil").hidden=true;$("#intro").hidden=true };
