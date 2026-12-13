@@ -123,7 +123,7 @@ app.get('/api/profiles',wrap(async(q,s)=>{const me=uid(q)||0;
   const u=me?(await pool.query('select gender from users where id=$1',[me])).rows[0]:null;
   const want=u&&u.gender?(u.gender==='man'?'woman':'man'):null;
   const list=(await pool.query(`select u.id,u.name,u.age,u.bio,u.tagline,a.from_id is not null as liked from users u left join interests a on a.from_id=$1 and a.to_id=u.id
-  where u.public and not u.flagged and u.bio is not null and u.id<>$1 and ($2::text is null or u.gender=$2) order by u.profile_at desc limit 60`,[me,want])).rows;
+  where u.public and not u.flagged and u.bio is not null and u.id<>$1 and ($2::text is null or u.gender=$2) order by u.profile_at desc limit 500`,[me,want])).rows;
   let note='';
   if(!list.length){const n=(await pool.query('select count(*)::int as c from users where public and not flagged and bio is not null and id<>$1',[me])).rows[0].c;note=n?(want==='woman'?'none-women':'none-men'):'none'}
   s.json({list,note});
