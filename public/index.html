@@ -234,8 +234,8 @@ $("#vrec").onclick=async()=>{
   vr.start();$("#vrec").textContent="Stop and save";vt=setTimeout(()=>{if(vr)vr.stop()},30000)
  }catch(e){$("#e6").textContent="Allow the microphone to record your voice intro."}};
 $("#vdel").onclick=async()=>{try{await api("/api/voice/delete");vshow(false);$("#vprev").removeAttribute("src");loadPeople()}catch(x){$("#e6").textContent=x.message}};
-async function loadPeople(){try{const l=await (await fetch("/api/profiles")).json();const b=$("#plist"),me=document.body.classList.contains("in");b.textContent="";
- if(!l.length){b.textContent=me?"No one else to show yet. People appear here once they choose to show their profile.":"No profiles yet. Be one of the first.";return}
+async function loadPeople(){try{const R=await (await fetch("/api/profiles")).json(),l=R.list;const b=$("#plist"),me=document.body.classList.contains("in");b.textContent="";
+ if(!l.length){b.textContent=R.note==="none-women"?"No women have chosen to show their profile yet.":R.note==="none-men"?"No men have chosen to show their profile yet.":me?"No one else has chosen to show their profile yet.":"No profiles yet. Be one of the first.";return}
  if(me){const n=document.createElement("p");n.className="muted";n.style.cssText="grid-column:1/-1;margin:0;font-size:.95rem";n.textContent="Your interest is private. It helps us choose your matches.";b.append(n)}
  l.forEach(p=>{const d=document.createElement("div");d.className="pp";const h=document.createElement("h3");h.textContent=p.name+", "+p.age;const sum=p.tagline||(p.bio.length>110?p.bio.slice(0,110).replace(/\s+\S*$/,"")+"\u2026":p.bio);const t=document.createElement("p");t.textContent=sum;d.append(h,t);
   if(p.bio.length>sum.length){const r=document.createElement("button");r.type="button";r.className="more";r.textContent="Read more";r.setAttribute("aria-expanded","false");r.onclick=()=>{const o=r.getAttribute("aria-expanded")==="true";t.textContent=o?sum:p.bio;r.textContent=o?"Read more":"Show less";r.setAttribute("aria-expanded",String(!o))};d.append(r)}
@@ -243,7 +243,7 @@ async function loadPeople(){try{const l=await (await fetch("/api/profiles")).jso
   if(me){const k=document.createElement("button");k.type="button";k.className=p.liked?"btn":"btn alt";k.textContent=p.liked?"Interested \u2713":"I'm interested";k.setAttribute("aria-pressed",!!p.liked);
    const m=document.createElement("p");m.className="match";m.setAttribute("role","status");if(p.liked)m.textContent="Noted.";
    k.onclick=async()=>{k.disabled=true;try{await api("/api/interest",{id:p.id,on:!p.liked});await loadPeople()}catch(x){m.textContent=x.message;k.disabled=false}};d.append(k,m)}
-  b.append(d)})}catch(e){}}
+  b.append(d)})}catch(e){$("#plist").textContent="Could not load profiles. Please refresh the page."}}
 loadPeople();
 (async()=>{try{const u=await (await fetch("/api/me")).json();if(u&&u.name){needGender(u.gender);setAuto(u.matching);bio=u.bio||"";L=u.lang||"English";pubFlag=!!u.public;if(bio)show(u.name,u.age);else chat()}}catch(e){}})();
 $("#si").onclick=$("#si2").onclick=e=>{e.preventDefault();$("#intro").hidden=true;$("#sil").hidden=true;$("#signin").hidden=false;location.hash="start";$("#sp").focus()};
