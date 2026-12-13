@@ -101,7 +101,7 @@ footer h2{font-size:1.25rem;margin-bottom:var(--s1)}footer details{margin:0 0 4p
 <div><label for="name">Your first name</label><input id="name" autocomplete="given-name" required></div>
 <div><label for="gender">I am a</label><select id="gender"><option value="">Choose</option><option value="man">Man</option><option value="woman">Woman</option></select></div>
 <div><label for="age">Age</label><input id="age" type="number" inputmode="numeric" min="22" max="45" required></div>
-<div><label for="lang">Language</label><select id="lang"><option value="English">English</option><option value="Hausa">Hausa</option><option value="Dagbani">Dagbani</option></select></div>
+<div><label for="lang">Language</label><select id="lang"><option value="English">English</option><option value="Hausa">Hausa</option><option value="Dagbani">Dagbani (answer in Dagbani, questions in English)</option></select></div>
 </div>
 <div style="margin-bottom:16px"><label for="ph">Phone number</label><input id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="024 123 4567"></div>
 <div style="margin-bottom:16px"><label for="pw">Choose a password</label><input id="pw" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters"></div>
@@ -128,6 +128,7 @@ footer h2{font-size:1.25rem;margin-bottom:var(--s1)}footer details{margin:0 0 4p
 <label class="chk"><input id="say" type="checkbox"> Read the questions aloud</label>
 <button class="btn alt" id="fin" type="button">Write my profile now</button>
 <p class="err" id="e2" role="alert"></p>
+<button class="btn alt" id="retry" type="button" hidden>Try again</button>
 </div>
 
 <div id="gq" hidden style="margin-bottom:16px"><p>Are you a man or a woman? We need this to show you the right people.</p><div class="actions"><button class="btn" type="button" data-g="man">Man</button><button class="btn" type="button" data-g="woman">Woman</button></div></div>
@@ -158,7 +159,7 @@ footer h2{font-size:1.25rem;margin-bottom:var(--s1)}footer details{margin:0 0 4p
 <script>
 const $=s=>document.querySelector(s);
 let hist=[],busy=false,bio="",L="English",pubFlag=false;
-const api=async(p,b)=>{const r=await fetch(p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Something went wrong. Please try again.");return j};
+const api=async(p,b)=>{const r=await fetch(p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{}),signal:AbortSignal.timeout(70000)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Something went wrong. Please try again.");return j};
 const say=(t,c)=>{const d=document.createElement("div");d.className="b "+c;d.textContent=t;$("#log").append(d);d.scrollIntoView({block:"nearest"})};
 const needGender=g=>{$("#gq").hidden=!!g};
 document.querySelectorAll("#gq [data-g]").forEach(b=>b.onclick=async()=>{try{await api("/api/gender",{gender:b.dataset.g});needGender(1);loadPeople()}catch(x){alert(x.message)}});
@@ -188,10 +189,13 @@ const setAuto=on=>{autoOn=!!on;$("#auto").checked=autoOn};
 const signedIn=()=>{loadMatch();document.body.classList.add("in");$("#try").textContent="Your profile";$("#ppl").textContent="People you may like";$("#signin").hidden=true;$("#sil").hidden=true;$("#intro").hidden=true;loadPeople()};
 const show=(n,a)=>{vinit();signedIn();$("#signin").hidden=true;$("#sil").hidden=true;$("#pub").checked=pubFlag;$("#pn").textContent=n;$("#pa").textContent=a+" years old";$("#pb").textContent=bio;$("#intro").hidden=$("#otp").hidden=$("#chat").hidden=true;$("#done").hidden=false};
 async function turn(){
- if(busy)return;busy=true;$("#e2").textContent="";$("#go").disabled=$("#fin").disabled=true;
+ if(busy)return;busy=true;$("#e2").textContent="";$("#retry").hidden=true;$("#go").disabled=$("#fin").disabled=true;
+ const w=document.createElement("div");w.className="b ai";w.textContent="Thinking\u2026";$("#log").append(w);w.scrollIntoView({block:"nearest"});
+ const slow=setTimeout(()=>{w.textContent="Still thinking, one moment\u2026"},8000);
  try{const r=await api("/api/chat",{messages:hist});
   if(r.done){bio=r.bio;try{localStorage.removeItem("nd_hist")}catch(e){}show(r.name,r.age)}else{hist.push({role:"assistant",content:r.text});sv();say(r.text,"ai");if($("#say").checked&&window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(r.text);u.lang=L==="Hausa"?"ha-NG":"en-GB";speechSynthesis.speak(u)}}
- }catch(e){$("#e2").textContent=e.message}
+ }catch(e){$("#e2").textContent=(e.name==="TimeoutError"||e.name==="TypeError")?"The connection is slow or dropped. Tap Try again.":e.message;$("#retry").hidden=false}
+ clearTimeout(slow);w.remove();
  busy=false;$("#go").disabled=$("#fin").disabled=false;
 }
 function sv(){try{localStorage.setItem("nd_hist",JSON.stringify(hist))}catch(e){}}
@@ -216,6 +220,7 @@ $("#vf").onclick=async()=>{$("#e3").textContent="";$("#vf").disabled=true;L=$("#
  }catch(x){$("#e3").textContent=x.message}
  $("#vf").disabled=false};
 function send(){const v=$("#msg").value.trim();if(!v||busy)return;say(v,"me");$("#msg").value="";hist.push({role:"user",content:v});sv();turn()}
+$("#retry").onclick=()=>turn();
 $("#go").onclick=send;$("#msg").addEventListener("keydown",e=>{if(e.key==="Enter")send()});
 $("#fin").onclick=()=>{if(busy)return;hist.push({role:"user",content:"Please write my profile now."});sv();turn()};
 $("#play").onclick=()=>{const s=window.speechSynthesis;if(!s)return;if(s.speaking){s.cancel();return}
