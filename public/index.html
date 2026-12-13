@@ -108,11 +108,13 @@ footer h2{font-size:1.25rem;margin-bottom:var(--s1)}footer details{margin:0 0 4p
 .cm.med{align-self:center;background:none;color:var(--muted);text-align:center;max-width:95%}
 .chact{display:flex;flex-wrap:wrap;gap:0 16px;margin-top:4px}
 .cm audio{display:block;max-width:100%}
+nav .btn[aria-current]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.member,body.in .guest{display:none!important}body.in .member{display:inline-block!important}
 </style>
 </head>
 <body>
 <main>
-<header><a href="/" class="brand">N'Daliri</a><nav aria-label="Main"><a class="btn alt" href="profiles.html">View profiles</a><a class="btn alt" href="how-it-works.html">How it works</a><button class="btn alt member" id="so" type="button">Sign out</button><button class="btn alt guest" id="si" type="button">Sign in</button></nav></header>
+<header><a href="/" class="brand">N'Daliri</a><nav aria-label="Main"><a class="btn alt" href="/" aria-current="page">Home</a><a class="btn alt" href="profiles.html">View profiles</a><a class="btn alt" href="how-it-works.html">How it works</a><button class="btn alt guest" id="si" type="button">Sign in</button><a class="btn alt member" href="#me" id="mp">My profile</a><button class="btn alt member" id="so" type="button">Sign out</button></nav></header>
 
 <div class="hero guest">
 <h1>Meet someone who is serious and <span class="circ">ready<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M8 24 C4 8 40 2 70 5 C98 8 99 30 70 36 C40 42 6 36 12 16"/></svg></span>.</h1>
@@ -214,7 +216,7 @@ function chatView(box,m){
  const wrap=document.createElement("div");wrap.className="chatwrap";const main=document.createElement("div");
  const acts=document.createElement("div");acts.className="rail";
  const lk=(t,cls,f)=>{const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=t;b.onclick=f;acts.append(b);return b};
- if(m.phone){const n=document.createElement("a");n.className="btn";n.href="tel:"+m.phone;n.textContent=m.phone;main.append(n)}
+ if(m.phone){const n=document.createElement("a");n.className="more";n.href="tel:"+m.phone;n.textContent=m.phone;n.style.cssText="font-size:1rem;margin-left:12px";h.append(n)}
  const meet=lk("Let's meet","main",async()=>{if(!confirm("Ask to meet? If you both agree, you will see each other's phone number."))return;meet.disabled=true;try{await api("/api/talk/meet",{id:m.id});await poll()}catch(x){err.textContent=x.message;meet.disabled=false}});
  const shr=lk("Share my number","",async()=>{if(!confirm("Share your phone number with "+m.name+"?"))return;try{await api("/api/talk/number",{id:m.id});await poll()}catch(x){err.textContent=x.message}});if(m.phone)shr.hidden=true;
  lk("End chat","",async()=>{if(!confirm("End this chat for good? Neither of you can send more messages."))return;try{await api("/api/match/feedback",{id:m.id,result:"not_for_me"});openId=0;await loadMatch()}catch(x){err.textContent=x.message}});
@@ -355,6 +357,7 @@ const editing=on=>{$("#ed").hidden=!on;$("#pb").hidden=$("#edit").hidden=on;$("#
 $("#edit").onclick=()=>{$("#eb").value=bio;editing(true);$("#eb").focus()};
 $("#cancel").onclick=()=>editing(false);
 $("#save").onclick=async()=>{try{const r=await api("/api/bio",{bio:$("#eb").value});bio=r.bio;$("#pb").textContent=bio;editing(false);fold()}catch(x){$("#e5").textContent=x.message}};
+$("#mp").onclick=e=>{e.preventDefault();setTab("me");goStart()};
 $("#so").onclick=async()=>{await api("/api/logout");try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done")}catch(e){}location.reload()};
 </script>
 </body>
