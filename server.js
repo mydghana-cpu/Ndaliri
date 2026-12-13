@@ -18,7 +18,7 @@ async function ai(system,messages,max=700){
   if(!r.ok)throw new Error('ai failed '+r.status);
   return (await r.json()).content.map(c=>c.text||'').join('').trim();
 }
-const rules=u=>`You are a warm, respectful matchmaker for marriage-minded singles in Tamale and the Northern Region of Ghana. You are interviewing ${u.name}, aged ${u.age}${u.gender?', a '+u.gender:''}, to write their profile. Speak only in ${u.lang}, in simple, friendly words. Ask exactly one short question at a time. Cover: where they are from and live, work, family and faith values (ask gently), what they enjoy, their personality, and what they want in a partner and in marriage. Never ask for photos, phone numbers, addresses or surnames. After about 8 answers, or when told to finish, reply with nothing except the word PROFILE: followed by a first-person bio of about 110 words in ${u.lang}, warm and honest, without their surname or contact details.`;
+const rules=u=>`You are a warm, respectful matchmaker for marriage-minded singles in Tamale and the Northern Region of Ghana. You are interviewing ${u.name}, aged ${u.age}${u.gender?', a '+u.gender:''}, to write their profile. Speak only in ${u.lang}, in simple, friendly words. Ask exactly one short question at a time. Cover: where they are from and live, work, family and faith values (ask gently), what they enjoy, their personality, and what they want in a partner and in marriage. Never ask for photos, phone numbers, addresses or surnames. After about 8 answers, or when told to finish, reply with nothing except the word PROFILE: then a short headline of at most 10 words on its own line, then a blank line, then a first-person bio of about 110 words in ${u.lang}, warm and honest, without their surname or contact details.`;
 
 app.post('/api/otp',lim(8),wrap(async(q,s)=>{
   const p=phoneOf(q.body.phone);if(!p)return s.status(400).json({error:'Enter a Ghana phone number, like 024 123 4567.'});
@@ -48,7 +48,7 @@ app.post('/api/chat',lim(120),wrap(async(q,s)=>{
   const u=(await pool.query('select * from users where id=$1',[id])).rows[0];if(!u)return s.status(401).json({error:'Please verify your phone first.'});
   const m=(Array.isArray(q.body.messages)?q.body.messages:[]).slice(-30).filter(x=>x&&(x.role==='user'||x.role==='assistant')&&typeof x.content==='string').map(x=>({role:x.role,content:x.content.slice(0,1000)}));
   const t=await ai(rules(u),[{role:'user',content:'Begin with a short greeting and your first question.'},...m]);
-  if(t.startsWith('PROFILE:')){const bio=t.slice(8).trim();await pool.query('update users set bio=$1,profile_at=now() where id=$2',[bio,id]);await rematch(id);return s.json({done:true,bio,name:u.name,age:u.age})}
+  if(t.startsWith('PROFILE:')){const raw=t.slice(8).trim(),mm=raw.match(/^([^\n]{3,90})\n\s*\n([\s\S]+)$/),bio=mm?mm[2].trim():raw,tag=mm?mm[1].trim():null;await pool.query('update users set bio=$1,tagline=$3,profile_at=now() where id=$2',[bio,id,tag]);await rematch(id);return s.json({done:true,bio,name:u.name,age:u.age})}
   s.json({text:t});
 }));
 async function checkOtp(p,code){
@@ -67,7 +67,7 @@ app.post('/api/login',lim(20),wrap(async(q,s)=>{
   s.setHeader('Set-Cookie',`nd=${id}.${sign(id)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${60*60*24*90}`);
   s.json({ok:true,name:u.name,age:u.age,lang:u.lang,bio:u.bio,public:u.public,gender:u.gender,matching:u.matching});
 }));
-app.get('/api/me',wrap(async(q,s)=>{const id=uid(q);if(!id)return s.json({});s.json((await pool.query('select name,age,lang,bio,public,gender,matching from users where id=$1',[id])).rows[0]||{})}));
+app.get('/api/me',wrap(async(q,s)=>{const id=uid(q);if(!id)return s.json({});s.json((await pool.query('select name,age,lang,bio,public,gender,matching,(voice is not null) as voice from users where id=$1',[id])).rows[0]||{})}));
 app.post('/api/consent',wrap(async(q,s)=>{const id=uid(q);if(!id)return s.status(401).json({error:'Please sign in first.'});await pool.query('update users set public=$1 and not flagged where id=$2',[!!q.body.public,id]);s.json({ok:true})}));
 app.post('/api/logout',(q,s)=>{s.setHeader('Set-Cookie','nd=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0');s.json({ok:true})});
 app.post('/api/gender',lim(10),wrap(async(q,s)=>{
@@ -77,7 +77,7 @@ app.post('/api/gender',lim(10),wrap(async(q,s)=>{
 }));
 app.get('/api/profiles',wrap(async(q,s)=>{const me=uid(q)||0;
   const u=me?(await pool.query('select gender from users where id=$1',[me])).rows[0]:null;
-  s.json((await pool.query(`select u.id,u.name,u.age,u.bio,a.from_id is not null as liked from users u left join interests a on a.from_id=$1 and a.to_id=u.id
+  s.json((await pool.query(`select u.id,u.name,u.age,u.bio,u.tagline,(u.voice is not null) as voice,a.from_id is not null as liked from users u left join interests a on a.from_id=$1 and a.to_id=u.id
   where u.public and u.bio is not null and u.id<>$1 and ($2::boolean or u.gender=$3) order by u.profile_at desc limit 60`,
   [me,!u,u&&u.gender?(u.gender==='man'?'woman':'man'):null])).rows)}));
 app.post('/api/interest',lim(60),wrap(async(q,s)=>{
@@ -93,7 +93,21 @@ app.post('/api/bio',lim(30),wrap(async(q,s)=>{
   const bio=String(q.body.bio||'').trim();
   if(bio.length<20||bio.length>1200)return s.status(400).json({error:'Write between 20 and 1200 characters.'});
   if(/\d(?:[\s().-]*\d){6,}/.test(bio))return s.status(400).json({error:'Please leave phone numbers out of your profile.'});
-  await pool.query('update users set bio=$1,profile_at=coalesce(profile_at,now()) where id=$2',[bio,id]);await rematch(id);s.json({ok:true,bio});
+  await pool.query('update users set bio=$1,tagline=null,profile_at=coalesce(profile_at,now()) where id=$2',[bio,id]);await rematch(id);s.json({ok:true,bio});
+}));
+app.post('/api/voice',lim(10),express.raw({type:'audio/*',limit:'600kb'}),wrap(async(q,s)=>{
+  const id=uid(q);if(!id)return s.status(401).json({error:'Please sign in first.'});
+  const t=String(q.headers['content-type']||'').split(';')[0];
+  if(!/^audio\/(webm|ogg|mp4|mpeg|aac|x-m4a)$/.test(t)||!Buffer.isBuffer(q.body)||q.body.length<2000)return s.status(400).json({error:'That recording could not be saved. Please try again.'});
+  await pool.query('update users set voice=$1,voice_type=$2 where id=$3',[q.body,t,id]);s.json({ok:true});
+}));
+app.post('/api/voice/delete',wrap(async(q,s)=>{const id=uid(q);if(!id)return s.status(401).json({error:'Please sign in first.'});await pool.query('update users set voice=null,voice_type=null where id=$1',[id]);s.json({ok:true})}));
+app.get('/api/voice/:id',wrap(async(q,s)=>{
+  const me=uid(q);if(!me)return s.status(401).end();
+  const t=q.params.id==='me'?me:(parseInt(q.params.id,10)||0);
+  const r=(await pool.query('select voice,voice_type from users where id=$1 and voice is not null and (id=$2 or (public and not flagged))',[t,me])).rows[0];
+  if(!r)return s.status(404).end();
+  s.set({'Content-Type':r.voice_type,'Cache-Control':'private, no-store'});s.send(r.voice);
 }));
 const admin=[rateLimit({windowMs:600000,max:20,skipSuccessfulRequests:true,message:{error:'Too many tries. Please wait a few minutes.'}}),(q,s,next)=>{
   const h=v=>crypto.createHash('sha256').update(String(v||'')).digest();
@@ -246,7 +260,10 @@ app.post('/api/admin/run',admin,wrap(async(q,s)=>{await runMatching(true);s.json
   alter table users add column if not exists flagged boolean not null default false;
   create table if not exists matches(id serial primary key,a int not null references users(id) on delete cascade,b int not null references users(id) on delete cascade,rating text not null,common_a text,common_b text,concern text,status text not null,a_yes boolean,b_yes boolean,proposed_at timestamptz,connected_at timestamptz,checkin_at timestamptz,a_feedback text,b_feedback text,reported_by int,reported_at timestamptz,report text,created_at timestamptz default now(),unique(a,b));
   alter table matches add column if not exists admin_note text not null default '';
-  alter table matches add column if not exists called boolean not null default false`);
+  alter table matches add column if not exists called boolean not null default false;
+  alter table users add column if not exists tagline text;
+  alter table users add column if not exists voice bytea;
+  alter table users add column if not exists voice_type text`);
   app.listen(E.PORT||3000,()=>console.log('N\'Daliri running'));
   setTimeout(runMatching,30000);setInterval(runMatching,3600000);
 })();
