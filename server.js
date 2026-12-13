@@ -77,9 +77,13 @@ app.post('/api/gender',lim(10),wrap(async(q,s)=>{
 }));
 app.get('/api/profiles',wrap(async(q,s)=>{const me=uid(q)||0;
   const u=me?(await pool.query('select gender from users where id=$1',[me])).rows[0]:null;
-  s.json((await pool.query(`select u.id,u.name,u.age,u.bio,u.tagline,(u.voice is not null) as voice,a.from_id is not null as liked from users u left join interests a on a.from_id=$1 and a.to_id=u.id
-  where u.public and u.bio is not null and u.id<>$1 and ($2::boolean or u.gender=$3) order by u.profile_at desc limit 60`,
-  [me,!u,u&&u.gender?(u.gender==='man'?'woman':'man'):null])).rows)}));
+  const want=u&&u.gender?(u.gender==='man'?'woman':'man'):null;
+  const list=(await pool.query(`select u.id,u.name,u.age,u.bio,u.tagline,(u.voice is not null) as voice,a.from_id is not null as liked from users u left join interests a on a.from_id=$1 and a.to_id=u.id
+  where u.public and not u.flagged and u.bio is not null and u.id<>$1 and ($2::text is null or u.gender=$2) order by u.profile_at desc limit 60`,[me,want])).rows;
+  let note='';
+  if(!list.length){const n=(await pool.query('select count(*)::int as c from users where public and not flagged and bio is not null and id<>$1',[me])).rows[0].c;note=n?(want==='woman'?'none-women':'none-men'):'none'}
+  s.json({list,note});
+}));
 app.post('/api/interest',lim(60),wrap(async(q,s)=>{
   const id=uid(q),to=+q.body.id;if(!id)return s.status(401).json({error:'Please sign in first.'});
   if(!Number.isInteger(to)||to<1||to>2147483647||to===id)return s.status(400).json({error:'That profile is not available.'});
