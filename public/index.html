@@ -61,9 +61,7 @@ input,select,textarea{width:100%;min-height:44px;padding:10px 12px;border:1.5px 
 footer{padding:var(--s4) 0;color:var(--muted)}
 .pic{display:block;width:100%;max-width:720px;height:auto;border-radius:20px;margin-top:var(--s3)}
 [hidden]{display:none!important}
-body:not(.in):not(.open) #start{display:none}
 .member,body.in .guest{display:none!important}body.in .member{display:inline-block!important}
-body.in main{display:flex;flex-direction:column}body.in #start{order:1}body.in main>section[aria-labelledby="ppl"]{order:2}body.in footer{order:3}
 .ptitle{font-size:1.05rem!important}.bar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;list-style:none;padding:0;margin:8px 0 12px}
 .bar li{border-top:8px solid var(--line);border-radius:4px;padding-top:6px;text-align:center;font-size:.72rem;line-height:1.2;color:var(--muted)}
 .bar li.ok{border-color:var(--accent);color:var(--text);font-weight:600}.bar li.now{border-color:var(--pop);color:var(--text)}
@@ -119,18 +117,99 @@ input,select,textarea{font-size:max(16px,1rem)}img{max-width:100%;height:auto}
 .chatwrap .chat{height:min(46dvh,520px);overscroll-behavior:contain}
 @media(max-width:480px){header nav{width:100%}header nav .btn{flex:1 1 auto;text-align:center}}
 @media(min-width:1100px){#plist{grid-template-columns:repeat(3,1fr)}}
+/* app layout */
+main{max-width:640px}
+header.top{display:flex;flex-wrap:nowrap;align-items:center;gap:2px;padding:8px 0;position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+header.top .brand{flex:1;color:var(--accent);padding-left:4px}
+.ic{position:relative;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none;border:0;border-radius:22px;background:none;color:var(--text);font-size:1.6rem;cursor:pointer;padding:0}
+.ic[aria-current]{background:var(--surface);color:var(--accent)}
+.join{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:22px;background:var(--accent);color:var(--on-accent);font:700 1rem Figtree,system-ui,sans-serif;text-decoration:none}
+.ic #badge{position:absolute;top:2px;right:0;min-width:18px;padding:0 5px;border-radius:9px;background:var(--pop);color:var(--on-pop);font:700 .7rem/18px Figtree,system-ui,sans-serif}
+body.in .member.ic{display:inline-flex!important}body.in .member.mi{display:flex!important}body.in p.member:not([hidden]){display:block!important}body.in .member.btn{display:block!important}
+dialog{border:0;color:var(--text);background:var(--bg)}
+dialog::backdrop{background:rgba(20,12,38,.55)}
+#menu{margin:0 auto 0 0;height:100dvh;max-height:100dvh;width:min(300px,84vw);padding:12px 20px calc(16px + env(safe-area-inset-bottom,0px));flex-direction:column}
+#menu[open]{display:flex;animation:slidein .2s ease-out}
+@keyframes slidein{from{transform:translateX(-100%)}}
+.mhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px;font:700 1.25rem Literata,Georgia,serif;color:var(--accent)}
+.mi{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;flex:none;width:100%;border:0;background:none;color:var(--text);font:600 1rem Figtree,system-ui,sans-serif;text-align:left;text-decoration:none;padding:0;cursor:pointer;margin:0}
+.sw input{width:24px;min-height:24px;flex:none;accent-color:var(--accent)}
+#menu hr{width:100%;border:0;border-top:1px solid var(--line);margin:8px 0}
+#so{margin-top:auto;flex:none}
+#notices{width:min(560px,92vw);border-radius:20px;padding:12px 20px 20px}#notices .ic{display:flex;margin-left:auto}#notices .note{max-height:65dvh;border:0;background:none;padding:0}
+#welcome{text-align:center;overflow:hidden;transition:max-height .9s ease,opacity .7s ease,transform .9s ease}
+#welcome img{display:block;width:min(100%,320px);height:auto;margin:8px auto 0;border-radius:20px}
+#welcome h1{font-size:clamp(1.6rem,7vw,2.2rem);max-width:16ch;margin:4px auto 8px;line-height:1.2}
+#welcome.gone{max-height:0!important;opacity:0;transform:translateY(-60px)}
+.filter{display:flex;gap:8px;margin-top:12px}.filter button{min-height:44px;padding:0 20px;border-radius:22px;border:1.5px solid var(--line);background:var(--bg);color:var(--text);font:600 .95rem Figtree,system-ui,sans-serif;cursor:pointer}
+.filter button[aria-pressed="true"]{background:var(--text);border-color:var(--text);color:var(--bg)}
+#home{padding:0 0 var(--s4)}#private{font-size:.9rem;margin:12px 0 0}#gq{margin-top:16px}
+#plist{display:grid;grid-template-columns:1fr;gap:12px;max-height:none;overflow:visible;padding:0;margin:12px 0 0}
+#plist .pp{border:0;border-radius:18px}
+.who{display:flex;align-items:center;gap:12px;margin-bottom:8px}.who h3{margin:0}.who .tag{font-size:.9rem;color:var(--muted);margin:0}
+.av{width:48px;height:48px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.25rem;background:var(--accent);color:var(--on-accent)}
+.av.woman{background:var(--pop);color:var(--on-pop)}
+#plist .pp .about{color:var(--text);max-width:none}
+#start{padding-top:var(--s3)}body.in #start{padding-top:12px}
+body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:not(.q) #chat{display:none}
+/* chat list */
+.chatrow{gap:12px;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 0;margin:0}
+.chatrow .mid{flex:1;min-width:0}.chatrow .l{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.chatrow .pv{font-size:.9rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chatrow time{font-size:.75rem;color:var(--muted);flex:none}
+.chatrow .new{min-width:20px;padding:0 6px;font-size:.75rem;line-height:20px;text-align:center}
+/* open chat */
+.wa{position:fixed;left:0;right:0;top:0;height:100dvh;z-index:60;display:flex;flex-direction:column;background:var(--surface);max-width:640px;margin:0 auto}
+.wahead{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top,0px)) 6px 8px;background:#6B2BE0;color:#fff}
+.wahead .ic{color:#fff}.wahead .av{width:40px;height:40px;background:var(--pop);color:#1E1238;font-size:1.1rem}
+.wname{flex:1;min-width:0;border:0;background:none;color:#fff;text-align:left;font:inherit;padding:0;cursor:pointer;min-height:44px}
+.wname b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wname small{display:block;font-size:.75rem}
+.meet{min-height:40px;flex:none;padding:0 14px;border:0;border-radius:22px;background:#fff;color:#6B2BE0;font:700 .9rem Figtree,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.meet:disabled{opacity:.75}
+.wmenu{position:absolute;right:8px;top:calc(56px + env(safe-area-inset-top,0px));z-index:2;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(20,12,38,.2);padding:4px 16px;min-width:200px}
+.wbio{background:var(--bg);border-bottom:1px solid var(--line);margin:0;padding:12px 16px;max-height:30dvh;overflow:auto;white-space:pre-wrap}
+.wa .chat{flex:1;min-height:0;max-height:none;height:auto;margin:0;padding:12px;gap:6px;overscroll-behavior:contain}
+.wa .chat>:first-child{margin-top:auto}
+.wa .cm{border-radius:16px;max-width:80%;padding:8px 12px;flex:none}
+.wa .cm.them{background:var(--bg);border-top-left-radius:4px}.wa .cm.me{border-top-right-radius:4px}
+.wa .cm.med{font-size:.9rem}
+.cm .meta{display:block;text-align:right;font-size:.7rem;opacity:.85;margin-top:2px}
+.day{align-self:center;flex:none;background:var(--bg);border-radius:10px;padding:2px 12px;font-size:.75rem;color:var(--muted)}
+.wa .err{margin:0;padding:0 16px;min-height:0}
+.wa .send{gap:8px;margin:0;padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px))}
+.wa .send input{flex:1;min-width:0;border-radius:24px;border:0;padding:0 18px;height:48px;background:var(--bg)}
+.wa .send button{width:48px;height:48px;flex:none;border:0;border-radius:50%;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;cursor:pointer}
+@media (prefers-reduced-motion:reduce){#menu[open]{animation:none}}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
-<header><a href="/" class="brand">N'Daliri</a><nav aria-label="Main"><a class="btn alt" href="/" aria-current="page">Home</a><a class="btn alt" href="profiles.html">View profiles</a><a class="btn alt" href="how-it-works.html">How it works</a><button class="btn alt guest" id="si" type="button">Sign in</button><a class="btn alt member" href="#me" id="mp">My profile</a><button class="btn alt member" id="so" type="button">Sign out</button></nav></header>
+<header class="top"><button type="button" class="ic" id="menubtn" aria-label="Menu"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><a href="/" class="brand">N'Daliri</a>
+<a class="join guest" href="#start">Join</a><button class="ic guest" id="si" type="button" aria-label="Sign in"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg></button>
+<a class="ic member" href="#match" data-v="match" aria-label="Matches"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/></svg></a><a class="ic member" href="#chats" data-v="chats" aria-label="Chats"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span id="badge" hidden></span></a><a class="ic member" href="#me" data-v="me" aria-label="My profile"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg></a></header>
 
-<div class="hero guest">
-<h1>Meet someone who is serious and <span class="circ">ready<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M8 24 C4 8 40 2 70 5 C98 8 99 30 70 36 C40 42 6 36 12 16"/></svg></span>.</h1>
-<p>For single people in Tamale and across northern Ghana. Answer a few questions, get a profile without a photo, and we introduce you to people who are serious too.</p>
-<a class="btn" href="#start">Build my profile</a>
-<img class="pic" src="couple.jpg" width="960" height="720" alt="A young man and woman talking over coffee in a courtyard">
-</div>
+<dialog id="menu" aria-label="Menu"><div class="mhead"><span class="brand">N'Daliri</span><button type="button" class="ic" data-close aria-label="Close menu">&times;</button></div>
+<a class="mi" href="#home">People</a>
+<a class="mi" href="how-it-works.html">How it works</a>
+<label class="mi member sw">Find me matches<input id="auto" type="checkbox"></label>
+<label class="mi member sw">Show my profile<input id="pub" type="checkbox"></label>
+<hr>
+<button type="button" class="mi" data-note="n0">Privacy</button>
+<button type="button" class="mi" data-note="n1">Safety</button>
+<button type="button" class="mi" data-note="n2">Terms</button>
+<button type="button" class="mi" id="inst" hidden>Add to home screen</button>
+<button class="btn alt member" id="so" type="button">Sign out</button></dialog>
+
+<section id="home">
+<div id="welcome" class="guest"><img src="couple.jpg" width="960" height="720" alt="A young man and woman talking over coffee in a courtyard">
+<h1>Meet someone who is serious and <span class="circ">ready<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M8 24 C4 8 40 2 70 5 C98 8 99 30 70 36 C40 42 6 36 12 16"/></svg></span>.</h1></div>
+<div id="gq" hidden><p>Are you a man or a woman? We need this to show you the right people.</p><div class="actions"><button class="btn" type="button" data-g="man">Man</button><button class="btn" type="button" data-g="woman">Woman</button></div></div>
+<div class="filter guest" id="filter" role="group" aria-label="Show" hidden><button type="button" data-f="" aria-pressed="true">All</button><button type="button" data-f="woman" aria-pressed="false">Women</button><button type="button" data-f="man" aria-pressed="false">Men</button></div>
+<h2 class="sr">People on N'Daliri</h2>
+<p class="muted member" id="private">Your interest is private. It helps us choose your matches.</p>
+<div id="plist" aria-live="polite"><p class="muted">Loading&hellip;</p></div>
+</section>
 
 <section id="start" aria-labelledby="try">
 <h2 id="try">Build your profile</h2>
@@ -169,9 +248,7 @@ input,select,textarea{font-size:max(16px,1rem)}img{max-width:100%;height:auto}
 <button class="btn alt" id="retry" type="button" hidden>Try again</button>
 </div>
 
-<div id="tabs" class="tabbar" role="tablist" hidden><button type="button" role="tab" data-tab="match">Match</button><button type="button" role="tab" data-tab="chats">Chats <span id="badge" hidden></span></button><button type="button" role="tab" data-tab="me">Profile</button></div>
-<div id="gq" hidden style="margin-bottom:16px"><p>Are you a man or a woman? We need this to show you the right people.</p><div class="actions"><button class="btn" type="button" data-g="man">Man</button><button class="btn" type="button" data-g="woman">Woman</button></div></div>
-<div id="match" class="bio" hidden style="border:2px solid var(--accent);border-radius:var(--r);padding:var(--s2);margin-bottom:var(--s3)"></div>
+<div id="match" class="bio" hidden></div>
 <div id="chats" hidden></div>
 <div id="done" class="bio" hidden>
 <h3 id="pn"></h3>
@@ -182,78 +259,108 @@ input,select,textarea{font-size:max(16px,1rem)}img{max-width:100%;height:auto}
 <button class="more small" id="setbtn" type="button" aria-expanded="false" aria-controls="settings">Profile settings</button>
 <div id="settings" hidden>
 <div class="actions"><button class="btn" id="play" type="button">Listen</button><button class="btn alt" id="edit" type="button">Edit</button><button class="btn alt" id="more" type="button">Answer more questions</button><button class="btn alt" id="redo" type="button">Redo interview</button></div>
-<label class="chk"><input id="pub" type="checkbox"> Show my profile to visitors</label>
-<label class="chk"><input id="auto" type="checkbox"> Find matches and text me (matches see my name, age and bio)</label>
 </div>
 </div>
 </div>
 </section>
 
-<footer id="notices"><div class="tabs" role="group" aria-label="Notices"><button type="button" class="more" data-n="n0" aria-expanded="false" aria-controls="n0">Privacy</button><button type="button" class="more" data-n="n1" aria-expanded="false" aria-controls="n1">Safety</button><button type="button" class="more" data-n="n2" aria-expanded="false" aria-controls="n2">Terms</button></div>
-<p id="n0" class="note" hidden>We collect your first name, age, whether you are a man or a woman, phone number and the profile written from your interview. Your phone number is not shown to visitors. A match gets it only if you both tap "Let's meet", or if you choose "Share my number" in your chat, which sends it to that person straight away, even if they have not shared theirs. The N'Daliri team can see it, and is told when two people agree to meet or both share their numbers, so we can follow up. We use it to send sign-in codes and updates about your matches. Your answers are sent to an AI service to write your profile. We do not keep the conversation, only the finished profile. We save who you say you are interested in; the N'Daliri team can see it, and it helps choose matches. The other person is not told. If you turn on matching, an AI service compares your profile with others, your matches see your first name, age and bio, and we text you about progress. If you both say yes you can chat on the site. Your first name, age and bio are shown to visitors only if you tick the box that allows it, and you can untick it at any time. Messages between matched members are kept for 30 days and then deleted. A chat stays open until one of you ends or reports it. Our team cannot read them on the admin page. An automatic check blocks requests for money. Your password is stored in scrambled form, never as readable text. To see, correct or delete your data, email harrunalansah@gmail.com.</p>
+<dialog id="notices" aria-label="Notice"><button type="button" class="ic" data-close aria-label="Close">&times;</button>
+<p id="n0" class="note" hidden>We collect your first name, age, whether you are a man or a woman, phone number and the profile written from your interview. Your phone number is not shown to visitors. A match gets it only if you both tap "Let's meet", or if you choose "Share my number" in your chat, which sends it to that person straight away, even if they have not shared theirs. The N'Daliri team can see it, and is told when two people agree to meet or both share their numbers, so we can follow up. We use it to send sign-in codes and updates about your matches. Your answers are sent to an AI service to write your profile. We do not keep the conversation, only the finished profile. We save who you say you are interested in; the N'Daliri team can see it, and it helps choose matches. The other person is not told. If you turn on matching, an AI service compares your profile with others, your matches see your first name, age and bio, and we text you about progress. If you both say yes you can chat on the site. Your first name, age and bio are shown to visitors only if you tick the box that allows it, and you can untick it at any time. Messages between matched members are kept for 30 days and then deleted. A chat stays open until one of you ends or reports it. The other person can see when you have read their messages. Our team cannot read them on the admin page. An automatic check blocks requests for money. Your password is stored in scrambled form, never as readable text. To see, correct or delete your data, email harrunalansah@gmail.com.</p>
 <p id="n1" class="note" hidden>Meet in a busy public place such as a restaurant or Jubilee Park, in daytime. Tell a friend or family member where you are going and who you are meeting. Share your number only when you trust the person. Never send money or share your bank or mobile money details with someone you met here. If anyone makes you uncomfortable, leave and tell us.</p>
 <p id="n2" class="note" hidden>N'Daliri is free and is for single adults aged 22 to 45 in the Northern Region who are looking to marry. Be honest in your profile. Do not use the site to harass, scam or pretend to be someone else. We may remove a profile that breaks these rules. Introductions are suggestions only: N'Daliri cannot guarantee a match or vouch for anyone you meet.</p>
-</footer>
+</dialog>
 </main>
 <script>
 const $=s=>document.querySelector(s);
 let autoDone=false,moreMode=false,wantFin=false,hist=[],busy=false,bio="",pubFlag=false;
 const api=async(p,b,wait=70000)=>{const r=await fetch(p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{}),signal:AbortSignal.timeout(wait)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Something went wrong. Please try again.");return j};
 const say=(t,c)=>{const d=document.createElement("div");d.className="b "+c;d.textContent=t;$("#log").append(d);d.scrollIntoView({block:"nearest"})};
-const needGender=g=>{$("#gq").hidden=!!g};
-document.querySelectorAll("#gq [data-g]").forEach(b=>b.onclick=async()=>{try{await api("/api/gender",{gender:b.dataset.g});needGender(1)}catch(x){alert(x.message)}});
+const needGender=g=>{$("#gq").hidden=!!g;$("#plist").hidden=!g};
+document.querySelectorAll("#gq [data-g]").forEach(b=>b.onclick=async()=>{try{await api("/api/gender",{gender:b.dataset.g});needGender(1);loadPeople()}catch(x){alert(x.message)}});
 let autoOn=false;
 const bioToggle=(box,name,text)=>{const b=document.createElement("button"),p=document.createElement("p");b.type="button";b.className="more small";b.textContent="View "+name+"'s bio";b.setAttribute("aria-expanded","false");p.className="muted biotext";p.textContent=text;p.hidden=true;
  b.onclick=()=>{p.hidden=!p.hidden;b.textContent=(p.hidden?"View ":"Hide ")+name+"'s bio";b.setAttribute("aria-expanded",!p.hidden)};box.append(b,p)};
+const hm=d=>d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
+const dayName=d=>{const t=new Date(),y=new Date(Date.now()-864e5);return d.toDateString()===t.toDateString()?"Today":d.toDateString()===y.toDateString()?"Yesterday":d.toLocaleDateString([], {day:"numeric",month:"short"})};
 function chatView(box,m){
- const h=document.createElement("h3");h.textContent=m.name+", "+m.age;
- const list=document.createElement("div");list.className="chat";list.setAttribute("aria-live","polite");
- const row=document.createElement("form");row.className="send";const inp=document.createElement("input");inp.maxLength=500;inp.placeholder="Message";inp.setAttribute("aria-label","Message");inp.autocomplete="off";
- const go=document.createElement("button");go.className="btn";go.type="submit";go.textContent="Send";row.append(inp,go);
- const err=document.createElement("p");err.className="err";err.setAttribute("role","alert");
- const wrap=document.createElement("div");wrap.className="chatwrap";const main=document.createElement("div");
- const acts=document.createElement("div");acts.className="rail";
- const lk=(t,cls,f)=>{const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=t;b.onclick=f;acts.append(b);return b};
- if(m.phone){const n=document.createElement("a");n.className="more";n.href="tel:"+m.phone;n.textContent=m.phone;n.style.cssText="font-size:1rem;margin-left:12px";h.append(n)}
- const meet=lk("Let's meet","main",async()=>{if(!confirm("Ask to meet? If you both agree, you will see each other's phone number."))return;meet.disabled=true;try{await api("/api/talk/meet",{id:m.id});await poll()}catch(x){err.textContent=x.message;meet.disabled=false}});
- const shr=lk("Share my number","",async()=>{if(!confirm("Share your phone number with "+m.name+"?"))return;try{await api("/api/talk/number",{id:m.id});await poll()}catch(x){err.textContent=x.message}});if(m.phone)shr.hidden=true;
- lk("Close chat","",()=>{dead=true;openId=0;setTab("chats")});
- lk("End chat","",async()=>{if(!confirm("End this chat for good? Neither of you can send more messages."))return;try{await api("/api/match/feedback",{id:m.id,result:"not_for_me"});openId=0;await loadMatch()}catch(x){err.textContent=x.message}});
- lk("Report","",async()=>{const t=prompt("What happened? This pauses their account.");if(t===null)return;try{await api("/api/match/report",{id:m.id,reason:t});openId=0;await loadMatch()}catch(x){err.textContent=x.message}});
- main.append(list,row,err);wrap.append(main,acts);box.append(h,wrap);bioToggle(box,m.name,m.bio);
- let last=0,dead=false;
- const draw=ms=>{ms.forEach(x=>{if(x.id<=last)return;last=x.id;const b=document.createElement("div");b.className="cm "+(x.mine?"me":x.med?"med":"them");
-   if(x.kind==="number"){if(x.mine)b.textContent="You shared your number";else{b.append(m.name+"'s number: ");const a=document.createElement("a");a.href="tel:"+x.body;a.textContent=x.body;a.style.color="inherit";b.append(a)}}
+ const w=document.createElement("div");w.className="wa";
+ w.innerHTML='<div class="wahead"><button type="button" class="ic back" aria-label="Back to chats"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><span class="av" aria-hidden="true"></span><button type="button" class="wname" aria-expanded="false"><b></b><small>Tap to see bio</small></button><button type="button" class="meet">Let\'s meet</button><button type="button" class="ic dots" aria-label="More options" aria-expanded="false"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div><div class="wmenu" hidden></div><p class="wbio" hidden></p><div class="chat" aria-live="polite"></div><p class="err" role="alert"></p><form class="send"><input maxlength="500" placeholder="Message" aria-label="Message" autocomplete="off" enterkeyhint="send"><button type="submit" aria-label="Send"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3 20l19-8L3 4v6l12 2-12 2z"/></svg></button></form>';
+ const q=s=>w.querySelector(s),list=q(".chat"),err=q(".err"),inp=q("input"),menu=q(".wmenu"),meet=q(".meet"),dots=q(".dots"),row=q("form");
+ q(".av").textContent=m.name[0];q(".wname b").textContent=m.name+", "+m.age;q(".wbio").textContent=m.bio||"";
+ q(".wname").onclick=()=>{const p=q(".wbio");p.hidden=!p.hidden;q(".wname").setAttribute("aria-expanded",!p.hidden);q(".wname small").textContent=p.hidden?"Tap to see bio":"Tap to hide bio"};
+ let last=0,dead=false,day="";
+ q(".back").onclick=()=>{location.hash="#chats"};
+ const shut=()=>{menu.hidden=true;dots.setAttribute("aria-expanded","false")};
+ dots.onclick=()=>{menu.hidden=!menu.hidden;dots.setAttribute("aria-expanded",!menu.hidden)};
+ list.onclick=inp.onfocus=shut;
+ const leave=async()=>{dead=true;location.hash="#chats";await loadMatch()};
+ const lk=(t,f)=>{const b=document.createElement("button");b.type="button";b.className="mi";b.textContent=t;b.onclick=()=>{shut();f()};menu.append(b);return b};
+ const shr=lk("Share my number",async()=>{if(!confirm("Share your phone number with "+m.name+"?"))return;try{await api("/api/talk/number",{id:m.id});await poll()}catch(x){err.textContent=x.message}});
+ lk("End chat",async()=>{if(!confirm("End this chat for good? Neither of you can send more messages."))return;try{await api("/api/match/feedback",{id:m.id,result:"not_for_me"});await leave()}catch(x){err.textContent=x.message}});
+ lk("Report",async()=>{const t=prompt("What happened? This pauses their account.");if(t===null)return;try{await api("/api/match/report",{id:m.id,reason:t});await leave()}catch(x){err.textContent=x.message}});
+ if(m.phone){shr.hidden=true;const a=document.createElement("a");a.className="meet";a.href="tel:"+m.phone;a.textContent="Call";a.setAttribute("aria-label","Call "+m.phone);meet.after(a);meet.hidden=true}
+ meet.onclick=async()=>{if(!confirm("Ask to meet? If you both agree, you will see each other's phone number."))return;meet.disabled=true;try{await api("/api/talk/meet",{id:m.id});await poll()}catch(x){err.textContent=x.message;meet.disabled=false}};
+ box.append(w);
+ const draw=ms=>{const near=list.scrollHeight-list.scrollTop-list.clientHeight<80,first=!last;let added=false,mine=false;
+  ms.forEach(x=>{if(x.id<=last)return;last=x.id;added=true;mine=mine||x.mine;const at=new Date(x.at),dn=dayName(at);
+   if(dn!==day){day=dn;const s=document.createElement("div");s.className="day";s.textContent=dn;list.append(s)}
+   const b=document.createElement("div");b.className="cm "+(x.mine?"me":x.med?"med":"them");
+   if(x.kind==="number"){if(x.mine)b.textContent="You shared your number: "+x.body;else{b.append(m.name+"'s number: ");const a=document.createElement("a");a.href="tel:"+x.body;a.textContent=x.body;a.style.color="inherit";b.append(a)}}
    else b.textContent=x.body;
-   list.append(b)});if(ms.length)list.scrollTop=list.scrollHeight};
+   if(!x.med){const s=document.createElement("span");s.className="meta";s.textContent=hm(at);if(x.mine){const k=document.createElement("span");k.className="tick";k.dataset.at=x.at;k.textContent=" ✓";k.setAttribute("aria-label","Sent");s.append(k)}b.append(s)}
+   list.append(b)});
+  if(added&&(first||near||mine))list.scrollTop=list.scrollHeight};
+ const ticks=read=>{if(!read)return;list.querySelectorAll(".tick").forEach(k=>{if(new Date(read)>=new Date(k.dataset.at)){k.textContent=" ✓✓";k.setAttribute("aria-label","Read")}})};
  async function poll(wait){if(dead||!document.body.contains(list)){dead=true;return false}
-  try{const r=await fetch("/api/talk?id="+m.id+"&since="+last+(wait?"&wait=1":""));if(!r.ok)return false;const d=await r.json();draw(d.messages);
-   if(d.closed||(d.meet_at&&!m.phone)){dead=true;loadMatch();return false}
-   if(m.phone)meet.hidden=true;
-   meet.textContent=d.iMeet?"Waiting\u2026":"Let's meet";meet.disabled=d.iMeet;return true}catch(e){return false}}
- row.onsubmit=async e=>{e.preventDefault();const t=inp.value.trim();if(!t)return;go.disabled=true;err.textContent="";try{await api("/api/talk",{id:m.id,text:t});inp.value="";await poll(false)}catch(x){err.textContent=x.message}go.disabled=false;inp.focus()};
+  try{const r=await fetch("/api/talk?id="+m.id+"&since="+last+(wait?"&wait=1":""));if(!r.ok)return false;const d=await r.json();draw(d.messages);ticks(d.read);
+   if(d.closed){dead=true;row.hidden=true;err.textContent="This chat has ended.";meet.hidden=true;return false}
+   if(d.meet_at&&!m.phone){dead=true;box.dataset.open="";loadMatch();return false}
+   if(!m.phone){meet.textContent=d.iMeet?"Waiting…":"Let's meet";meet.disabled=d.iMeet}return true}catch(e){return false}}
+ let sending=false;
+ row.onsubmit=async e=>{e.preventDefault();const t=inp.value.trim();if(!t||sending)return;sending=true;err.textContent="";inp.value="";
+  try{await api("/api/talk",{id:m.id,text:t});await poll(false)}catch(x){err.textContent=x.message;if(!inp.value)inp.value=t}sending=false};
+ // keep the message box in focus, and visible above the phone keyboard
+ q("form button").onpointerdown=e=>e.preventDefault();
+ const fit=()=>{const vv=window.visualViewport;if(!vv)return;if(!document.body.contains(w)){vv.removeEventListener("resize",fit);return}w.style.height=vv.height+"px";w.style.top=vv.offsetTop+"px";list.scrollTop=list.scrollHeight};
+ if(window.visualViewport){visualViewport.addEventListener("resize",fit);fit()}
  (async()=>{while(!dead&&document.body.contains(list)){if(document.hidden||!list.offsetParent){await new Promise(z=>setTimeout(z,1500));continue}if(!(await poll(true)))await new Promise(z=>setTimeout(z,3000))}})();
 }
-let tab="match",picked=false,openId=0,interviewing=false;
-function paint(){const on=document.body.classList.contains("in")&&!interviewing;$("#tabs").hidden=!on;
- $("#match").hidden=!on||tab!=="match";$("#chats").hidden=!on||tab!=="chats";$("#done").hidden=!on||tab!=="me"||!bio;
- document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab))}
-function setTab(t){tab=t;picked=true;paint();if(t==="me")fold();if(t!=="chats"||!openId)loadMatch()}
-document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+let tab="home",openId=0,interviewing=false;
+function paint(){const inn=document.body.classList.contains("in"),view=interviewing?"start":tab,on=inn&&!interviewing;
+ document.body.classList.toggle("q",interviewing);
+ $("#home").hidden=view!=="home";$("#start").hidden=view==="home";
+ $("#match").hidden=!on||view!=="match";$("#chats").hidden=!on||view!=="chats";$("#done").hidden=!on||view!=="me"||!bio;
+ document.querySelectorAll("header [data-v]").forEach(a=>a.toggleAttribute("aria-current",a.dataset.v===view));
+ if(view!=="chats"){openId=0;$("#chats").dataset.open="";$("#chats").textContent=""}}
+function route(){const x=location.hash.slice(1),inn=document.body.classList.contains("in"),c=/^chat-(\d+)$/.exec(x);
+ if(x==="notices"){openNote("n0");return}
+ if($("#menu").open)$("#menu").close();
+ openId=c?+c[1]:0;
+ tab=c?"chats":["match","chats","me"].includes(x)?(inn?x:"start"):x==="start"||x==="signin"?"start":"home";
+ if(x==="signin"&&!inn){$("#intro").hidden=true;$("#sil").hidden=true;$("#signin").hidden=false}
+ else if(x==="start"&&!inn){$("#intro").hidden=!$("#otp").hidden;$("#sil").hidden=false;$("#signin").hidden=true}
+ paint();scrollTo(0,0);
+ if(tab==="me")fold();
+ if(tab==="home")loadPeople();else if(inn&&!interviewing)loadMatch()}
+addEventListener("hashchange",route);
 const make=(box,tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;box.append(e);return e};
 const button=(box,label,cls,run)=>{const b=make(box,"button",label,cls);b.type="button";b.onclick=async()=>{b.disabled=true;try{await run()}catch(x){alert(x.message)}b.disabled=false};return b};
-const report=async m=>{const t=prompt("What happened? This pauses their account.");if(t===null)return;await api("/api/match/report",{id:m.id,reason:t});openId=0;await loadMatch()};
+const report=async m=>{const t=prompt("What happened? This pauses their account.");if(t===null)return;await api("/api/match/report",{id:m.id,reason:t});await loadMatch()};
 function chatList(list){const box=$("#chats");
+ if(tab!=="chats")return;
  const c=list.find(x=>x.id===openId);
- if(c){if(box.dataset.open==c.id&&box.querySelector(".chat"))return;box.textContent="";box.dataset.open=c.id;
-  button(box,"\u2190 All chats","more small",async()=>{openId=0;await loadMatch()});chatView(box,c);return}
- openId=0;box.dataset.open="";box.textContent="";
+ if(c){if(box.dataset.open==c.id&&box.querySelector(".chat"))return;box.textContent="";box.dataset.open=c.id;chatView(box,c);return}
+ box.dataset.open="";box.textContent="";
+ make(box,"h3","Chats");
  if(!list.length){make(box,"p","No chats yet. When you and a match both say yes, your chat appears here.","muted");return}
- list.forEach(c=>{const b=make(box,"button","","chatrow");b.type="button";make(b,"strong",c.name+", "+c.age);make(b,"span",c.unread?c.unread+" new":c.ended?c.phone:"\u203a",c.unread?"new":"");
-  b.onclick=()=>{if(c.ended){location.href="tel:"+c.phone;return}openId=c.id;chatList(list)}})}
+ list.forEach(c=>{const p=c.preview,b=make(box,"button","","chatrow");b.type="button";make(b,"span",c.name[0],"av").setAttribute("aria-hidden","true");
+  const mid=make(b,"div","","mid"),a=make(mid,"div","","l");make(a,"strong",c.name+", "+c.age);
+  if(p){const at=new Date(p.at),d=dayName(at);make(a,"time",d==="Today"?hm(at):d)}
+  const z=make(mid,"div","","l");make(z,"span",c.ended?"Ended. Tap to call "+c.phone:p?(p.mine?(p.read?"\u2713\u2713 ":"\u2713 "):"")+p.body:"Say hello","pv");
+  if(c.unread)make(z,"span",c.unread,"new");
+  b.onclick=()=>{if(c.ended){location.href="tel:"+c.phone;return}location.hash="#chat-"+c.id}})}
 async function loadMatch(){try{const r=await fetch("/api/match");if(!r.ok)return;const d=await r.json(),m=d.current,chats=d.chats||[],box=$("#match");box.textContent="";setAuto(d.matching);
  const unread=chats.reduce((n,c)=>n+c.unread,0);$("#badge").textContent=unread;$("#badge").hidden=!unread;
- if(!picked&&unread){tab="chats"}picked=true;
  const last=d.last,met=m&&m.feedback&&m.feedback!=="not_met";
  const well=!m&&!d.matching&&last&&last.feedback==="going_well";
  const step=well?5:m?(m.status==="proposed"?2:met?5:4):d.matching&&d.written?2:d.written?1:0;
@@ -262,10 +369,10 @@ async function loadMatch(){try{const r=await fetch("/api/match");if(!r.ok)return
  const row=()=>make(box,"div","","actions");
  const answer=(to,label,cls,path,body)=>button(to,label,cls,async()=>{await api(path,{id:m.id,...body});await loadMatch()});
  const problem=()=>button(box,"Report a problem","more small muted",()=>report(m));
- const openChat=to=>button(to,"Open chat","btn",async()=>{openId=m.id;setTab("chats");chatList(chats)});
+ const openChat=to=>button(to,"Open chat","btn",async()=>{location.hash="#chat-"+m.id});
  const someoneNew=to=>button(to,"Meet someone new","btn alt",async()=>{if(!confirm("Look for a new match? This chat stays in Chats."))return;await api("/api/match/next",{id:m.id});await loadMatch()});
- if(!m){make(box,"p",d.flagged?"Your account is paused. Email harrunalansah@gmail.com.":!d.written?"Finish your profile to start.":d.matching?"We are looking for your match. We will text you.":last&&last.feedback==="going_well"?"Glad it is going well. New matches are paused.":"Matching is off. Turn it on in the Profile tab.","muted");
-  if(d.written){const a=make(box,"a","Browse profiles","btn");a.href="profiles.html"}}
+ if(!m){make(box,"p",d.flagged?"Your account is paused. Email harrunalansah@gmail.com.":!d.written?"Finish your profile to start.":d.matching?"We are looking for your match. We will text you.":last&&last.feedback==="going_well"?"Glad it is going well. New matches are paused.":"Matching is off. Turn it on in the menu.","muted");
+  if(d.written){const a=make(box,"a","Browse profiles","btn");a.href="#home"}}
  else if(m.status==="proposed"){make(box,"h3","Your match: "+m.name+", "+m.age);make(box,"p",m.common,"clamp");bioToggle(box,m.name,m.bio);
   if(m.answered)make(box,"p","You said yes. Waiting for their answer.");
   else make(box,"p",(m.theyAnswered?"They said yes. ":"")+"Say yes to chat here.");
@@ -275,13 +382,16 @@ async function loadMatch(){try{const r=await fetch("/api/match");if(!r.ok)return
   else if(m.checkin){make(box,"p","Have you met yet?");const w=row();answer(w,"Going well","btn alt","/api/match/feedback",{result:"going_well"});answer(w,"Not for me","btn alt","/api/match/feedback",{result:"not_for_me"});answer(w,"Not met yet","btn alt","/api/match/feedback",{result:"not_met"})}
   const w=row();openChat(w);someoneNew(w);problem()}
  else{make(box,"h3","You are chatting with "+m.name);const w=row();openChat(w);someoneNew(w)}
- chatList(chats);paint()
+ chatList(chats)
 }catch(e){}}
 // new messages show up without reloading
-setInterval(()=>{if(document.body.classList.contains("in")&&!document.hidden&&!interviewing&&!openId)loadMatch()},30000);
+setInterval(()=>{if(document.body.classList.contains("in")&&!document.hidden&&!interviewing&&!openId&&tab!=="home")loadMatch();else if(document.body.classList.contains("in")&&!document.hidden&&tab==="home")unreadOnly()},30000);
+async function unreadOnly(){try{const d=await (await fetch("/api/match")).json(),n=(d.chats||[]).reduce((a,c)=>a+c.unread,0);$("#badge").textContent=n;$("#badge").hidden=!n;setAuto(d.matching)}catch(e){}}
 const setAuto=on=>{autoOn=!!on;$("#auto").checked=autoOn};
-const signedIn=()=>{loadMatch();document.body.classList.add("in");$("#try").textContent="Your profile";$("#signin").hidden=true;$("#sil").hidden=true;$("#intro").hidden=true };
-const show=(n,a)=>{signedIn();$("#signin").hidden=true;$("#sil").hidden=true;$("#pub").checked=pubFlag;$("#pn").textContent=n;$("#pa").textContent=a+" years old";$("#pb").textContent=bio;fold();$("#intro").hidden=$("#otp").hidden=$("#chat").hidden=true;if(interviewing){interviewing=false;tab="me";picked=true}paint();fold()};
+const signedIn=()=>{document.body.classList.add("in");$("#try").textContent="Your profile";$("#signin").hidden=true;$("#sil").hidden=true;$("#intro").hidden=true;$("#pub").checked=pubFlag;try{localStorage.setItem("nd_in","1")}catch(e){}unreadOnly()};
+const show=(n,a)=>{const fresh=interviewing,joining=location.hash==="#start"||location.hash==="#signin";signedIn();$("#pn").textContent=n;$("#pa").textContent=a+" years old";$("#pb").textContent=bio;$("#otp").hidden=$("#chat").hidden=true;interviewing=false;
+ if(fresh&&tab!=="home"){location.hash="#me"}else if(joining){history.replaceState(null,"","/")}
+ route();fold()};
 async function turn(){
  if(busy)return;busy=true;$("#e2").textContent="";$("#retry").hidden=true;$("#go").disabled=$("#fin").disabled=true;
  const w=document.createElement("div");w.className="b ai";w.textContent="Thinking\u2026";$("#log").append(w);w.scrollIntoView({block:"nearest"});
@@ -298,7 +408,7 @@ function sv(){try{localStorage.setItem("nd_hist",JSON.stringify(hist))}catch(e){
 function restore(){let s=[];try{s=JSON.parse(localStorage.getItem("nd_hist")||"[]")}catch(e){}
  s=Array.isArray(s)?s.filter(m=>m&&(m.role==="user"||m.role==="assistant")&&typeof m.content==="string"):[];
  if(s.length){hist=s;$("#log").textContent="";s.forEach(m=>{if(m.content!=="Please write my profile now.")say(m.content,m.role==="user"?"me":"ai")});if(s[s.length-1].role==="user")turn()}else turn()}
-function chat(){interviewing=true;signedIn();$("#otp").hidden=true;$("#chat").hidden=false;paint();restore()}
+function chat(){interviewing=true;tab="start";signedIn();$("#otp").hidden=true;$("#chat").hidden=false;paint();restore()}
 $("#intro").addEventListener("submit",async e=>{e.preventDefault();
  const n=$("#name").value.trim(),a=+$("#age").value;
  if(!n){$("#e1").textContent="Please enter your first name.";return}
@@ -318,30 +428,50 @@ $("#vf").onclick=async()=>{$("#e3").textContent="";$("#vf").disabled=true;
 $("#more").onclick=()=>{let o=[];try{o=JSON.parse(localStorage.getItem("nd_hist_done")||"[]")}catch(e){}
  hist=Array.isArray(o)?o.filter(m=>m&&(m.role==="user"||m.role==="assistant")&&typeof m.content==="string"&&m.content!=="Please write my profile now."):[];
  moreMode=true;wantFin=false;$("#log").textContent="";hist.forEach(m=>say(m.content,m.role==="user"?"me":"ai"));
- interviewing=true;paint();$("#chat").hidden=false;sv();turn()};
+ interviewing=true;tab="start";paint();$("#chat").hidden=false;sv();turn()};
 function send(){wantFin=false;const v=$("#msg").value.trim();if(!v||busy)return;say(v,"me");$("#msg").value="";hist.push({role:"user",content:v});sv();turn()}
 $("#retry").onclick=()=>turn();
 $("#go").onclick=send;$("#msg").addEventListener("keydown",e=>{if(e.key==="Enter")send()});
 $("#fin").onclick=()=>{if(busy)return;wantFin=true;turn()};
 $("#play").onclick=()=>{const s=window.speechSynthesis;if(!s)return;if(s.speaking){s.cancel();return}
  const u=new SpeechSynthesisUtterance(bio);u.lang="en-GB";s.speak(u)};
-$("#redo").onclick=()=>{window.speechSynthesis&&speechSynthesis.cancel();hist=[];moreMode=false;wantFin=false;try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done")}catch(e){}$("#log").textContent="";interviewing=true;paint();$("#chat").hidden=false;turn()};
-(async()=>{try{const u=await (await fetch("/api/me")).json();if(u&&u.name){needGender(u.gender);setAuto(u.matching);bio=u.bio||"";pubFlag=!!u.public;if(bio)show(u.name,u.age);else chat()}}catch(e){}})();
-$("#si").onclick=$("#si2").onclick=e=>{e.preventDefault();$("#intro").hidden=true;$("#sil").hidden=true;$("#signin").hidden=false;goStart();$("#sp").focus({preventScroll:true})};
+$("#redo").onclick=()=>{window.speechSynthesis&&speechSynthesis.cancel();hist=[];moreMode=false;wantFin=false;try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done")}catch(e){}$("#log").textContent="";interviewing=true;tab="start";paint();$("#chat").hidden=false;turn()};
+(async()=>{try{const u=await (await fetch("/api/me")).json();if(u&&u.name){needGender(u.gender);setAuto(u.matching);bio=u.bio||"";pubFlag=!!u.public;if(bio)show(u.name,u.age);else chat();return}}catch(e){}
+ try{localStorage.removeItem("nd_in")}catch(e){}route()})();
+$("#si").onclick=$("#si2").onclick=e=>{e.preventDefault();if(location.hash==="#signin")route();else location.hash="#signin"};
 $("#spwgo").onclick=async()=>{$("#e4").textContent="";$("#spwgo").disabled=true;try{const r=await api("/api/signin",{phone:$("#sp").value,password:$("#spw").value,remember:$("#srem").checked});try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done")}catch(e){}needGender(r.gender);setAuto(r.matching);bio=r.bio||"";pubFlag=!!r.public;if(bio)show(r.name,r.age);else chat()}catch(x){$("#e4").textContent=x.message}$("#spwgo").disabled=false};
 $("#spw").addEventListener("keydown",e=>{if(e.key==="Enter")$("#spwgo").click()});
 $("#sc").onclick=async()=>{$("#e4").textContent="";try{await api("/api/otp",{phone:$("#sp").value});$("#sv2").hidden=false;$("#spwbox").hidden=true;$("#scode").focus()}catch(x){$("#e4").textContent=x.message}};
 $("#sv").onclick=async()=>{$("#e4").textContent="";try{const r=await api("/api/login",{phone:$("#sp").value,code:$("#scode").value,password:$("#snp").value,remember:true});try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done")}catch(e){}needGender(r.gender);setAuto(r.matching);bio=r.bio||"";pubFlag=!!r.public;if(bio)show(r.name,r.age);else chat()}catch(x){$("#e4").textContent=x.message}};
-const openNote=(id,toggle)=>document.querySelectorAll(".tabs button").forEach(b=>{const on=b.dataset.n===id&&!(toggle&&b.getAttribute("aria-expanded")==="true");b.setAttribute("aria-expanded",on);$("#"+b.dataset.n).hidden=!on});
-document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>openNote(b.dataset.n,true));
-document.querySelector('a[href="#notices"]').addEventListener("click",()=>openNote("n0"));
-const openStart=()=>{document.body.classList.add("open")};
-const goStart=()=>{openStart();$("#start").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})};
-document.querySelectorAll('a[href="#start"]:not(#si2)').forEach(a=>a.addEventListener("click",e=>{e.preventDefault();history.replaceState(null,"","#start");goStart()}));
-addEventListener("hashchange",()=>{if(location.hash==="#start")goStart()});
-if(location.hash==="#start")goStart();
-if(location.hash==="#signin")$("#si").click();
-if(location.hash==="#me"){tab="me";picked=true;openStart()}
+function openNote(id){["n0","n1","n2"].forEach(n=>$("#"+n).hidden=n!==id);if($("#menu").open)$("#menu").close();if(!$("#notices").open)$("#notices").showModal()}
+document.querySelectorAll("[data-note]").forEach(b=>b.onclick=()=>openNote(b.dataset.note));
+document.querySelector('a[href="#notices"]').addEventListener("click",e=>{e.preventDefault();openNote("n0")});
+$("#menubtn").onclick=()=>{$("#inst").hidden=!window.ndInstall;$("#menu").showModal()};
+$("#inst").onclick=()=>{$("#menu").close();window.ndInstall()};
+document.querySelectorAll("dialog").forEach(d=>d.addEventListener("click",e=>{if(e.target===d||e.target.closest("[data-close],a"))d.close()}));
+let only="";
+async function loadPeople(){const b=$("#plist");try{const R=await (await fetch("/api/profiles")).json(),l=R.list,me=document.body.classList.contains("in");
+ $("#private").hidden=!l.length;$("#filter").hidden=!l.length;b.textContent="";
+ const none=t=>{make(b,"p",t,"muted")};
+ if(!l.length){none(R.note==="none-women"?"No women have chosen to show their profile yet.":R.note==="none-men"?"No men have chosen to show their profile yet.":me?"No one else has chosen to show their profile yet.":"No profiles yet. Be one of the first.");return}
+ const shown=l.filter(p=>me||!only||p.gender===only);
+ if(!shown.length){none(only==="woman"?"No women to show yet.":"No men to show yet.");return}
+ shown.forEach(p=>{const d=make(b,"div","","pp"),who=make(d,"div","","who");make(who,"span",p.name[0],"av"+(p.gender==="woman"?" woman":"")).setAttribute("aria-hidden","true");
+  const t=make(who,"div","");make(t,"h3",p.name+", "+p.age);if(p.tagline)make(t,"p",p.tagline,"tag");
+  const about=make(d,"p",p.bio,"about clamp");
+  if(p.bio.length>90){const r=make(d,"button","Read more","more");r.type="button";r.setAttribute("aria-expanded","false");r.onclick=()=>{const short=about.classList.toggle("clamp");r.textContent=short?"Read more":"Show less";r.setAttribute("aria-expanded",!short)}}
+  if(me){const f=make(d,"div","","pfoot"),k=make(f,"button",p.liked?"Interested \u2713":"I'm interested",p.liked?"btn":"btn alt");k.type="button";k.setAttribute("aria-pressed",!!p.liked);
+   const msg=make(d,"p","","match");msg.setAttribute("role","status");
+   k.onclick=async()=>{k.disabled=true;try{await api("/api/interest",{id:p.id,on:!p.liked});await loadPeople()}catch(x){msg.textContent=x.message;k.disabled=false}};
+   const rp=make(f,"button","Report","more small muted");rp.type="button";rp.onclick=async()=>{const t=prompt("What is wrong with this profile?");if(t===null)return;try{await api("/api/report",{id:p.id,reason:t});msg.textContent="Thank you. Our team will look at it.";rp.disabled=true}catch(x){msg.textContent=x.message}}}
+ })}catch(e){b.textContent="Could not load profiles. Please refresh the page."}}
+document.querySelectorAll("#filter button").forEach(x=>x.onclick=()=>{only=x.dataset.f;document.querySelectorAll("#filter button").forEach(y=>y.setAttribute("aria-pressed",y===x));loadPeople()});
+// the welcome shows once per visit, then slides up and away so the people take over
+(()=>{const w=$("#welcome");let seen=false;try{seen=sessionStorage.getItem("nd_welcomed")||localStorage.getItem("nd_in")}catch(e){}
+ if(seen){w.hidden=true;return}
+ const go=()=>setTimeout(()=>{if($("#home").hidden||document.body.classList.contains("in")||scrollY>40)return;
+  w.style.maxHeight=w.offsetHeight+"px";w.offsetHeight;w.classList.add("gone");try{sessionStorage.setItem("nd_welcomed","1")}catch(e){}setTimeout(()=>w.hidden=true,1000)},3000);
+ if(document.readyState==="complete")go();else addEventListener("load",go)})();
 // Enter key presses the matching button, once at a time
 [["#sp","#spw"],["#scode","#snp"]].forEach(([a,b])=>$(a).addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();if(!$(b).closest("[hidden]"))$(b).focus()}}));
 [["#code","#vf"],["#snp","#sv"],["#name","#sub"],["#age","#sub"],["#ph","#sub"]].forEach(([i,b])=>$(i).addEventListener("keydown",e=>{if(e.key!=="Enter")return;e.preventDefault();if(!e.repeat)$(b).click()}));
@@ -355,8 +485,7 @@ const editing=on=>{$("#ed").hidden=!on;$("#pb").hidden=$("#edit").hidden=on;$("#
 $("#edit").onclick=()=>{$("#eb").value=bio;editing(true);$("#eb").focus()};
 $("#cancel").onclick=()=>editing(false);
 $("#save").onclick=async()=>{try{const r=await api("/api/bio",{bio:$("#eb").value});bio=r.bio;$("#pb").textContent=bio;editing(false);fold()}catch(x){$("#e5").textContent=x.message}};
-$("#mp").onclick=e=>{e.preventDefault();setTab("me");goStart()};
-$("#so").onclick=async()=>{await api("/api/logout");try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done")}catch(e){}location.reload()};
+$("#so").onclick=async()=>{await api("/api/logout");try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done");localStorage.removeItem("nd_in")}catch(e){}location.href="/"};
 </script>
 <script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}))</script>
 <script src="/install.js" defer></script>
