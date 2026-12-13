@@ -151,7 +151,7 @@ const admin=[rateLimit({windowMs:600000,max:20,skipSuccessfulRequests:true,messa
 app.get('/api/admin/overview',admin,wrap(async(q,s)=>{
   const users=(await pool.query('select id,name,age,gender,lang,phone,bio,public,matching,flagged,created_at from users order by created_at desc')).rows;
   const interests=(await pool.query('select from_id,to_id from interests')).rows;
-  const matches=(await pool.query("select * from matches where status not in ('weak','ready') order by coalesce(reported_at,connected_at,proposed_at) desc nulls last limit 200")).rows;
+  const matches=(await pool.query("select m.*,(select array_agg(distinct x.from_id) from messages x where x.match_id=m.id and x.kind='number') as shared from matches m where m.status not in ('weak','ready') order by coalesce(m.reported_at,m.connected_at,m.proposed_at) desc nulls last limit 200")).rows;
   const waiting=(await pool.query("select count(*)::int n from matches where status='ready'")).rows[0].n;
   const reports=(await pool.query('select from_id,to_id,reason from reports order by at desc')).rows;
   s.json({users,interests,matches,waiting,reports});
@@ -286,8 +286,8 @@ app.get('/api/talk',signedIn,wrap(async(q,s)=>{
   if(!m||!m.connected_at)return s.status(404).json({error:'No chat here.'});
   const mine=m.a===q.me;
   await pool.query(`update matches set ${mine?'a_seen':'b_seen'}=now() where id=$1`,[m.id]);
-  const ms=(await pool.query('select id,from_id,body from messages where match_id=$1 and id>$2 order by id limit 100',[m.id,parseInt(q.query.since,10)||0])).rows;
-  s.json({messages:ms.map(x=>({id:x.id,body:x.body,mine:x.from_id===q.me,med:x.from_id==null})),iMeet:mine?m.a_meet:m.b_meet,meet_at:m.meet_at,closed:!!(m.ended_at||m.reported_at)});
+  const ms=(await pool.query('select id,from_id,body,kind from messages where match_id=$1 and id>$2 order by id limit 100',[m.id,parseInt(q.query.since,10)||0])).rows;
+  s.json({messages:ms.map(x=>({id:x.id,body:x.body,kind:x.kind||'text',mine:x.from_id===q.me,med:x.from_id==null})),iMeet:mine?m.a_meet:m.b_meet,meet_at:m.meet_at,closed:!!(m.ended_at||m.reported_at)});
 }));
 const MONEY=/\b(send|lend|give|transfer|borrow)\s+(me|us)\b[^.?!]{0,30}\b(money|cash|airtime|credit|momo|cedis|ghs|loan)\b|\b(send|lend|transfer)\s+(me\s+|us\s+)?(ghs\s*|gh₵\s*)?\d+\s*(cedis|ghs)?\b|\b(can|could|may)\s+i\s+borrow\b|\bmomo\s+me\b|\bi\s+need\b[^.?!]{0,20}\b(money|cash|loan|airtime)\b|\b(western\s*union|bitcoin|gift\s*card)\b/i;
 app.post('/api/talk',lim(60),signedIn,wrap(async(q,s)=>{
@@ -297,12 +297,46 @@ app.post('/api/talk',lim(60),signedIn,wrap(async(q,s)=>{
   if(/\d(?:[\s().-]*\d){6,}/.test(t))return s.status(400).json({error:'Please keep phone numbers out of the chat. You swap them when you both choose to meet.'});
   if(MONEY.test(t)){await pool.query('update matches set chat_flag=true where id=$1',[m.id]);return s.status(400).json({error:'For your safety, please do not ask for or send money.'})}
   await pool.query('insert into messages(match_id,from_id,body) values($1,$2,$3)',[m.id,q.me,t]);
-  const mine=m.a===q.me,other=mine?m.b:m.a,seen=mine?m.b_seen:m.a_seen,noted=mine?m.b_noted:m.a_noted,ncol=mine?'b_noted':'a_noted';
-  if((!seen||Date.now()-new Date(seen)>120000)&&(!noted||Date.now()-new Date(noted)>3*3600000)){
-    await pool.query(`update matches set ${ncol}=now() where id=$1`,[m.id]);
-    await text(await person(other),`${(await person(q.me)).name} sent you a message. Sign in to reply.`);
-  }
+  await ping(m,q.me);
   s.json({ok:true});
+}));
+// Text the other person about a new message, but only if they are away, and not on every message
+async function ping(m,meId){
+  const mine=m.a===meId,other=mine?m.b:m.a,seen=mine?m.b_seen:m.a_seen,noted=mine?m.b_noted:m.a_noted,col=mine?'b_noted':'a_noted';
+  const away=!seen||Date.now()-new Date(seen)>120000;
+  const due=!noted||(seen&&new Date(noted)<new Date(seen))||Date.now()-new Date(noted)>3*3600000;
+  if(away&&due){await pool.query(`update matches set ${col}=now() where id=$1`,[m.id]);await text(await person(other),`${(await person(meId)).name} sent you a message. Sign in to reply.`)}
+}
+app.post('/api/talk/voice',lim(30),signedIn,express.raw({type:'audio/*',limit:'600kb'}),wrap(async(q,s)=>{
+  const m=(await pool.query('select * from matches where id=$1 and (a=$2 or b=$2)',[parseInt(q.query.id,10)||0,q.me])).rows[0];
+  if(!m||!m.connected_at||m.ended_at||m.reported_at)return s.status(400).json({error:'This chat is closed.'});
+  if((await pool.query('select 1 from users where id in($1,$2) and flagged',[m.a,m.b])).rowCount)return s.status(400).json({error:'This chat is closed.'});
+  const t=String(q.headers['content-type']||'').split(';')[0];
+  if(!/^audio\/(webm|ogg|mp4|mpeg|aac|x-m4a)$/.test(t)||!Buffer.isBuffer(q.body)||q.body.length<2000)return s.status(400).json({error:'That recording could not be sent. Please try again.'});
+  await pool.query("insert into messages(match_id,from_id,body,kind,audio,audio_type) values($1,$2,'','voice',$3,$4)",[m.id,q.me,q.body,t]);
+  await ping(m,q.me);s.json({ok:true});
+}));
+app.get('/api/talk/voice/:mid',signedIn,wrap(async(q,s)=>{
+  const r=(await pool.query("select x.audio,x.audio_type from messages x join matches m on m.id=x.match_id where x.id=$1 and x.kind='voice' and (m.a=$2 or m.b=$2)",[parseInt(q.params.mid,10)||0,q.me])).rows[0];
+  if(!r)return s.status(404).end();
+  const buf=r.audio,total=buf.length,rg=/bytes=(\d*)-(\d*)/.exec(q.headers.range||'');
+  s.set({'Content-Type':r.audio_type,'Accept-Ranges':'bytes','Cache-Control':'private, no-store'});
+  if(rg){let a=rg[1]?+rg[1]:0,b=rg[2]?+rg[2]:total-1;if(!rg[1]&&rg[2]){a=Math.max(0,total-+rg[2]);b=total-1}b=Math.min(b,total-1);
+    if(a>b||a>=total){s.status(416).set('Content-Range','bytes */'+total).end();return}
+    s.status(206).set({'Content-Range':`bytes ${a}-${b}/${total}`,'Content-Length':b-a+1});s.end(buf.subarray(a,b+1));return}
+  s.set('Content-Length',total);s.end(buf);
+}));
+app.post('/api/talk/number',lim(10),signedIn,wrap(async(q,s)=>{
+  const m=await mineMatch(q);if(!m||!m.connected_at||m.ended_at||m.reported_at)return s.status(400).json({error:'This chat is closed.'});
+  if((await pool.query('select 1 from users where id in($1,$2) and flagged',[m.a,m.b])).rowCount)return s.status(400).json({error:'This chat is closed.'});
+  if((await pool.query("select 1 from messages where match_id=$1 and from_id=$2 and kind='number'",[m.id,q.me])).rowCount)return s.json({ok:true});
+  const me=await person(q.me);
+  await pool.query("insert into messages(match_id,from_id,body,kind) values($1,$2,$3,'number')",[m.id,q.me,'+'+me.phone]);
+  // once both have shared, it counts as agreeing to meet: it shows up in your Couples to call list
+  const both=(await pool.query("select count(distinct from_id)::int n from messages where match_id=$1 and kind='number'",[m.id])).rows[0].n===2;
+  if(both){const r=await pool.query('update matches set meet_at=now() where id=$1 and meet_at is null returning id',[m.id]);
+    if(r.rowCount&&E.ADMIN_PHONE){const o=await person(m.a===q.me?m.b:m.a);await text({id:0,phone:phoneOf(E.ADMIN_PHONE)},`Couple exchanged numbers: ${me.name} +${me.phone} and ${o.name} +${o.phone}. Call to follow up.`)}}
+  await ping(m,q.me);s.json({ok:true});
 }));
 app.post('/api/talk/meet',lim(20),signedIn,wrap(async(q,s)=>{
   const m=await mineMatch(q);if(!m||!m.connected_at||m.ended_at||m.reported_at)return s.status(400).json({error:'This chat is closed.'});
@@ -378,6 +412,9 @@ app.post('/api/admin/run',admin,wrap(async(q,s)=>{s.json({ok:true,...(await runM
   alter table matches add column if not exists ended_at timestamptz;
   create table if not exists messages(id serial primary key,match_id int not null references matches(id) on delete cascade,from_id int,body text not null,at timestamptz not null default now());
   create index if not exists messages_match on messages(match_id,id);
+  alter table messages add column if not exists kind text;
+  alter table messages add column if not exists audio bytea;
+  alter table messages add column if not exists audio_type text;
   create table if not exists reports(from_id int not null references users(id) on delete cascade,to_id int not null references users(id) on delete cascade,reason text not null default '',at timestamptz not null default now(),primary key(from_id,to_id));
   update users set lang='English' where lang<>'English';
   update matches set ended_at=now() where ended_at is null and (a_feedback='not_for_me' or b_feedback='not_for_me')`);
