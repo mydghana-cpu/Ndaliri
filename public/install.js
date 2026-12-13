@@ -4,7 +4,6 @@ const standalone=matchMedia("(display-mode: standalone)").matches||navigator.sta
 const ios=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),android=/android/i.test(ua);
 if(standalone||!(ios||android))return;
 let last=0;try{last=+localStorage.getItem(KEY)||0}catch(e){}
-if(Date.now()-last<14*DAY)return;
 const st=document.createElement("style");
 st.textContent=".a2hs{position:fixed;z-index:50;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:520px;margin:0 auto;background:var(--surface,#fff);color:var(--text,#1E1238);border:2px solid var(--accent,#6B2BE0);border-radius:16px;padding:16px}.a2hs h2{font:700 1.15rem/1.25 Literata,Georgia,serif;margin:0 0 4px}.a2hs p,.a2hs ol{margin:0 0 12px;max-width:none}.a2hs ol{padding-left:22px}.a2hs li{margin:0 0 6px}.a2hs .row{display:flex;flex-wrap:wrap;gap:8px}.a2hs [hidden]{display:none}";
 document.head.append(st);
@@ -26,5 +25,6 @@ no.onclick=done;
 inst.onclick=async()=>{if(!ev)return;ev.prompt();try{await ev.userChoice}catch(e){}ev=null;done()};
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e;inst.hidden=false;how.hidden=true});
 addEventListener("appinstalled",done);
-setTimeout(()=>document.body.append(box),6000);
+window.ndInstall=()=>document.body.append(box);
+if(Date.now()-last>=14*DAY)setTimeout(window.ndInstall,9000);
 })();
