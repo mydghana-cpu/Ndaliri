@@ -54,13 +54,15 @@ function render(){
  const likes=new Set(interests.map(i=>i.from_id+">"+i.to_id));
  const st=$("#stats");st.textContent="";
  [["People",users.length],["Men",users.filter(u=>u.gender==="man").length],["Women",users.filter(u=>u.gender==="woman").length],["Matching on",users.filter(u=>u.matching).length],["Awaiting answers",matches.filter(m=>m.status==="proposed").length],["Both said yes",matches.filter(m=>m.connected_at).length],["Waiting their turn",waiting],["Reports",matches.filter(m=>m.reported_at).length],["Mutual interest",interests.filter(i=>i.from_id<i.to_id&&likes.has(i.to_id+">"+i.from_id)).length]].forEach(([l,n])=>{const c=el("div",null,"card stat");c.append(el("b",n),el("span",l,"muted"));st.append(c)});
- const cb=$("#couples");cb.textContent="";const joined=matches.filter(m=>m.connected_at&&!m.reported_at).sort((x,y)=>x.called-y.called);if(!joined.length)cb.append(el("p","No couples yet.","muted"));
- joined.forEach(m=>{const A=by.get(m.a),B=by.get(m.b);if(!A||!B)return;const c=el("div",null,"card");
+ const cb=$("#couples");cb.textContent="";const joined=matches.filter(m=>m.connected_at&&!m.reported_at).sort((x,y)=>x.called-y.called);if(!joined.length)cb.append(el("p","No couples yet.","muted"));else if(!joined.some(m=>!m.called))cb.append(el("p","Everyone has been called.","muted"));
+ const mk=(m,host)=>{const A=by.get(m.a),B=by.get(m.b);if(!A||!B)return;const c=el("div",null,"card");
   c.append(el("span",m.called?"Called":"Not called yet",m.called?"tag":"tag hot"),el("span","Agreed "+new Date(m.connected_at).toLocaleDateString("en-GB"),"tag"),person(A),person(B));
   const n=el("textarea");n.rows=2;n.value=m.admin_note;n.placeholder="Notes from your calls";n.setAttribute("aria-label","Notes");
   const l=el("label"),k=el("input");k.type="checkbox";k.checked=m.called;k.style.cssText="min-height:20px;margin-right:8px";l.append(k,"I have called them");
   const b=el("button","Save","main");b.type="button";b.onclick=()=>act("note",{id:m.id,note:n.value,called:k.checked});
-  const row=el("div",null,"act");row.style.alignItems="center";row.append(l,b);c.append(n,row);cb.append(c)});
+  const row=el("div",null,"act");row.style.alignItems="center";row.append(l,b);c.append(n,row);host.append(c)};
+ joined.filter(m=>!m.called).forEach(m=>mk(m,cb));
+ const dn=joined.filter(m=>m.called);if(dn.length){const d=el("details");d.append(el("summary","Already called ("+dn.length+")"));dn.forEach(m=>mk(m,d));cb.append(d)}
  const mb=$("#matches");mb.textContent="";if(!matches.length)mb.append(el("p","No matches sent yet.","muted"));
  const F={going_well:"going well",not_for_me:"not for them",not_met:"not met yet"},Y=v=>v?"said yes":"no answer";
  matches.forEach(m=>{const A=by.get(m.a),B=by.get(m.b);if(!A||!B)return;const c=el("div",null,"card");
