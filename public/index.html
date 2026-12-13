@@ -67,6 +67,22 @@ body.in main{display:flex;flex-direction:column}body.in #start{order:1}body.in m
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #match a:not(.btn){color:var(--accent)}
 .pp .btn{margin-top:12px}.pp .match{margin-top:8px;color:var(--accent);font-weight:600}
+.clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.small{font-size:.9rem;padding-right:0}.more.muted{color:var(--muted)}
+#done .clamp{white-space:pre-wrap}.biotext{white-space:pre-wrap;overflow-wrap:anywhere;max-height:30vh;overflow:auto}
+#settings{margin-top:8px}#settings .chk{font-size:.95rem}
+body.matched:not(.mine) #done{display:none}
+header nav .btn{font-size:.9rem;padding:9px 11px}
+body.in .panel{padding:14px}
+.chatwrap{display:grid;grid-template-columns:minmax(0,1fr) 78px;gap:8px;align-items:stretch}
+.chatwrap .chat{height:46vh;max-height:none;margin:8px 0;padding:8px;border:1px solid var(--line);border-radius:var(--r)}
+.chatwrap .send input{min-width:0}.chatwrap .send .btn{padding:11px 14px}
+.rail{display:flex;flex-direction:column;gap:8px;padding-top:8px}
+.rail button{min-height:56px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--bg);color:var(--text);font:600 .8rem/1.2 Figtree,system-ui,sans-serif;cursor:pointer;padding:6px}
+.rail button.main{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}.rail button:disabled{opacity:.6}
+#plist .pp{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;overflow-wrap:anywhere}
+.pfoot{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);margin-top:12px;padding-top:12px}.pfoot .btn{margin:0}
+.note{max-height:40vh;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:var(--s2);font-size:.95rem}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .pp h3{font:500 1.25rem/1.25 Literata,Georgia,serif;margin:0 0 4px}.pp p{margin:0;color:var(--muted);max-width:55ch}
 #plist{display:grid;gap:var(--s3);grid-template-columns:1fr;margin:var(--s3) 0}
@@ -89,7 +105,7 @@ footer h2{font-size:1.25rem;margin-bottom:var(--s1)}footer details{margin:0 0 4p
 </head>
 <body>
 <main>
-<header><a href="/" class="brand">N'Daliri</a><nav aria-label="Main"><a class="btn alt" href="#ppl">View profiles</a><a class="btn alt" href="how-it-works.html">How it works</a><a class="btn alt member" href="#start">My profile</a><button class="btn alt guest" id="si" type="button">Sign in</button></nav></header>
+<header><a href="/" class="brand">N'Daliri</a><nav aria-label="Main"><a class="btn alt" href="#ppl">View profiles</a><a class="btn alt" href="how-it-works.html">How it works</a><a class="btn alt member" id="mine" href="#start">My profile</a><button class="btn alt member" id="so" type="button">Sign out</button><button class="btn alt guest" id="si" type="button">Sign in</button></nav></header>
 
 <div class="hero guest">
 <h1>Meet someone who is serious and <span class="circ">ready<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M8 24 C4 8 40 2 70 5 C98 8 99 30 70 36 C40 42 6 36 12 16"/></svg></span>.</h1>
@@ -119,7 +135,8 @@ footer h2{font-size:1.25rem;margin-bottom:var(--s1)}footer details{margin:0 0 4p
 <label class="chk"><input id="cons" type="checkbox"> Show my first name, age and bio to visitors, so people can find me. I can change this later.</label>
 <label class="chk"><input id="mm" type="checkbox"> Find matches for me and text me about them. My matches can see my first name, age and bio.</label>
 <p class="muted" style="font-size:.95rem">By continuing you agree to our <a href="#notices">privacy notice and terms</a>.</p>
-<button class="btn" type="submit" id="sub">Send me a code</button>
+<button class="btn" type="submit" id="sub">Register</button>
+<p class="muted" style="font-size:.9rem;margin:8px 0 0">We will text you a code to confirm your number.</p>
 <p class="err" id="e1" role="alert"></p>
 </form>
 <p class="muted" id="sil">Already have a profile? <a href="#start" id="si2">Sign in</a></p>
@@ -145,13 +162,15 @@ footer h2{font-size:1.25rem;margin-bottom:var(--s1)}footer details{margin:0 0 4p
 <div id="done" class="bio" hidden>
 <h3 id="pn"></h3>
 <p class="muted" id="pa"></p>
-<p id="pb"></p>
+<p id="pb" class="clamp"></p><button class="more small" id="pbmore" type="button" aria-expanded="false" hidden>Read more</button>
 <div id="ed" hidden><label for="eb">Your bio</label><textarea id="eb" rows="7" maxlength="1200"></textarea><div class="actions" style="margin:8px 0 16px"><button class="btn" id="save" type="button">Save</button><button class="btn alt" id="cancel" type="button">Cancel</button></div></div>
 <p class="err" id="e5" role="alert"></p>
 <div class="actions"><button class="btn" id="play" type="button">Listen</button><button class="btn alt" id="edit" type="button">Edit</button><button class="btn alt" id="more" type="button">Answer more questions</button><button class="btn alt" id="redo" type="button">Redo interview</button></div>
-<label class="chk" style="margin-top:16px"><input id="pub" type="checkbox"> Show my profile to visitors</label>
-<label class="chk"><input id="auto" type="checkbox"> Find matches for me and text me. My matches can see my first name, age and bio.</label>
-<button class="btn alt" id="so" type="button">Sign out</button>
+<button class="more small" id="setbtn" type="button" aria-expanded="false" aria-controls="settings">Profile settings</button>
+<div id="settings" hidden>
+<label class="chk"><input id="pub" type="checkbox"> Show my profile to visitors</label>
+<label class="chk"><input id="auto" type="checkbox"> Find matches and text me (matches see my name, age and bio)</label>
+</div>
 </div>
 </div>
 </section>
@@ -164,67 +183,72 @@ footer h2{font-size:1.25rem;margin-bottom:var(--s1)}footer details{margin:0 0 4p
 </main>
 <script>
 const $=s=>document.querySelector(s);
-let moreMode=false,wantFin=false,hist=[],busy=false,bio="",pubFlag=false;
-const api=async(p,b)=>{const r=await fetch(p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{}),signal:AbortSignal.timeout(70000)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Something went wrong. Please try again.");return j};
+let autoDone=false,moreMode=false,wantFin=false,hist=[],busy=false,bio="",pubFlag=false;
+const api=async(p,b,wait=70000)=>{const r=await fetch(p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{}),signal:AbortSignal.timeout(wait)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Something went wrong. Please try again.");return j};
 const say=(t,c)=>{const d=document.createElement("div");d.className="b "+c;d.textContent=t;$("#log").append(d);d.scrollIntoView({block:"nearest"})};
 const needGender=g=>{$("#gq").hidden=!!g};
 document.querySelectorAll("#gq [data-g]").forEach(b=>b.onclick=async()=>{try{await api("/api/gender",{gender:b.dataset.g});needGender(1);loadPeople()}catch(x){alert(x.message)}});
 let autoOn=false;
+const bioToggle=(box,name,text)=>{const b=document.createElement("button"),p=document.createElement("p");b.type="button";b.className="more small";b.textContent="View "+name+"'s bio";b.setAttribute("aria-expanded","false");p.className="muted biotext";p.textContent=text;p.hidden=true;
+ b.onclick=()=>{p.hidden=!p.hidden;b.textContent=(p.hidden?"View ":"Hide ")+name+"'s bio";b.setAttribute("aria-expanded",!p.hidden)};box.append(b,p)};
 function chatView(box,m){
  const h=document.createElement("h3");h.textContent=m.name+", "+m.age;
  const list=document.createElement("div");list.className="chat";list.setAttribute("aria-live","polite");
- const row=document.createElement("form");row.className="send";const inp=document.createElement("input");inp.maxLength=500;inp.placeholder="Write a message";inp.setAttribute("aria-label","Message");inp.autocomplete="off";
+ const row=document.createElement("form");row.className="send";const inp=document.createElement("input");inp.maxLength=500;inp.placeholder="Message";inp.setAttribute("aria-label","Message");inp.autocomplete="off";
  const go=document.createElement("button");go.className="btn";go.type="submit";go.textContent="Send";row.append(inp,go);
  const err=document.createElement("p");err.className="err";err.setAttribute("role","alert");
- const acts=document.createElement("div");acts.className="chact";
- const lk=(t,f)=>{const b=document.createElement("button");b.type="button";b.className="more";b.textContent=t;b.onclick=f;acts.append(b);return b};
- const meet=lk("I'd like to meet",async()=>{meet.disabled=true;try{await api("/api/talk/meet",{id:m.id});await poll()}catch(x){err.textContent=x.message;meet.disabled=false}});
- lk("Not for me",async()=>{if(!confirm("Close this chat?"))return;try{await api("/api/match/feedback",{id:m.id,result:"not_for_me"});await loadMatch()}catch(x){err.textContent=x.message}});
- lk("Report",async()=>{const t=prompt("What happened? This pauses their account.");if(t===null)return;try{await api("/api/match/report",{id:m.id,reason:t});await loadMatch()}catch(x){err.textContent=x.message}});
- box.append(h,list,row,err,acts);
+ const wrap=document.createElement("div");wrap.className="chatwrap";const main=document.createElement("div");
+ const acts=document.createElement("div");acts.className="rail";
+ const lk=(t,cls,f)=>{const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=t;b.onclick=f;acts.append(b);return b};
+ const meet=lk("Let's meet","main",async()=>{if(!confirm("Ask to meet? If you both agree, you will see each other's phone number."))return;meet.disabled=true;try{await api("/api/talk/meet",{id:m.id});await poll()}catch(x){err.textContent=x.message;meet.disabled=false}});
+ lk("Not for me","",async()=>{if(!confirm("Close this chat?"))return;try{await api("/api/match/feedback",{id:m.id,result:"not_for_me"});await loadMatch()}catch(x){err.textContent=x.message}});
+ lk("Report","",async()=>{const t=prompt("What happened? This pauses their account.");if(t===null)return;try{await api("/api/match/report",{id:m.id,reason:t});await loadMatch()}catch(x){err.textContent=x.message}});
+ main.append(list,row,err);wrap.append(main,acts);box.append(h,wrap);bioToggle(box,m.name,m.bio);
  let last=0,timer=null;
  const draw=ms=>{ms.forEach(x=>{if(x.id<=last)return;last=x.id;const b=document.createElement("div");b.className="cm "+(x.mine?"me":x.med?"med":"them");b.textContent=x.body;list.append(b)});if(ms.length)list.scrollTop=list.scrollHeight};
  async function poll(){if(!document.body.contains(list)){clearInterval(timer);return}if(document.hidden)return;
   try{const r=await fetch("/api/talk?id="+m.id+"&since="+last);if(!r.ok)return;const d=await r.json();draw(d.messages);
    if(d.meet_at||d.closed){clearInterval(timer);loadMatch();return}
-   meet.textContent=d.iMeet?"Waiting for "+m.name:"I'd like to meet";meet.disabled=d.iMeet}catch(e){}}
+   meet.textContent=d.iMeet?"Waiting\u2026":"Let's meet";meet.disabled=d.iMeet}catch(e){}}
  row.onsubmit=async e=>{e.preventDefault();const t=inp.value.trim();if(!t)return;go.disabled=true;err.textContent="";try{await api("/api/talk",{id:m.id,text:t});inp.value="";await poll()}catch(x){err.textContent=x.message}go.disabled=false;inp.focus()};
  poll();timer=setInterval(poll,4000);
 }
-async function loadMatch(){try{const r=await fetch("/api/match");if(!r.ok)return;const d=await r.json(),m=d.current,box=$("#match");box.textContent="";box.hidden=false;setAuto(d.matching);const chatting=m&&m.status==="connected"&&!m.phone;box.style.border=chatting?"0":"2px solid var(--accent)";box.style.padding=chatting?"0":"var(--s2)";
+async function loadMatch(){try{const r=await fetch("/api/match");if(!r.ok)return;const d=await r.json(),m=d.current,box=$("#match");box.textContent="";box.hidden=false;setAuto(d.matching);document.body.classList.toggle("matched",!!m);const chatting=m&&m.status==="connected"&&!m.phone;box.style.border=chatting?"0":"2px solid var(--accent)";box.style.padding=chatting?"0":"var(--s2)";
  const add=(tag,t,c,to)=>{const e=document.createElement(tag);e.textContent=t;if(c)e.className=c;(to||box).append(e);return e};
  const last=d.history[0],met=m&&m.feedback&&m.feedback!=="not_met";
  const well=!m&&!d.matching&&last&&last.feedback==="going_well";
  const step=well?5:m?(m.status==="proposed"?2:met?5:4):d.matching&&d.written?2:d.written?1:0;
  add("h3","Your progress").className="ptitle";const ol=add("ol","","bar");ol.setAttribute("aria-label","Your progress");
- ["Profile","Matching","Match","Both yes","Feedback"].forEach((t,i)=>{const done=well||(i===0?d.written:i===1?d.matching:m?(i===2||(i===3&&m.status==="connected")||(i===4&&met)):false);const li=add("li",t,done?"ok":i===step?"now":"",ol);if(done){const h=add("span"," done","sr",li)}else if(i===step)li.setAttribute("aria-current","step")});
+ ["Profile","Matching","Match","Both yes","Feedback"].forEach((t,i)=>{const done=well||(i===0?d.written:i===1?(d.matching||!!m):m?(i===2||(i===3&&m.status==="connected")||(i===4&&met)):false);const li=add("li",t,done?"ok":i===step?"now":"",ol);if(done){const h=add("span"," done","sr",li)}else if(i===step)li.setAttribute("aria-current","step")});
  if(chatting){chatView(box,m);return}
  if(!m){add("p",d.flagged?"Your account is paused. Email harrunalansah@gmail.com.":!d.written?"Finish your profile to start.":d.matching?"We are looking for your match. We will text you.":last&&last.feedback==="going_well"?"Glad it is going well. New matches are paused. Tick the box below if you want to start again.":"Tick \"Find matches for me\" below to start.","muted")}
  const row=document.createElement("div");row.className="actions";
  const btn=(label,cls,path,body,ask)=>{const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=label;b.onclick=async()=>{const extra=ask?ask():{};if(!extra)return;b.disabled=true;try{await api(path,{id:m.id,...body,...extra});await loadMatch()}catch(x){alert(x.message);b.disabled=false}};row.append(b)};
- const report=()=>btn("Report","btn alt","/api/match/report",{},()=>{const t=prompt("What happened? This pauses their account.");return t===null?null:{reason:t}});
- if(m){add("h3",(m.status==="connected"?"You both said yes: ":"Your match: ")+m.name+", "+m.age);add("p",m.common);add("p",m.bio,"muted");
-  if(m.status==="proposed"){
-   if(m.answered)add("p","You said yes. We are waiting for their answer.");
-   else{add("p",(m.theyAnswered?"They said yes. ":"")+"If you both say yes, you can chat here before deciding to meet.");btn("Yes, I'd like to chat","btn","/api/match/answer",{yes:true})}
-   btn("No thanks","btn alt","/api/match/answer",{yes:false})}
-  else{const a=add("a",m.phone,"btn");a.href="tel:"+m.phone;add("p","Meet in daytime at "+m.place+" and tell someone you trust. Never send money.").style.marginTop="12px";add("p",met?"Thank you for telling us.":"How did it go?");
-   if(!met){btn("Going well","btn alt","/api/match/feedback",{result:"going_well"});btn("Not for me","btn alt","/api/match/feedback",{result:"not_for_me"});btn("Not met yet","btn alt","/api/match/feedback",{result:"not_met"})}}
-  report();box.append(row)}
+ const report=()=>{const b=add("button","Report a problem","more small muted");b.type="button";b.onclick=async()=>{const t=prompt("What happened? This pauses their account.");if(t===null)return;try{await api("/api/match/report",{id:m.id,reason:t});await loadMatch()}catch(x){alert(x.message)}}};
+ if(m&&m.status==="proposed"){add("h3","Your match: "+m.name+", "+m.age);add("p",m.common,"clamp");bioToggle(box,m.name,m.bio);
+  if(m.answered)add("p","You said yes. Waiting for their answer.");
+  else{add("p",(m.theyAnswered?"They said yes. ":"")+"Say yes to chat here.");btn("Yes, let's chat","btn","/api/match/answer",{yes:true})}
+  btn("No thanks","btn alt","/api/match/answer",{yes:false});box.append(row);report()}
+ else if(m){add("h3","You and "+m.name);const a=add("a",m.phone,"btn");a.href="tel:"+m.phone;add("p","Meet by day at "+m.place+". Never send money.","muted").style.marginTop="12px";
+  if(met)add("p","Thank you for telling us.");
+  else if(m.checkin){add("p","Have you met yet?");btn("Going well","btn alt","/api/match/feedback",{result:"going_well"});btn("Not for me","btn alt","/api/match/feedback",{result:"not_for_me"});btn("Not met yet","btn alt","/api/match/feedback",{result:"not_met"});box.append(row)}
+  report()}
  if(d.history.length){add("h3","Past matches");d.history.forEach(h=>{const p=add("p",h.name+", "+h.age+(h.phone?" \u00b7 ":""));if(h.phone){const a=add("a",h.phone,"",p);a.href="tel:"+h.phone}})}
 }catch(e){}}
 const setAuto=on=>{autoOn=!!on;$("#auto").checked=autoOn};
 const signedIn=()=>{loadMatch();document.body.classList.add("in");$("#try").textContent="Your profile";$("#ppl").textContent="People you may like";$("#signin").hidden=true;$("#sil").hidden=true;$("#intro").hidden=true;loadPeople()};
-const show=(n,a)=>{signedIn();$("#signin").hidden=true;$("#sil").hidden=true;$("#pub").checked=pubFlag;$("#pn").textContent=n;$("#pa").textContent=a+" years old";$("#pb").textContent=bio;$("#intro").hidden=$("#otp").hidden=$("#chat").hidden=true;$("#done").hidden=false};
+const show=(n,a)=>{signedIn();$("#signin").hidden=true;$("#sil").hidden=true;$("#pub").checked=pubFlag;$("#pn").textContent=n;$("#pa").textContent=a+" years old";$("#pb").textContent=bio;fold();$("#intro").hidden=$("#otp").hidden=$("#chat").hidden=true;$("#done").hidden=false};
 async function turn(){
  if(busy)return;busy=true;$("#e2").textContent="";$("#retry").hidden=true;$("#go").disabled=$("#fin").disabled=true;
  const w=document.createElement("div");w.className="b ai";w.textContent="Thinking\u2026";$("#log").append(w);w.scrollIntoView({block:"nearest"});
  const slow=setTimeout(()=>{w.textContent="Still thinking, one moment\u2026"},8000);
- try{const r=await api("/api/chat",{messages:hist,finish:wantFin,more:moreMode});
-  if(r.done){bio=r.bio;try{localStorage.setItem("nd_hist_done",JSON.stringify(hist));localStorage.removeItem("nd_hist")}catch(e){}wantFin=false;moreMode=false;show(r.name,r.age)}else{hist.push({role:"assistant",content:r.text});sv();say(r.text,"ai");}
- }catch(e){$("#e2").textContent=(e.name==="TimeoutError"||e.name==="TypeError")?"The connection is slow or dropped. Tap Try again.":e.message;$("#retry").hidden=false}
+ let auto=false;
+ try{const r=await api("/api/chat",{messages:hist,finish:wantFin,more:moreMode},wantFin?60000:20000);
+  if(r.done){bio=r.bio;try{localStorage.setItem("nd_hist_done",JSON.stringify(hist));localStorage.removeItem("nd_hist")}catch(e){}const late=autoDone;autoDone=false;wantFin=false;moreMode=false;show(r.name,r.age);if(late)$("#e5").textContent="The questions were taking too long, so we wrote your profile from your answers so far. You can edit it, answer more or redo it."}else{hist.push({role:"assistant",content:r.text});sv();say(r.text,"ai");}
+ }catch(e){auto=!wantFin&&!moreMode&&hist.filter(x=>x.role==="user").length>=2;$("#e2").textContent=(e.name==="TimeoutError"||e.name==="TypeError")?"The connection is slow or dropped. Tap Try again.":e.message;$("#retry").hidden=false}
  clearTimeout(slow);w.remove();
  busy=false;$("#go").disabled=$("#fin").disabled=false;
+ if(auto){wantFin=true;autoDone=true;turn()}
 }
 function sv(){try{localStorage.setItem("nd_hist",JSON.stringify(hist))}catch(e){}}
 function restore(){let s=[];try{s=JSON.parse(localStorage.getItem("nd_hist")||"[]")}catch(e){}
@@ -263,9 +287,11 @@ async function loadPeople(){try{const R=await (await fetch("/api/profiles")).jso
  if(me){const n=document.createElement("p");n.className="muted";n.style.cssText="grid-column:1/-1;margin:0;font-size:.95rem";n.textContent="Your interest is private. It helps us choose your matches.";b.append(n)}
  l.forEach(p=>{const d=document.createElement("div");d.className="pp";const h=document.createElement("h3");h.textContent=p.name+", "+p.age;const sum=p.tagline||(p.bio.length>110?p.bio.slice(0,110).replace(/\s+\S*$/,"")+"\u2026":p.bio);const t=document.createElement("p");t.textContent=sum;d.append(h,t);
   if(p.bio.length>sum.length){const r=document.createElement("button");r.type="button";r.className="more";r.textContent="Read more";r.setAttribute("aria-expanded","false");r.onclick=()=>{const o=r.getAttribute("aria-expanded")==="true";t.textContent=o?sum:p.bio;r.textContent=o?"Read more":"Show less";r.setAttribute("aria-expanded",String(!o))};d.append(r)}
-  if(me){const k=document.createElement("button");k.type="button";k.className=p.liked?"btn":"btn alt";k.textContent=p.liked?"Interested \u2713":"I'm interested";k.setAttribute("aria-pressed",!!p.liked);
-   const m=document.createElement("p");m.className="match";m.setAttribute("role","status");if(p.liked)m.textContent="Noted.";
-   k.onclick=async()=>{k.disabled=true;try{await api("/api/interest",{id:p.id,on:!p.liked});await loadPeople()}catch(x){m.textContent=x.message;k.disabled=false}};const rp=document.createElement("button");rp.type="button";rp.className="more";rp.style.marginLeft="12px";rp.textContent="Report";rp.onclick=async()=>{const t=prompt("What is wrong with this profile?");if(t===null)return;try{await api("/api/report",{id:p.id,reason:t});m.textContent="Thank you. Our team will look at it.";rp.disabled=true}catch(x){m.textContent=x.message}};d.append(k,rp,m)}
+  if(me){const f=document.createElement("div");f.className="pfoot";const k=document.createElement("button");k.type="button";k.className=p.liked?"btn":"btn alt";k.textContent=p.liked?"Interested \u2713":"I'm interested";k.setAttribute("aria-pressed",!!p.liked);
+   const m=document.createElement("p");m.className="match";m.setAttribute("role","status");
+   k.onclick=async()=>{k.disabled=true;try{await api("/api/interest",{id:p.id,on:!p.liked});await loadPeople()}catch(x){m.textContent=x.message;k.disabled=false}};
+   const rp=document.createElement("button");rp.type="button";rp.className="more small muted";rp.textContent="Report";rp.onclick=async()=>{const t=prompt("What is wrong with this profile?");if(t===null)return;try{await api("/api/report",{id:p.id,reason:t});m.textContent="Thank you. Our team will look at it.";rp.disabled=true}catch(x){m.textContent=x.message}};
+   f.append(k,rp);d.append(f,m)}
   b.append(d)})}catch(e){$("#plist").textContent="Could not load profiles. Please refresh the page."}}
 loadPeople();
 (async()=>{try{const u=await (await fetch("/api/me")).json();if(u&&u.name){needGender(u.gender);setAuto(u.matching);bio=u.bio||"";pubFlag=!!u.public;if(bio)show(u.name,u.age);else chat()}}catch(e){}})();
@@ -288,10 +314,14 @@ if(location.hash==="#start")goStart();
 ["#sc","#sv"].forEach(id=>{const b=$(id),run=b.onclick;b.onclick=async()=>{b.disabled=true;await run();b.disabled=false}});
 $("#auto").onchange=()=>api("/api/matching",{on:$("#auto").checked}).then(loadMatch).catch(x=>{alert(x.message);$("#auto").checked=!$("#auto").checked});
 $("#pub").onchange=()=>api("/api/consent",{public:$("#pub").checked}).then(loadPeople).catch(()=>{});
+function fold(){const p=$("#pb"),b=$("#pbmore");p.classList.add("clamp");b.textContent="Read more";b.setAttribute("aria-expanded","false");requestAnimationFrame(()=>{b.hidden=!p.offsetParent?bio.length<150:p.scrollHeight<=p.clientHeight+1})}
+$("#pbmore").onclick=()=>{const short=$("#pb").classList.toggle("clamp");$("#pbmore").textContent=short?"Read more":"Show less";$("#pbmore").setAttribute("aria-expanded",!short)};
+$("#setbtn").onclick=()=>{const hid=$("#settings").hidden=!$("#settings").hidden;$("#setbtn").setAttribute("aria-expanded",!hid)};
+$("#mine").addEventListener("click",()=>{document.body.classList.add("mine");fold();$("#done").scrollIntoView()});
 const editing=on=>{$("#ed").hidden=!on;$("#pb").hidden=$("#edit").hidden=on;$("#e5").textContent=""};
 $("#edit").onclick=()=>{$("#eb").value=bio;editing(true);$("#eb").focus()};
 $("#cancel").onclick=()=>editing(false);
-$("#save").onclick=async()=>{try{const r=await api("/api/bio",{bio:$("#eb").value});bio=r.bio;$("#pb").textContent=bio;editing(false);loadPeople()}catch(x){$("#e5").textContent=x.message}};
+$("#save").onclick=async()=>{try{const r=await api("/api/bio",{bio:$("#eb").value});bio=r.bio;$("#pb").textContent=bio;editing(false);fold();loadPeople()}catch(x){$("#e5").textContent=x.message}};
 $("#so").onclick=async()=>{await api("/api/logout");try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done")}catch(e){}location.reload()};
 </script>
 </body>
