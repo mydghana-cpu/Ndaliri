@@ -74,6 +74,12 @@ footer h2{font-size:1.25rem;margin-bottom:var(--s1)}footer details{margin:0 0 4p
 .brand{color:inherit;text-decoration:none}
 .more{background:none;border:0;color:var(--accent);font:600 1rem Figtree,system-ui,sans-serif;cursor:pointer;min-height:44px;padding:0 14px 0 0;text-decoration:underline}
 #plist{max-height:min(80vh,900px);overflow-y:auto;padding-right:8px}
+.chat{display:flex;flex-direction:column;gap:8px;max-height:50vh;min-height:140px;overflow-y:auto;margin:12px 0}
+.cm{padding:8px 14px;border-radius:18px;max-width:85%;white-space:pre-wrap;overflow-wrap:anywhere}
+.cm.me{align-self:flex-end;background:var(--accent);color:var(--on-accent)}
+.cm.them{align-self:flex-start;background:var(--line)}
+.cm.med{align-self:center;background:none;color:var(--muted);text-align:center;max-width:95%}
+.chact{display:flex;flex-wrap:wrap;gap:0 16px;margin-top:4px}
 </style>
 </head>
 <body>
@@ -151,7 +157,7 @@ footer h2{font-size:1.25rem;margin-bottom:var(--s1)}footer details{margin:0 0 4p
 </section>
 
 <footer id="notices"><h2>Notices</h2>
-<details><summary>Privacy notice</summary><p>We collect your first name, age, whether you are a man or a woman, phone number and the profile written from your interview. Your phone number is not shown to visitors, and is shared with a match only if you both say yes. The N'Daliri team can see it. We use it to send sign-in codes and, later, to arrange introductions. Your answers are sent to an AI service to write your profile. We do not keep the conversation, only the finished profile. We save who you say you are interested in; the N'Daliri team can see it, and it helps choose matches. The other person is not told. If you turn on matching, an AI service compares your profile with others, your matches see your first name, age and bio, and we text you about progress. Your phone number is given to a match only after you both say yes. If you answer by voice, your browser's speech service may process your voice. If you record a voice intro, we store the recording and play it only to signed-in members while your profile is shown. Your first name, age and bio are shown to visitors only if you tick the box that allows it, and you can untick it at any time. Your password is stored in scrambled form, never as readable text. To see, correct or delete your data, email harrunalansah@gmail.com.</p></details>
+<details><summary>Privacy notice</summary><p>We collect your first name, age, whether you are a man or a woman, phone number and the profile written from your interview. Your phone number is not shown to visitors, and is shared with a match only if you both say yes. The N'Daliri team can see it. We use it to send sign-in codes and, later, to arrange introductions. Your answers are sent to an AI service to write your profile. We do not keep the conversation, only the finished profile. We save who you say you are interested in; the N'Daliri team can see it, and it helps choose matches. The other person is not told. If you turn on matching, an AI service compares your profile with others, your matches see your first name, age and bio, and we text you about progress. Your phone number is given to a match only after you both say yes. If you answer by voice, your browser's speech service may process your voice. If you record a voice intro, we store the recording and play it only to signed-in members while your profile is shown. Your first name, age and bio are shown to visitors only if you tick the box that allows it, and you can untick it at any time. Messages between matched members are kept for 30 days and then deleted, and we may read a chat that has been reported. Your password is stored in scrambled form, never as readable text. To see, correct or delete your data, email harrunalansah@gmail.com.</p></details>
 <details><summary>Safety notice</summary><p>Meet in a busy public place such as a restaurant or Jubilee Park, in daytime. Tell a friend or family member where you are going and who you are meeting. Never send money or share your bank or mobile money details with someone you met here. If anyone makes you uncomfortable, leave and tell us.</p></details>
 <details><summary>Terms of use</summary><p>N'Daliri is free and is for single adults aged 22 to 45 in the Northern Region who are looking to marry. Be honest in your profile. Do not use the site to harass, scam or pretend to be someone else. We may remove a profile that breaks these rules. Introductions are suggestions only: N'Daliri cannot guarantee a match or vouch for anyone you meet.</p></details>
 <p>N'Daliri is a project of MYD Innovations, part of Betterway Group LBG, Tamale.</p></footer>
@@ -164,7 +170,28 @@ const say=(t,c)=>{const d=document.createElement("div");d.className="b "+c;d.tex
 const needGender=g=>{$("#gq").hidden=!!g};
 document.querySelectorAll("#gq [data-g]").forEach(b=>b.onclick=async()=>{try{await api("/api/gender",{gender:b.dataset.g});needGender(1);loadPeople()}catch(x){alert(x.message)}});
 let autoOn=false;
-async function loadMatch(){try{const r=await fetch("/api/match");if(!r.ok)return;const d=await r.json(),m=d.current,box=$("#match");box.textContent="";box.hidden=false;setAuto(d.matching);
+function chatView(box,m){
+ const h=document.createElement("h3");h.textContent=m.name+", "+m.age;
+ const list=document.createElement("div");list.className="chat";list.setAttribute("aria-live","polite");
+ const row=document.createElement("form");row.className="send";const inp=document.createElement("input");inp.maxLength=500;inp.placeholder="Write a message";inp.setAttribute("aria-label","Message");inp.autocomplete="off";
+ const go=document.createElement("button");go.className="btn";go.type="submit";go.textContent="Send";row.append(inp,go);
+ const err=document.createElement("p");err.className="err";err.setAttribute("role","alert");
+ const acts=document.createElement("div");acts.className="chact";
+ const lk=(t,f)=>{const b=document.createElement("button");b.type="button";b.className="more";b.textContent=t;b.onclick=f;acts.append(b);return b};
+ const meet=lk("I'd like to meet",async()=>{meet.disabled=true;try{await api("/api/talk/meet",{id:m.id});await poll()}catch(x){err.textContent=x.message;meet.disabled=false}});
+ lk("Not for me",async()=>{if(!confirm("Close this chat?"))return;try{await api("/api/match/feedback",{id:m.id,result:"not_for_me"});await loadMatch()}catch(x){err.textContent=x.message}});
+ lk("Report",async()=>{const t=prompt("What happened? This pauses their account.");if(t===null)return;try{await api("/api/match/report",{id:m.id,reason:t});await loadMatch()}catch(x){err.textContent=x.message}});
+ box.append(h,list,row,err,acts);
+ let last=0,timer=null;
+ const draw=ms=>{ms.forEach(x=>{if(x.id<=last)return;last=x.id;const b=document.createElement("div");b.className="cm "+(x.mine?"me":x.med?"med":"them");b.textContent=x.body;list.append(b)});if(ms.length)list.scrollTop=list.scrollHeight};
+ async function poll(){if(!document.body.contains(list)){clearInterval(timer);return}if(document.hidden)return;
+  try{const r=await fetch("/api/talk?id="+m.id+"&since="+last);if(!r.ok)return;const d=await r.json();draw(d.messages);
+   if(d.meet_at||d.closed){clearInterval(timer);loadMatch();return}
+   meet.textContent=d.iMeet?"Waiting for "+m.name:"I'd like to meet";meet.disabled=d.iMeet}catch(e){}}
+ row.onsubmit=async e=>{e.preventDefault();const t=inp.value.trim();if(!t)return;go.disabled=true;err.textContent="";try{await api("/api/talk",{id:m.id,text:t});inp.value="";await poll()}catch(x){err.textContent=x.message}go.disabled=false;inp.focus()};
+ poll();timer=setInterval(poll,4000);
+}
+async function loadMatch(){try{const r=await fetch("/api/match");if(!r.ok)return;const d=await r.json(),m=d.current,box=$("#match");box.textContent="";box.hidden=false;setAuto(d.matching);if(m&&m.status==="connected"&&!m.phone){box.style.border="0";box.style.padding="0";chatView(box,m);return}box.style.border="2px solid var(--accent)";box.style.padding="var(--s2)";
  const add=(tag,t,c,to)=>{const e=document.createElement(tag);e.textContent=t;if(c)e.className=c;(to||box).append(e);return e};
  const last=d.history[0],met=m&&m.feedback&&m.feedback!=="not_met";
  const well=!m&&!d.matching&&last&&last.feedback==="going_well";
@@ -178,12 +205,12 @@ async function loadMatch(){try{const r=await fetch("/api/match");if(!r.ok)return
  if(m){add("h3",(m.status==="connected"?"You both said yes: ":"Your match: ")+m.name+", "+m.age);add("p",m.common);add("p",m.bio,"muted");
   if(m.status==="proposed"){
    if(m.answered)add("p","You said yes. We are waiting for their answer.");
-   else{add("p",(m.theyAnswered?"They said yes. ":"")+"If you both say yes, you will each get the other's phone number.");btn("Yes, share my number","btn","/api/match/answer",{yes:true})}
+   else{add("p",(m.theyAnswered?"They said yes. ":"")+"If you both say yes, you can chat here before deciding to meet.");btn("Yes, I'd like to chat","btn","/api/match/answer",{yes:true})}
    btn("No thanks","btn alt","/api/match/answer",{yes:false})}
   else{const a=add("a",m.phone,"btn");a.href="tel:"+m.phone;add("p","Meet in daytime at "+m.place+" and tell someone you trust. Never send money.").style.marginTop="12px";add("p",met?"Thank you for telling us.":"How did it go?");
    if(!met){btn("Going well","btn alt","/api/match/feedback",{result:"going_well"});btn("Not for me","btn alt","/api/match/feedback",{result:"not_for_me"});btn("Not met yet","btn alt","/api/match/feedback",{result:"not_met"})}}
   report();box.append(row)}
- if(d.history.length){add("h3","Past matches");d.history.forEach(h=>{const p=add("p",h.name+", "+h.age+" \u00b7 ");const a=add("a",h.phone,"",p);a.href="tel:"+h.phone})}
+ if(d.history.length){add("h3","Past matches");d.history.forEach(h=>{const p=add("p",h.name+", "+h.age+(h.phone?" \u00b7 ":""));if(h.phone){const a=add("a",h.phone,"",p);a.href="tel:"+h.phone}})}
 }catch(e){}}
 const setAuto=on=>{autoOn=!!on;$("#auto").checked=autoOn};
 const signedIn=()=>{loadMatch();document.body.classList.add("in");$("#try").textContent="Your profile";$("#ppl").textContent="People you may like";$("#signin").hidden=true;$("#sil").hidden=true;$("#intro").hidden=true;loadPeople()};
