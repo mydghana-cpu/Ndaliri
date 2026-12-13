@@ -103,6 +103,7 @@ footer h2{font-size:1.25rem;margin-bottom:var(--s1)}footer details{margin:0 0 4p
 #plist{max-height:none;overflow:visible;align-items:start;padding:0}
 @media(min-width:1000px){#plist{grid-template-columns:1fr 1fr 1fr}}
 h1{font-size:clamp(2rem,6vw,3rem)}a.brand{font-size:1.25rem}
+.filter{display:flex;gap:8px;margin:8px 0 16px}.filter .btn{padding:9px 18px}
 </style>
 </head>
 <body>
@@ -111,18 +112,21 @@ h1{font-size:clamp(2rem,6vw,3rem)}a.brand{font-size:1.25rem}
 <section style="padding-top:var(--s2)" aria-labelledby="ppl">
 <h1 id="ppl">Profiles</h1>
 <p class="muted" id="hint" style="margin-top:8px"></p>
+<div class="filter" id="filter" role="group" aria-label="Show" hidden><button type="button" class="btn" data-g="" aria-pressed="true">All</button><button type="button" class="btn alt" data-g="woman" aria-pressed="false">Women</button><button type="button" class="btn alt" data-g="man" aria-pressed="false">Men</button></div>
 <div id="plist" aria-live="polite"><p class="muted">Loading…</p></div>
 <a class="btn guest" href="/#start">Build my profile</a>
 </section>
 </main>
 <script>
 const $=s=>document.querySelector(s);
-let member=false;
+let member=false,only="";
 const api=async(p,b)=>{const r=await fetch(p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Something went wrong. Please try again.");return j};
 async function loadPeople(){try{const R=await (await fetch("/api/profiles")).json(),l=R.list;const b=$("#plist"),me=member;b.textContent="";
  if(!l.length){b.textContent=R.note==="none-women"?"No women have chosen to show their profile yet.":R.note==="none-men"?"No men have chosen to show their profile yet.":me?"No one else has chosen to show their profile yet.":"No profiles yet. Be one of the first.";return}
  if(me){const n=document.createElement("p");n.className="muted";n.style.cssText="grid-column:1/-1;margin:0;font-size:.95rem";n.textContent="Your interest is private. It helps us choose your matches.";b.append(n)}
- l.forEach(p=>{const d=document.createElement("div");d.className="pp";const h=document.createElement("h3");h.textContent=p.name+", "+p.age;const sum=p.tagline||(p.bio.length>110?p.bio.slice(0,110).replace(/\s+\S*$/,"")+"\u2026":p.bio);const t=document.createElement("p");t.textContent=sum;d.append(h,t);
+ const shown=l.filter(p=>!only||p.gender===only);if(!member)$("#filter").hidden=false;
+ if(!shown.length){b.textContent=only==="woman"?"No women to show yet.":"No men to show yet.";return}
+ shown.forEach(p=>{const d=document.createElement("div");d.className="pp";const h=document.createElement("h3");h.textContent=p.name+", "+p.age;const sum=p.tagline||(p.bio.length>110?p.bio.slice(0,110).replace(/\s+\S*$/,"")+"\u2026":p.bio);const t=document.createElement("p");t.textContent=sum;d.append(h,t);
   if(p.bio.length>sum.length){const r=document.createElement("button");r.type="button";r.className="more";r.textContent="Read more";r.setAttribute("aria-expanded","false");r.onclick=()=>{const o=r.getAttribute("aria-expanded")==="true";t.textContent=o?sum:p.bio;r.textContent=o?"Read more":"Show less";r.setAttribute("aria-expanded",String(!o))};d.append(r)}
   if(me){const f=document.createElement("div");f.className="pfoot";const k=document.createElement("button");k.type="button";k.className=p.liked?"btn":"btn alt";k.textContent=p.liked?"Interested \u2713":"I'm interested";k.setAttribute("aria-pressed",!!p.liked);
    const m=document.createElement("p");m.className="match";m.setAttribute("role","status");
@@ -134,6 +138,7 @@ async function loadPeople(){try{const R=await (await fetch("/api/profiles")).jso
  member=!!me.name;if(member)document.body.classList.add("in");
  if(member&&!me.gender){$("#plist").textContent="";$("#hint").innerHTML='<a href="/">Tell us if you are a man or a woman</a> to see profiles.';return}
  if(!member)$("#hint").textContent="Build your profile or sign in to show interest.";
+ document.querySelectorAll("#filter button").forEach(x=>x.onclick=()=>{only=x.dataset.g;document.querySelectorAll("#filter button").forEach(y=>{const on=y===x;y.className=on?"btn":"btn alt";y.setAttribute("aria-pressed",on)});loadPeople()});
  loadPeople()})();
 </script>
 </body>
