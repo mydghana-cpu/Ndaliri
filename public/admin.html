@@ -54,9 +54,9 @@ function render(){
  const likes=new Set(interests.map(i=>i.from_id+">"+i.to_id));
  const st=$("#stats");st.textContent="";
  [["People",users.length],["Men",users.filter(u=>u.gender==="man").length],["Women",users.filter(u=>u.gender==="woman").length],["Matching on",users.filter(u=>u.matching).length],["Awaiting answers",matches.filter(m=>m.status==="proposed").length],["Both said yes",matches.filter(m=>m.connected_at).length],["Waiting their turn",waiting],["Reports",matches.filter(m=>m.reported_at).length],["Mutual interest",interests.filter(i=>i.from_id<i.to_id&&likes.has(i.to_id+">"+i.from_id)).length]].forEach(([l,n])=>{const c=el("div",null,"card stat");c.append(el("b",n),el("span",l,"muted"));st.append(c)});
- const cb=$("#couples");cb.textContent="";const joined=matches.filter(m=>m.connected_at&&!m.reported_at).sort((x,y)=>x.called-y.called);if(!joined.length)cb.append(el("p","No couples yet.","muted"));else if(!joined.some(m=>!m.called))cb.append(el("p","Everyone has been called.","muted"));
+ const cb=$("#couples");cb.textContent="";const joined=matches.filter(m=>m.meet_at&&!m.reported_at).sort((x,y)=>x.called-y.called);if(!joined.length)cb.append(el("p","No couples yet.","muted"));else if(!joined.some(m=>!m.called))cb.append(el("p","Everyone has been called.","muted"));
  const mk=(m,host)=>{const A=by.get(m.a),B=by.get(m.b);if(!A||!B)return;const c=el("div",null,"card");
-  c.append(el("span",m.called?"Called":"Not called yet",m.called?"tag":"tag hot"),el("span","Agreed "+new Date(m.connected_at).toLocaleDateString("en-GB"),"tag"),person(A),person(B));
+  c.append(el("span",m.called?"Called":"Not called yet",m.called?"tag":"tag hot"),el("span","Agreed "+new Date(m.meet_at).toLocaleDateString("en-GB"),"tag"),person(A),person(B));
   const n=el("textarea");n.rows=2;n.value=m.admin_note;n.placeholder="Notes from your calls";n.setAttribute("aria-label","Notes");
   const l=el("label"),k=el("input");k.type="checkbox";k.checked=m.called;k.style.cssText="min-height:20px;margin-right:8px";l.append(k,"I have called them");
   const b=el("button","Save","main");b.type="button";b.onclick=()=>act("note",{id:m.id,note:n.value,called:k.checked});
@@ -68,6 +68,8 @@ function render(){
  matches.forEach(m=>{const A=by.get(m.a),B=by.get(m.b);if(!A||!B)return;const c=el("div",null,"card");
   c.append(el("span",m.reported_at?"Reported":m.status,m.reported_at||m.status==="connected"?"tag hot":"tag"),el("span",m.rating,"tag"),person(A),el("p",m.a_feedback?"Says: "+F[m.a_feedback]:Y(m.a_yes),"muted"),person(B),el("p",m.b_feedback?"Says: "+F[m.b_feedback]:Y(m.b_yes),"muted"),el("p","In common: "+(m.common_a||"")));
   if(m.concern)c.append(el("p","AI says check: "+m.concern));
+  if(m.chat_flag)c.append(el("p","A message asking about money was blocked.","tag hot"));
+  if(m.reported_at||m.chat_flag){const rb=el("button","Read chat","main");rb.type="button";const pre=el("pre");pre.style.whiteSpace="pre-wrap";rb.onclick=async()=>{try{const r=await api("chat/"+m.id);pre.textContent=r.messages.map(x=>(x.from_id==null?"Mediator":(by.get(x.from_id)||{}).name)+": "+x.body).join("\n")||"No messages."}catch(x){pre.textContent=x.message}};c.append(rb,pre)}
   if(m.reported_at)c.append(el("p","Reported by "+(by.get(m.reported_by)||{}).name+": "+(m.report||"no reason given")));
   mb.append(c)});
  people()}
