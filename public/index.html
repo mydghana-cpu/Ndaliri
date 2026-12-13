@@ -44,7 +44,7 @@ dd{margin:0 0 var(--s3);color:var(--muted);max-width:60ch}
 label{display:block;font-weight:600;margin-bottom:6px}
 input,select,textarea{width:100%;min-height:44px;padding:10px 12px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--bg);color:var(--text);font:inherit}
 .row{display:grid;gap:var(--s2);grid-template-columns:1fr;margin-bottom:var(--s2)}
-@media(min-width:600px){.row{grid-template-columns:2fr 1fr 1fr}}
+@media(min-width:600px){.row{grid-template-columns:2fr 1fr 1fr 1fr}}
 .err{color:var(--danger);min-height:1.5em;margin:var(--s1) 0 0}
 #log{display:flex;flex-direction:column;gap:12px;margin-bottom:var(--s2);max-height:55vh;overflow:auto}
 .b{padding:12px 16px;border-radius:var(--r);max-width:88%;white-space:pre-wrap}
@@ -94,6 +94,7 @@ footer h2{font-size:1.25rem;margin-bottom:var(--s1)}footer details{margin:0 0 4p
 <form id="intro" novalidate>
 <div class="row">
 <div><label for="name">Your first name</label><input id="name" autocomplete="given-name" required></div>
+<div><label for="gender">I am a</label><select id="gender"><option value="">Choose</option><option value="man">Man</option><option value="woman">Woman</option></select></div>
 <div><label for="age">Age</label><input id="age" type="number" inputmode="numeric" min="22" max="45" required></div>
 <div><label for="lang">Language</label><select id="lang"><option value="English">English</option><option value="Hausa">Hausa</option><option value="Dagbani">Dagbani</option></select></div>
 </div>
@@ -117,6 +118,7 @@ footer h2{font-size:1.25rem;margin-bottom:var(--s1)}footer details{margin:0 0 4p
 <p class="err" id="e2" role="alert"></p>
 </div>
 
+<div id="gq" hidden style="margin-bottom:16px"><p>Are you a man or a woman? We need this to show you the right people.</p><div class="actions"><button class="btn" type="button" data-g="man">Man</button><button class="btn" type="button" data-g="woman">Woman</button></div></div>
 <div id="done" class="bio" hidden>
 <h3 id="pn"></h3>
 <p class="muted" id="pa"></p>
@@ -131,7 +133,7 @@ footer h2{font-size:1.25rem;margin-bottom:var(--s1)}footer details{margin:0 0 4p
 </section>
 
 <footer id="notices"><h2>Notices</h2>
-<details><summary>Privacy notice</summary><p>We collect your first name, age, phone number and the profile written from your interview. Your phone number is not shown to other users or visitors. The N'Daliri team can see it. We use it to send sign-in codes and, later, to arrange introductions. Your answers are sent to an AI service to write your profile. We do not keep the conversation, only the finished profile. We save who you say you are interested in; that person is told only if they are interested in you too, and the N'Daliri team can see it. If you answer by voice, your browser's speech service may process your voice. Your first name, age and bio are shown to visitors only if you tick the box that allows it, and you can untick it at any time. To see, correct or delete your data, email harrunalansah@gmail.com.</p></details>
+<details><summary>Privacy notice</summary><p>We collect your first name, age, whether you are a man or a woman, phone number and the profile written from your interview. Your phone number is not shown to other users or visitors. The N'Daliri team can see it. We use it to send sign-in codes and, later, to arrange introductions. Your answers are sent to an AI service to write your profile. We do not keep the conversation, only the finished profile. We save who you say you are interested in; the N'Daliri team can see it and may contact you about an introduction. The other person is not told unless the team introduces you. If you answer by voice, your browser's speech service may process your voice. Your first name, age and bio are shown to visitors only if you tick the box that allows it, and you can untick it at any time. To see, correct or delete your data, email harrunalansah@gmail.com.</p></details>
 <details><summary>Safety notice</summary><p>Meet in a busy public place such as a restaurant or Jubilee Park, in daytime. Tell a friend or family member where you are going and who you are meeting. Never send money or share your bank or mobile money details with someone you met here. If anyone makes you uncomfortable, leave and tell us.</p></details>
 <details><summary>Terms of use</summary><p>N'Daliri is free and is for single adults aged 22 to 45 in the Northern Region who are looking to marry. Be honest in your profile. Do not use the site to harass, scam or pretend to be someone else. We may remove a profile that breaks these rules. Introductions are suggestions only: N'Daliri cannot guarantee a match or vouch for anyone you meet.</p></details>
 <p>N'Daliri is a project of MYD Innovations, part of Betterway Group LBG, Tamale.</p></footer>
@@ -141,6 +143,8 @@ const $=s=>document.querySelector(s);
 let hist=[],busy=false,bio="",L="English",pubFlag=false;
 const api=async(p,b)=>{const r=await fetch(p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Something went wrong. Please try again.");return j};
 const say=(t,c)=>{const d=document.createElement("div");d.className="b "+c;d.textContent=t;$("#log").append(d);d.scrollIntoView({block:"nearest"})};
+const needGender=g=>{$("#gq").hidden=!!g};
+document.querySelectorAll("#gq [data-g]").forEach(b=>b.onclick=async()=>{try{await api("/api/gender",{gender:b.dataset.g});needGender(1);loadPeople()}catch(x){alert(x.message)}});
 const signedIn=()=>{document.body.classList.add("in");$("#try").textContent="Your profile";$("#ppl").textContent="People you may like";$("#signin").hidden=true;$("#sil").hidden=true;$("#intro").hidden=true;loadPeople()};
 const show=(n,a)=>{signedIn();$("#signin").hidden=true;$("#sil").hidden=true;$("#pub").checked=pubFlag;$("#pn").textContent=n;$("#pa").textContent=a+" years old";$("#pb").textContent=bio;$("#intro").hidden=$("#otp").hidden=$("#chat").hidden=true;$("#done").hidden=false};
 async function turn(){
@@ -154,6 +158,7 @@ function chat(){signedIn();$("#otp").hidden=true;$("#chat").hidden=false;turn()}
 $("#intro").addEventListener("submit",async e=>{e.preventDefault();
  const n=$("#name").value.trim(),a=+$("#age").value;
  if(!n){$("#e1").textContent="Please enter your first name.";return}
+ if(!$("#gender").value){$("#e1").textContent="Please choose man or woman.";return}
  if(!(a>=22&&a<=45)){$("#e1").textContent="N'Daliri is for people aged 22 to 45.";return}
  $("#e1").textContent="";$("#sub").disabled=true;
  try{await api("/api/otp",{phone:$("#ph").value});$("#intro").hidden=true;$("#otp").hidden=false;$("#code").focus()}
@@ -161,7 +166,7 @@ $("#intro").addEventListener("submit",async e=>{e.preventDefault();
  $("#sub").disabled=false;
 });
 $("#vf").onclick=async()=>{$("#e3").textContent="";$("#vf").disabled=true;L=$("#lang").value;
- try{pubFlag=$("#cons").checked;const r=await api("/api/verify",{phone:$("#ph").value,code:$("#code").value,name:$("#name").value.trim(),age:+$("#age").value,lang:L,consent:$("#cons").checked});
+ try{pubFlag=$("#cons").checked;const r=await api("/api/verify",{phone:$("#ph").value,code:$("#code").value,name:$("#name").value.trim(),age:+$("#age").value,lang:L,gender:$("#gender").value,consent:$("#cons").checked});
   if(r.bio){bio=r.bio;show($("#name").value.trim(),$("#age").value)}else chat()
  }catch(x){$("#e3").textContent=x.message}
  $("#vf").disabled=false};
@@ -182,17 +187,17 @@ $("#mic").onclick=()=>{if(rec){rec.stop();return}
  $("#e2").textContent="";$("#mic").textContent="Stop";try{rec.start()}catch(x){rec=null;$("#mic").textContent="Speak"}};
 async function loadPeople(){try{const l=await (await fetch("/api/profiles")).json();const b=$("#plist"),me=document.body.classList.contains("in");b.textContent="";
  if(!l.length){b.textContent=me?"No one else to show yet. Check back soon.":"No profiles yet. Be one of the first.";return}
- if(me){const n=document.createElement("p");n.className="muted";n.style.cssText="grid-column:1/-1;margin:0;font-size:.95rem";n.textContent="They only find out you are interested if they like you too.";b.append(n)}
+ if(me){const n=document.createElement("p");n.className="muted";n.style.cssText="grid-column:1/-1;margin:0;font-size:.95rem";n.textContent="Your interest goes to the N'Daliri team, not to the other person.";b.append(n)}
  l.forEach(p=>{const d=document.createElement("div");d.className="pp";const h=document.createElement("h3");h.textContent=p.name+", "+p.age;const t=document.createElement("p");t.textContent=p.bio;d.append(h,t);
   if(me){const k=document.createElement("button");k.type="button";k.className=p.liked?"btn":"btn alt";k.textContent=p.liked?"Interested \u2713":"I'm interested";k.setAttribute("aria-pressed",!!p.liked);
-   const m=document.createElement("p");m.className="match";m.setAttribute("role","status");if(p.mutual)m.textContent="You like each other! Introductions are coming soon.";
+   const m=document.createElement("p");m.className="match";m.setAttribute("role","status");if(p.liked)m.textContent="Sent to our team.";
    k.onclick=async()=>{k.disabled=true;try{await api("/api/interest",{id:p.id,on:!p.liked});await loadPeople()}catch(x){m.textContent=x.message;k.disabled=false}};d.append(k,m)}
   b.append(d)})}catch(e){}}
 loadPeople();
-(async()=>{try{const u=await (await fetch("/api/me")).json();if(u&&u.name){bio=u.bio||"";L=u.lang||"English";pubFlag=!!u.public;if(bio)show(u.name,u.age);else chat()}}catch(e){}})();
+(async()=>{try{const u=await (await fetch("/api/me")).json();if(u&&u.name){needGender(u.gender);bio=u.bio||"";L=u.lang||"English";pubFlag=!!u.public;if(bio)show(u.name,u.age);else chat()}}catch(e){}})();
 $("#si").onclick=$("#si2").onclick=e=>{e.preventDefault();$("#intro").hidden=true;$("#sil").hidden=true;$("#signin").hidden=false;location.hash="start";$("#sp").focus()};
 $("#sc").onclick=async()=>{$("#e4").textContent="";try{await api("/api/otp",{phone:$("#sp").value});$("#sv2").hidden=false;$("#scode").focus()}catch(x){$("#e4").textContent=x.message}};
-$("#sv").onclick=async()=>{$("#e4").textContent="";try{const r=await api("/api/login",{phone:$("#sp").value,code:$("#scode").value});bio=r.bio||"";L=r.lang||"English";pubFlag=!!r.public;if(bio)show(r.name,r.age);else chat()}catch(x){$("#e4").textContent=x.message}};
+$("#sv").onclick=async()=>{$("#e4").textContent="";try{const r=await api("/api/login",{phone:$("#sp").value,code:$("#scode").value});needGender(r.gender);bio=r.bio||"";L=r.lang||"English";pubFlag=!!r.public;if(bio)show(r.name,r.age);else chat()}catch(x){$("#e4").textContent=x.message}};
 // Enter key presses the matching button, once at a time
 [["#code","#vf"],["#sp","#sc"],["#scode","#sv"],["#name","#sub"],["#age","#sub"],["#ph","#sub"]].forEach(([i,b])=>$(i).addEventListener("keydown",e=>{if(e.key!=="Enter")return;e.preventDefault();if(!e.repeat)$(b).click()}));
 ["#sc","#sv"].forEach(id=>{const b=$(id),run=b.onclick;b.onclick=async()=>{b.disabled=true;await run();b.disabled=false}});
