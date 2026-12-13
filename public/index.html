@@ -139,7 +139,7 @@ footer h2{font-size:1.25rem;margin-bottom:var(--s1)}footer details{margin:0 0 4p
 <p id="pb"></p>
 <div id="ed" hidden><label for="eb">Your bio</label><textarea id="eb" rows="7" maxlength="1200"></textarea><div class="actions" style="margin:8px 0 16px"><button class="btn" id="save" type="button">Save</button><button class="btn alt" id="cancel" type="button">Cancel</button></div></div>
 <p class="err" id="e5" role="alert"></p>
-<div class="actions"><button class="btn" id="play" type="button">Listen</button><button class="btn alt" id="edit" type="button">Edit</button><button class="btn alt" id="redo" type="button">Redo interview</button></div>
+<div class="actions"><button class="btn" id="play" type="button">Listen</button><button class="btn alt" id="edit" type="button">Edit</button><button class="btn alt" id="more" type="button">Answer more questions</button><button class="btn alt" id="redo" type="button">Redo interview</button></div>
 <div id="vbox" style="margin-top:16px"><p class="muted" style="margin-bottom:8px">Voice intro: record up to 30 seconds in your own words, in any language. Signed-in members can hear it on your profile.</p>
 <div class="actions"><button class="btn alt" id="vrec" type="button">Record</button><button class="btn alt" id="vdel" type="button" hidden>Remove</button></div>
 <audio id="vprev" controls hidden style="width:100%;margin-top:8px"></audio><p class="err" id="e6" role="status"></p></div>
@@ -158,7 +158,7 @@ footer h2{font-size:1.25rem;margin-bottom:var(--s1)}footer details{margin:0 0 4p
 </main>
 <script>
 const $=s=>document.querySelector(s);
-let hist=[],busy=false,bio="",L="English",pubFlag=false;
+let moreMode=false,wantFin=false,hist=[],busy=false,bio="",L="English",pubFlag=false;
 const api=async(p,b)=>{const r=await fetch(p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{}),signal:AbortSignal.timeout(70000)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Something went wrong. Please try again.");return j};
 const say=(t,c)=>{const d=document.createElement("div");d.className="b "+c;d.textContent=t;$("#log").append(d);d.scrollIntoView({block:"nearest"})};
 const needGender=g=>{$("#gq").hidden=!!g};
@@ -192,8 +192,8 @@ async function turn(){
  if(busy)return;busy=true;$("#e2").textContent="";$("#retry").hidden=true;$("#go").disabled=$("#fin").disabled=true;
  const w=document.createElement("div");w.className="b ai";w.textContent="Thinking\u2026";$("#log").append(w);w.scrollIntoView({block:"nearest"});
  const slow=setTimeout(()=>{w.textContent="Still thinking, one moment\u2026"},8000);
- try{const r=await api("/api/chat",{messages:hist});
-  if(r.done){bio=r.bio;try{localStorage.removeItem("nd_hist")}catch(e){}show(r.name,r.age)}else{hist.push({role:"assistant",content:r.text});sv();say(r.text,"ai");if($("#say").checked&&window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(r.text);u.lang=L==="Hausa"?"ha-NG":"en-GB";speechSynthesis.speak(u)}}
+ try{const r=await api("/api/chat",{messages:hist,finish:wantFin,more:moreMode});
+  if(r.done){bio=r.bio;try{localStorage.setItem("nd_hist_done",JSON.stringify(hist));localStorage.removeItem("nd_hist")}catch(e){}wantFin=false;moreMode=false;show(r.name,r.age)}else{hist.push({role:"assistant",content:r.text});sv();say(r.text,"ai");if($("#say").checked&&window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(r.text);u.lang=L==="Hausa"?"ha-NG":"en-GB";speechSynthesis.speak(u)}}
  }catch(e){$("#e2").textContent=(e.name==="TimeoutError"||e.name==="TypeError")?"The connection is slow or dropped. Tap Try again.":e.message;$("#retry").hidden=false}
  clearTimeout(slow);w.remove();
  busy=false;$("#go").disabled=$("#fin").disabled=false;
@@ -215,17 +215,21 @@ $("#intro").addEventListener("submit",async e=>{e.preventDefault();
  $("#sub").disabled=false;
 });
 $("#vf").onclick=async()=>{$("#e3").textContent="";$("#vf").disabled=true;L=$("#lang").value;
- try{localStorage.removeItem("nd_hist");pubFlag=$("#cons").checked;setAuto($("#mm").checked);const r=await api("/api/verify",{phone:$("#ph").value,code:$("#code").value,name:$("#name").value.trim(),age:+$("#age").value,lang:L,gender:$("#gender").value,matching:$("#mm").checked,consent:$("#cons").checked,password:$("#pw").value,remember:$("#rem").checked});
+ try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done");pubFlag=$("#cons").checked;setAuto($("#mm").checked);const r=await api("/api/verify",{phone:$("#ph").value,code:$("#code").value,name:$("#name").value.trim(),age:+$("#age").value,lang:L,gender:$("#gender").value,matching:$("#mm").checked,consent:$("#cons").checked,password:$("#pw").value,remember:$("#rem").checked});
   if(r.bio){bio=r.bio;show($("#name").value.trim(),$("#age").value)}else chat()
  }catch(x){$("#e3").textContent=x.message}
  $("#vf").disabled=false};
-function send(){const v=$("#msg").value.trim();if(!v||busy)return;say(v,"me");$("#msg").value="";hist.push({role:"user",content:v});sv();turn()}
+$("#more").onclick=()=>{let o=[];try{o=JSON.parse(localStorage.getItem("nd_hist_done")||"[]")}catch(e){}
+ hist=Array.isArray(o)?o.filter(m=>m&&(m.role==="user"||m.role==="assistant")&&typeof m.content==="string"&&m.content!=="Please write my profile now."):[];
+ moreMode=true;wantFin=false;$("#log").textContent="";hist.forEach(m=>say(m.content,m.role==="user"?"me":"ai"));
+ $("#done").hidden=true;$("#chat").hidden=false;sv();turn()};
+function send(){wantFin=false;const v=$("#msg").value.trim();if(!v||busy)return;say(v,"me");$("#msg").value="";hist.push({role:"user",content:v});sv();turn()}
 $("#retry").onclick=()=>turn();
 $("#go").onclick=send;$("#msg").addEventListener("keydown",e=>{if(e.key==="Enter")send()});
-$("#fin").onclick=()=>{if(busy)return;hist.push({role:"user",content:"Please write my profile now."});sv();turn()};
+$("#fin").onclick=()=>{if(busy)return;wantFin=true;turn()};
 $("#play").onclick=()=>{const s=window.speechSynthesis;if(!s)return;if(s.speaking){s.cancel();return}
  const u=new SpeechSynthesisUtterance(bio);u.lang=L==="Hausa"?"ha-NG":"en-GB";s.speak(u)};
-$("#redo").onclick=()=>{window.speechSynthesis&&speechSynthesis.cancel();hist=[];try{localStorage.removeItem("nd_hist")}catch(e){}$("#log").textContent="";$("#done").hidden=true;$("#chat").hidden=false;turn()};
+$("#redo").onclick=()=>{window.speechSynthesis&&speechSynthesis.cancel();hist=[];moreMode=false;wantFin=false;try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done")}catch(e){}$("#log").textContent="";$("#done").hidden=true;$("#chat").hidden=false;turn()};
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
 if(SR)$("#mic").hidden=false;
 $("#mic").onclick=()=>{if(rec){rec.stop();return}
@@ -263,10 +267,10 @@ async function loadPeople(){try{const R=await (await fetch("/api/profiles")).jso
 loadPeople();
 (async()=>{try{const u=await (await fetch("/api/me")).json();if(u&&u.name){needGender(u.gender);setAuto(u.matching);bio=u.bio||"";L=u.lang||"English";pubFlag=!!u.public;if(bio)show(u.name,u.age);else chat()}}catch(e){}})();
 $("#si").onclick=$("#si2").onclick=e=>{e.preventDefault();$("#intro").hidden=true;$("#sil").hidden=true;$("#signin").hidden=false;location.hash="start";$("#sp").focus()};
-$("#spwgo").onclick=async()=>{$("#e4").textContent="";$("#spwgo").disabled=true;try{const r=await api("/api/signin",{phone:$("#sp").value,password:$("#spw").value,remember:$("#srem").checked});try{localStorage.removeItem("nd_hist")}catch(e){}needGender(r.gender);setAuto(r.matching);bio=r.bio||"";L=r.lang||"English";pubFlag=!!r.public;if(bio)show(r.name,r.age);else chat()}catch(x){$("#e4").textContent=x.message}$("#spwgo").disabled=false};
+$("#spwgo").onclick=async()=>{$("#e4").textContent="";$("#spwgo").disabled=true;try{const r=await api("/api/signin",{phone:$("#sp").value,password:$("#spw").value,remember:$("#srem").checked});try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done")}catch(e){}needGender(r.gender);setAuto(r.matching);bio=r.bio||"";L=r.lang||"English";pubFlag=!!r.public;if(bio)show(r.name,r.age);else chat()}catch(x){$("#e4").textContent=x.message}$("#spwgo").disabled=false};
 $("#spw").addEventListener("keydown",e=>{if(e.key==="Enter")$("#spwgo").click()});
 $("#sc").onclick=async()=>{$("#e4").textContent="";try{await api("/api/otp",{phone:$("#sp").value});$("#sv2").hidden=false;$("#spwbox").hidden=true;$("#scode").focus()}catch(x){$("#e4").textContent=x.message}};
-$("#sv").onclick=async()=>{$("#e4").textContent="";try{const r=await api("/api/login",{phone:$("#sp").value,code:$("#scode").value,password:$("#snp").value,remember:true});try{localStorage.removeItem("nd_hist")}catch(e){}needGender(r.gender);setAuto(r.matching);bio=r.bio||"";L=r.lang||"English";pubFlag=!!r.public;if(bio)show(r.name,r.age);else chat()}catch(x){$("#e4").textContent=x.message}};
+$("#sv").onclick=async()=>{$("#e4").textContent="";try{const r=await api("/api/login",{phone:$("#sp").value,code:$("#scode").value,password:$("#snp").value,remember:true});try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done")}catch(e){}needGender(r.gender);setAuto(r.matching);bio=r.bio||"";L=r.lang||"English";pubFlag=!!r.public;if(bio)show(r.name,r.age);else chat()}catch(x){$("#e4").textContent=x.message}};
 // Enter key presses the matching button, once at a time
 [["#code","#vf"],["#sp","#sc"],["#scode","#sv"],["#name","#sub"],["#age","#sub"],["#ph","#sub"]].forEach(([i,b])=>$(i).addEventListener("keydown",e=>{if(e.key!=="Enter")return;e.preventDefault();if(!e.repeat)$(b).click()}));
 ["#sc","#sv"].forEach(id=>{const b=$(id),run=b.onclick;b.onclick=async()=>{b.disabled=true;await run();b.disabled=false}});
@@ -276,7 +280,7 @@ const editing=on=>{$("#ed").hidden=!on;$("#pb").hidden=$("#edit").hidden=on;$("#
 $("#edit").onclick=()=>{$("#eb").value=bio;editing(true);$("#eb").focus()};
 $("#cancel").onclick=()=>editing(false);
 $("#save").onclick=async()=>{try{const r=await api("/api/bio",{bio:$("#eb").value});bio=r.bio;$("#pb").textContent=bio;editing(false);loadPeople()}catch(x){$("#e5").textContent=x.message}};
-$("#so").onclick=async()=>{await api("/api/logout");try{localStorage.removeItem("nd_hist")}catch(e){}location.reload()};
+$("#so").onclick=async()=>{await api("/api/logout");try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done")}catch(e){}location.reload()};
 </script>
 </body>
 </html>
