@@ -184,11 +184,15 @@ const show=(n,a)=>{vinit();signedIn();$("#signin").hidden=true;$("#sil").hidden=
 async function turn(){
  if(busy)return;busy=true;$("#e2").textContent="";$("#go").disabled=$("#fin").disabled=true;
  try{const r=await api("/api/chat",{messages:hist});
-  if(r.done){bio=r.bio;show(r.name,r.age)}else{hist.push({role:"assistant",content:r.text});say(r.text,"ai");if($("#say").checked&&window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(r.text);u.lang=L==="Hausa"?"ha-NG":"en-GB";speechSynthesis.speak(u)}}
+  if(r.done){bio=r.bio;try{localStorage.removeItem("nd_hist")}catch(e){}show(r.name,r.age)}else{hist.push({role:"assistant",content:r.text});sv();say(r.text,"ai");if($("#say").checked&&window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(r.text);u.lang=L==="Hausa"?"ha-NG":"en-GB";speechSynthesis.speak(u)}}
  }catch(e){$("#e2").textContent=e.message}
  busy=false;$("#go").disabled=$("#fin").disabled=false;
 }
-function chat(){signedIn();$("#otp").hidden=true;$("#chat").hidden=false;turn()}
+function sv(){try{localStorage.setItem("nd_hist",JSON.stringify(hist))}catch(e){}}
+function restore(){let s=[];try{s=JSON.parse(localStorage.getItem("nd_hist")||"[]")}catch(e){}
+ s=Array.isArray(s)?s.filter(m=>m&&(m.role==="user"||m.role==="assistant")&&typeof m.content==="string"):[];
+ if(s.length){hist=s;$("#log").textContent="";s.forEach(m=>{if(m.content!=="Please write my profile now.")say(m.content,m.role==="user"?"me":"ai")});if(s[s.length-1].role==="user")turn()}else turn()}
+function chat(){signedIn();$("#otp").hidden=true;$("#chat").hidden=false;restore()}
 $("#intro").addEventListener("submit",async e=>{e.preventDefault();
  const n=$("#name").value.trim(),a=+$("#age").value;
  if(!n){$("#e1").textContent="Please enter your first name.";return}
@@ -200,16 +204,16 @@ $("#intro").addEventListener("submit",async e=>{e.preventDefault();
  $("#sub").disabled=false;
 });
 $("#vf").onclick=async()=>{$("#e3").textContent="";$("#vf").disabled=true;L=$("#lang").value;
- try{pubFlag=$("#cons").checked;setAuto($("#mm").checked);const r=await api("/api/verify",{phone:$("#ph").value,code:$("#code").value,name:$("#name").value.trim(),age:+$("#age").value,lang:L,gender:$("#gender").value,matching:$("#mm").checked,consent:$("#cons").checked});
+ try{localStorage.removeItem("nd_hist");pubFlag=$("#cons").checked;setAuto($("#mm").checked);const r=await api("/api/verify",{phone:$("#ph").value,code:$("#code").value,name:$("#name").value.trim(),age:+$("#age").value,lang:L,gender:$("#gender").value,matching:$("#mm").checked,consent:$("#cons").checked});
   if(r.bio){bio=r.bio;show($("#name").value.trim(),$("#age").value)}else chat()
  }catch(x){$("#e3").textContent=x.message}
  $("#vf").disabled=false};
-function send(){const v=$("#msg").value.trim();if(!v||busy)return;say(v,"me");$("#msg").value="";hist.push({role:"user",content:v});turn()}
+function send(){const v=$("#msg").value.trim();if(!v||busy)return;say(v,"me");$("#msg").value="";hist.push({role:"user",content:v});sv();turn()}
 $("#go").onclick=send;$("#msg").addEventListener("keydown",e=>{if(e.key==="Enter")send()});
-$("#fin").onclick=()=>{if(busy)return;hist.push({role:"user",content:"Please write my profile now."});turn()};
+$("#fin").onclick=()=>{if(busy)return;hist.push({role:"user",content:"Please write my profile now."});sv();turn()};
 $("#play").onclick=()=>{const s=window.speechSynthesis;if(!s)return;if(s.speaking){s.cancel();return}
  const u=new SpeechSynthesisUtterance(bio);u.lang=L==="Hausa"?"ha-NG":"en-GB";s.speak(u)};
-$("#redo").onclick=()=>{window.speechSynthesis&&speechSynthesis.cancel();hist=[];$("#log").textContent="";$("#done").hidden=true;$("#chat").hidden=false;turn()};
+$("#redo").onclick=()=>{window.speechSynthesis&&speechSynthesis.cancel();hist=[];try{localStorage.removeItem("nd_hist")}catch(e){}$("#log").textContent="";$("#done").hidden=true;$("#chat").hidden=false;turn()};
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
 if(SR)$("#mic").hidden=false;
 $("#mic").onclick=()=>{if(rec){rec.stop();return}
@@ -248,7 +252,7 @@ loadPeople();
 (async()=>{try{const u=await (await fetch("/api/me")).json();if(u&&u.name){needGender(u.gender);setAuto(u.matching);bio=u.bio||"";L=u.lang||"English";pubFlag=!!u.public;if(bio)show(u.name,u.age);else chat()}}catch(e){}})();
 $("#si").onclick=$("#si2").onclick=e=>{e.preventDefault();$("#intro").hidden=true;$("#sil").hidden=true;$("#signin").hidden=false;location.hash="start";$("#sp").focus()};
 $("#sc").onclick=async()=>{$("#e4").textContent="";try{await api("/api/otp",{phone:$("#sp").value});$("#sv2").hidden=false;$("#scode").focus()}catch(x){$("#e4").textContent=x.message}};
-$("#sv").onclick=async()=>{$("#e4").textContent="";try{const r=await api("/api/login",{phone:$("#sp").value,code:$("#scode").value});needGender(r.gender);setAuto(r.matching);bio=r.bio||"";L=r.lang||"English";pubFlag=!!r.public;if(bio)show(r.name,r.age);else chat()}catch(x){$("#e4").textContent=x.message}};
+$("#sv").onclick=async()=>{$("#e4").textContent="";try{const r=await api("/api/login",{phone:$("#sp").value,code:$("#scode").value});try{localStorage.removeItem("nd_hist")}catch(e){}needGender(r.gender);setAuto(r.matching);bio=r.bio||"";L=r.lang||"English";pubFlag=!!r.public;if(bio)show(r.name,r.age);else chat()}catch(x){$("#e4").textContent=x.message}};
 // Enter key presses the matching button, once at a time
 [["#code","#vf"],["#sp","#sc"],["#scode","#sv"],["#name","#sub"],["#age","#sub"],["#ph","#sub"]].forEach(([i,b])=>$(i).addEventListener("keydown",e=>{if(e.key!=="Enter")return;e.preventDefault();if(!e.repeat)$(b).click()}));
 ["#sc","#sv"].forEach(id=>{const b=$(id),run=b.onclick;b.onclick=async()=>{b.disabled=true;await run();b.disabled=false}});
@@ -258,7 +262,7 @@ const editing=on=>{$("#ed").hidden=!on;$("#pb").hidden=$("#edit").hidden=on;$("#
 $("#edit").onclick=()=>{$("#eb").value=bio;editing(true);$("#eb").focus()};
 $("#cancel").onclick=()=>editing(false);
 $("#save").onclick=async()=>{try{const r=await api("/api/bio",{bio:$("#eb").value});bio=r.bio;$("#pb").textContent=bio;editing(false);loadPeople()}catch(x){$("#e5").textContent=x.message}};
-$("#so").onclick=async()=>{await api("/api/logout");location.reload()};
+$("#so").onclick=async()=>{await api("/api/logout");try{localStorage.removeItem("nd_hist")}catch(e){}location.reload()};
 </script>
 </body>
 </html>
