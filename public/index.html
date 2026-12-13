@@ -3,9 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#F4F7F8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0E1A20" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="N'Daliri"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" type="image/png" href="/icons/icon-192.png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <title>N'Daliri: meet someone serious and ready</title>
-<link rel="icon" type="image/png" href="data:image/png;base64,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">
-<link rel="apple-touch-icon" href="data:image/png;base64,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">
 <meta name="claude:search" content="A matchmaking website for single people aged 22 to 45 in Tamale and the Northern Region of Ghana who want to marry. An AI interviews you in simple English and writes your profile, with no photos. Think of a village matchmaker moved online. The name N'Daliri means my soulmate in Dagbani.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -110,6 +112,12 @@ footer h2{font-size:1.25rem;margin-bottom:var(--s1)}footer details{margin:0 0 4p
 .cm audio{display:block;max-width:100%}
 nav .btn[aria-current]{background:var(--text);color:var(--bg);border-color:var(--text)}
 .member,body.in .guest{display:none!important}body.in .member{display:inline-block!important}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+a,button,input,select,textarea,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+input,select,textarea{font-size:max(16px,1rem)}img{max-width:100%;height:auto}
+.chatwrap .chat{height:min(46dvh,520px);overscroll-behavior:contain}
+@media(max-width:480px){header nav{width:100%}header nav .btn{flex:1 1 auto;text-align:center}}
+@media(min-width:1100px){#plist{grid-template-columns:repeat(3,1fr)}}
 </style>
 </head>
 <body>
@@ -200,18 +208,7 @@ function chatView(box,m){
  const h=document.createElement("h3");h.textContent=m.name+", "+m.age;
  const list=document.createElement("div");list.className="chat";list.setAttribute("aria-live","polite");
  const row=document.createElement("form");row.className="send";const inp=document.createElement("input");inp.maxLength=500;inp.placeholder="Message";inp.setAttribute("aria-label","Message");inp.autocomplete="off";
- const go=document.createElement("button");go.className="btn";go.type="submit";go.textContent="Send";const mic=document.createElement("button");mic.type="button";mic.className="btn alt";mic.textContent="Voice";mic.setAttribute("aria-label","Record a voice message");
- if(!window.MediaRecorder||!navigator.mediaDevices)mic.hidden=true;
- let rc=null,rt=null;
- mic.onclick=async()=>{if(rc){rc.stop();return}err.textContent="";
-  try{const st=await navigator.mediaDevices.getUserMedia({audio:true}),ch=[];rc=new MediaRecorder(st);
-   rc.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};
-   rc.onstop=async()=>{st.getTracks().forEach(t=>t.stop());clearTimeout(rt);const type=(rc.mimeType||"audio/webm").split(";")[0];rc=null;mic.textContent="Voice";const blob=new Blob(ch,{type});
-    if(blob.size<2000)return;if(blob.size>550000){err.textContent="That is too long. Keep it under 30 seconds.";return}
-    try{const r=await fetch("/api/talk/voice?id="+m.id,{method:"POST",headers:{"Content-Type":type},body:blob});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Could not send.");await poll()}catch(x){err.textContent=x.message}};
-   rc.start();mic.textContent="Stop and send";rt=setTimeout(()=>{if(rc)rc.stop()},30000)
-  }catch(e){err.textContent="Allow the microphone to send a voice message."}};
- row.append(inp,mic,go);
+ const go=document.createElement("button");go.className="btn";go.type="submit";go.textContent="Send";row.append(inp,go);
  const err=document.createElement("p");err.className="err";err.setAttribute("role","alert");
  const wrap=document.createElement("div");wrap.className="chatwrap";const main=document.createElement("div");
  const acts=document.createElement("div");acts.className="rail";
@@ -219,22 +216,22 @@ function chatView(box,m){
  if(m.phone){const n=document.createElement("a");n.className="more";n.href="tel:"+m.phone;n.textContent=m.phone;n.style.cssText="font-size:1rem;margin-left:12px";h.append(n)}
  const meet=lk("Let's meet","main",async()=>{if(!confirm("Ask to meet? If you both agree, you will see each other's phone number."))return;meet.disabled=true;try{await api("/api/talk/meet",{id:m.id});await poll()}catch(x){err.textContent=x.message;meet.disabled=false}});
  const shr=lk("Share my number","",async()=>{if(!confirm("Share your phone number with "+m.name+"?"))return;try{await api("/api/talk/number",{id:m.id});await poll()}catch(x){err.textContent=x.message}});if(m.phone)shr.hidden=true;
+ lk("Close chat","",()=>{dead=true;openId=0;setTab("chats")});
  lk("End chat","",async()=>{if(!confirm("End this chat for good? Neither of you can send more messages."))return;try{await api("/api/match/feedback",{id:m.id,result:"not_for_me"});openId=0;await loadMatch()}catch(x){err.textContent=x.message}});
  lk("Report","",async()=>{const t=prompt("What happened? This pauses their account.");if(t===null)return;try{await api("/api/match/report",{id:m.id,reason:t});openId=0;await loadMatch()}catch(x){err.textContent=x.message}});
  main.append(list,row,err);wrap.append(main,acts);box.append(h,wrap);bioToggle(box,m.name,m.bio);
- let last=0,timer=null;
+ let last=0,dead=false;
  const draw=ms=>{ms.forEach(x=>{if(x.id<=last)return;last=x.id;const b=document.createElement("div");b.className="cm "+(x.mine?"me":x.med?"med":"them");
-   if(x.kind==="voice"){const a=document.createElement("audio");a.controls=true;a.preload="none";a.src="/api/talk/voice/"+x.id;b.append(a)}
-   else if(x.kind==="number"){if(x.mine)b.textContent="You shared your number";else{b.append(m.name+"'s number: ");const a=document.createElement("a");a.href="tel:"+x.body;a.textContent=x.body;a.style.color="inherit";b.append(a)}}
+   if(x.kind==="number"){if(x.mine)b.textContent="You shared your number";else{b.append(m.name+"'s number: ");const a=document.createElement("a");a.href="tel:"+x.body;a.textContent=x.body;a.style.color="inherit";b.append(a)}}
    else b.textContent=x.body;
    list.append(b)});if(ms.length)list.scrollTop=list.scrollHeight};
- async function poll(){if(!document.body.contains(list)){clearInterval(timer);return}if(document.hidden||!list.offsetParent)return;
-  try{const r=await fetch("/api/talk?id="+m.id+"&since="+last);if(!r.ok)return;const d=await r.json();draw(d.messages);
-   if(d.closed||(d.meet_at&&!m.phone)){clearInterval(timer);loadMatch();return}
+ async function poll(wait){if(dead||!document.body.contains(list)){dead=true;return false}
+  try{const r=await fetch("/api/talk?id="+m.id+"&since="+last+(wait?"&wait=1":""));if(!r.ok)return false;const d=await r.json();draw(d.messages);
+   if(d.closed||(d.meet_at&&!m.phone)){dead=true;loadMatch();return false}
    if(m.phone)meet.hidden=true;
-   meet.textContent=d.iMeet?"Waiting\u2026":"Let's meet";meet.disabled=d.iMeet}catch(e){}}
- row.onsubmit=async e=>{e.preventDefault();const t=inp.value.trim();if(!t)return;go.disabled=true;err.textContent="";try{await api("/api/talk",{id:m.id,text:t});inp.value="";await poll()}catch(x){err.textContent=x.message}go.disabled=false;inp.focus()};
- poll();timer=setInterval(poll,4000);
+   meet.textContent=d.iMeet?"Waiting\u2026":"Let's meet";meet.disabled=d.iMeet;return true}catch(e){return false}}
+ row.onsubmit=async e=>{e.preventDefault();const t=inp.value.trim();if(!t)return;go.disabled=true;err.textContent="";try{await api("/api/talk",{id:m.id,text:t});inp.value="";await poll(false)}catch(x){err.textContent=x.message}go.disabled=false;inp.focus()};
+ (async()=>{while(!dead&&document.body.contains(list)){if(document.hidden||!list.offsetParent){await new Promise(z=>setTimeout(z,1500));continue}if(!(await poll(true)))await new Promise(z=>setTimeout(z,3000))}})();
 }
 let tab="match",picked=false,openId=0,interviewing=false;
 function paint(){const on=document.body.classList.contains("in")&&!interviewing;$("#tabs").hidden=!on;
@@ -360,5 +357,6 @@ $("#save").onclick=async()=>{try{const r=await api("/api/bio",{bio:$("#eb").valu
 $("#mp").onclick=e=>{e.preventDefault();setTab("me");goStart()};
 $("#so").onclick=async()=>{await api("/api/logout");try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done")}catch(e){}location.reload()};
 </script>
+<script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}))</script>
 </body>
 </html>
