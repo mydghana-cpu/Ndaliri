@@ -237,6 +237,40 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 .ncard summary{cursor:pointer;font:700 1.1rem/1.3 Literata,Georgia,serif;min-height:32px}.ncard p{margin:8px 0 0;font-size:.95rem}
 #notices .ncard{margin:0 0 10px}
 [hidden]{display:none!important}
+
+/* listen card */
+.listen{display:flex;align-items:center;gap:12px;background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:10px 12px;margin:8px 0}
+.listen.playing{border-color:var(--accent)}
+.lbtn{flex:none;width:48px;height:48px;border:0;border-radius:50%;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.ltxt{flex:1;min-width:0;line-height:1.3}.ltxt strong{display:block;font-size:.95rem}.ltxt small{display:block;color:var(--muted);font-size:.8rem}
+.lspeed{flex:none;min-height:36px;padding:0 12px;border-radius:18px;border:1.5px solid var(--line);background:var(--bg);color:var(--text);font:600 .8rem Figtree,system-ui,sans-serif;cursor:pointer}
+.lspeed[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.eq{display:none;flex:none;align-items:flex-end;gap:3px;height:18px}.listen.playing .eq{display:flex}
+.eq i{display:block;width:4px;height:100%;border-radius:2px;background:var(--accent);transform-origin:bottom;animation:eq 1s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:.2s}.eq i:nth-child(3){animation-delay:.4s}
+@keyframes eq{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+@media (prefers-reduced-motion:reduce){.eq i{animation:none;transform:scaleY(.7)}}
+.biowrap{margin:4px 0 8px}
+.wbio{white-space:normal}.wbio p{margin:0;max-width:none;white-space:pre-wrap;color:var(--text)}
+/* photo swap: the invite card, and photos that arrive as chat messages */
+.wa .pbar{display:block;padding:0;background:none;border:0}
+.swapcard{display:flex;gap:12px;align-items:flex-start;margin:8px 10px;padding:12px;background:var(--bg);border:1.5px solid var(--line);border-radius:16px}
+.swapcard .sic{flex:none;width:44px;height:44px;border-radius:50%;background:var(--surface);color:var(--accent);display:flex;align-items:center;justify-content:center}
+.swapcard .sbody{flex:1;min-width:0}.swapcard strong{display:block;line-height:1.3}.swapcard small{display:block;color:var(--muted);line-height:1.35;margin:2px 0 10px}
+.swapcard .sact{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.swapcard .sact p{margin:0;flex:1 1 100%}.swapcard .sact p:empty{display:none}
+.swapcard .btn{min-height:44px;margin:0;font-size:.9rem;padding:9px 16px}
+.cm.photo{padding:6px 6px 4px;max-width:78%;white-space:normal}
+.cm.photo .pbody{display:flex;flex-direction:column;gap:8px}
+.cm.photo .pcap{padding:2px 6px 0;font-size:.9rem;line-height:1.3}.cm.photo .pcap small{display:block;opacity:.85;font-size:.8rem;margin-top:2px}
+.ph{position:relative;display:flex;align-items:center;justify-content:center;width:min(220px,58vw);aspect-ratio:3/4;border:0;border-radius:12px;padding:0;overflow:hidden;color:#fff;font:inherit;cursor:pointer;background:var(--line) center/cover no-repeat;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.ph.locked{background:linear-gradient(135deg,var(--accent),var(--heart));cursor:default;flex-direction:column;gap:6px;font-weight:600;font-size:.85rem}
+.ph.locked svg{width:34px;height:34px}
+.ph .chip{position:absolute;left:8px;bottom:8px;background:rgba(20,12,38,.7);color:#fff;border-radius:99px;padding:2px 10px;font-size:.75rem;font-weight:600}
+.pcta{min-height:44px;border:0;border-radius:22px;background:var(--accent);color:var(--on-accent);font:700 .9rem Figtree,system-ui,sans-serif;padding:0 16px;cursor:pointer}
+.cm.photo .btn{min-height:44px;margin:0;font-size:.9rem;padding:9px 16px}
+.cm.photo p{margin:0}
+#nextnote{margin:0 0 12px}
+@media print{.ph{display:none!important}}
 </style>
 </head>
 <body>
@@ -287,7 +321,7 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 <p class="err" id="e1" role="alert"></p>
 </form>
 <p class="muted" id="sil">Already have a profile? <a href="#start" id="si2">Sign in</a></p>
-<div id="signin" hidden><label for="sp">Phone number</label><input id="sp" type="tel" inputmode="tel" autocomplete="username" placeholder="024 123 4567" style="margin-bottom:16px">
+<div id="signin" hidden><p class="muted" id="nextnote" hidden>Sign in and we will take you straight to what we told you about.</p><label for="sp">Phone number</label><input id="sp" type="tel" inputmode="tel" autocomplete="username" placeholder="024 123 4567" style="margin-bottom:16px">
 <div id="spwbox"><label for="spw">Password</label><input id="spw" type="password" autocomplete="current-password" style="margin-bottom:12px">
 <label class="chk"><input id="srem" type="checkbox" checked> Keep me signed in on this phone</label>
 <button class="btn" id="spwgo" type="button">Sign in</button>
@@ -374,22 +408,49 @@ const say=(t,c)=>{const d=document.createElement("div");d.className="b "+c;d.tex
 const needGender=g=>{$("#gq").hidden=!!g;$("#plist").hidden=!g};
 document.querySelectorAll("#gq [data-g]").forEach(b=>b.onclick=async()=>{try{await api("/api/gender",{gender:b.dataset.g});needGender(1);loadPeople()}catch(x){alert(x.message)}});
 let autoOn=false;
-const bioToggle=(box,name,text)=>{const b=document.createElement("button"),p=document.createElement("p");b.type="button";b.className="more small";b.textContent="View "+name+"'s bio";b.setAttribute("aria-expanded","false");p.className="muted biotext";p.textContent=text;p.hidden=true;
- b.onclick=()=>{p.hidden=!p.hidden;b.textContent=(p.hidden?"View ":"Hide ")+name+"'s bio";b.setAttribute("aria-expanded",!p.hidden)};box.append(b,p)};
+const ico={play:'<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',stop:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',cam:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',lock:'<svg aria-hidden="true" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'};
+// Hear a bio read aloud, for people who find reading hard. One voice at a time; it stops when you leave.
+let talking=null;
+function stopSpeech(){const t=talking;talking=null;try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}if(t)t.off()}
+const pickVoice=()=>{const v=(window.speechSynthesis&&speechSynthesis.getVoices())||[];return v.find(x=>/^en[-_](GH|NG)/i.test(x.lang))||v.find(x=>/^en[-_]GB/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null};
+function listenCard(box,name,text){
+ if(!window.speechSynthesis||!window.SpeechSynthesisUtterance||!text)return null;
+ // short pieces read more reliably on phones than one long block
+ const parts=String(text).replace(/\s+/g," ").match(/[^.!?]+[.!?]*\s*/g)||[String(text)],chunks=[];let cur="";
+ parts.forEach(x=>{if(cur&&(cur+x).length>170){chunks.push(cur);cur=x}else cur+=x});if(cur.trim())chunks.push(cur);
+ const c=document.createElement("div");c.className="listen";
+ const b=document.createElement("button"),t=document.createElement("div"),sp=document.createElement("button"),eq=document.createElement("span");
+ b.type=sp.type="button";b.className="lbtn";t.className="ltxt";sp.className="lspeed";eq.className="eq";eq.setAttribute("aria-hidden","true");eq.innerHTML="<i></i><i></i><i></i>";
+ const h=document.createElement("strong"),sub=document.createElement("small");h.textContent="Listen to "+name+"\u2019s bio";t.append(h,sub);
+ sp.textContent="Slower";sp.setAttribute("aria-pressed","false");c.append(b,t,eq,sp);box.append(c);
+ let slow=false,i=0,gen=0;const me={};
+ const idle=()=>{c.classList.remove("playing");b.innerHTML=ico.play;b.setAttribute("aria-label","Play "+name+"\u2019s bio aloud");sub.textContent="Tap play to hear it read aloud"};
+ me.off=idle;idle();
+ const run=()=>{if(talking!==me)return;if(!document.body.contains(c)||i>=chunks.length){stopSpeech();i=0;return}
+  const u=new SpeechSynthesisUtterance(chunks[i]),v=pickVoice(),g=++gen,at=i;if(v){u.voice=v;u.lang=v.lang}else u.lang="en-GB";u.rate=slow?.72:.92;
+  u.onend=()=>{if(g===gen&&talking===me){i=at+1;run()}};u.onerror=e=>{if(g===gen&&talking===me&&e.error!=="interrupted"&&e.error!=="canceled")stopSpeech()};
+  speechSynthesis.speak(u)};
+ b.onclick=()=>{if(talking===me){stopSpeech();i=0;return}stopSpeech();i=0;talking=me;c.classList.add("playing");b.innerHTML=ico.stop;b.setAttribute("aria-label","Stop listening");sub.textContent="Playing\u2026 tap to stop";setTimeout(run,60)};
+ sp.onclick=()=>{slow=!slow;sp.setAttribute("aria-pressed",slow);sp.textContent=slow?"Normal speed":"Slower";if(talking===me){gen++;speechSynthesis.cancel();setTimeout(run,80)}};
+ return c}
+addEventListener("pagehide",stopSpeech);
+const bioToggle=(box,name,text)=>{const b=document.createElement("button"),w=document.createElement("div"),p=document.createElement("p");b.type="button";b.className="more small";b.textContent="View "+name+"'s bio";b.setAttribute("aria-expanded","false");w.hidden=true;w.className="biowrap";p.className="muted biotext";p.textContent=text;
+ listenCard(w,name,text);w.append(p);
+ b.onclick=()=>{w.hidden=!w.hidden;if(w.hidden)stopSpeech();b.textContent=(w.hidden?"View ":"Hide ")+name+"'s bio";b.setAttribute("aria-expanded",!w.hidden)};box.append(b,w)};
 const hm=d=>d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
 const dayName=d=>{const t=new Date(),y=new Date(Date.now()-864e5);return d.toDateString()===t.toDateString()?"Today":d.toDateString()===y.toDateString()?"Yesterday":d.toLocaleDateString([], {day:"numeric",month:"short"})};
 function chatView(box,m){
  const w=document.createElement("div");w.className="wa";
- w.innerHTML='<div class="wahead"><button type="button" class="ic back" aria-label="Back to chats"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><span class="av" aria-hidden="true"></span><button type="button" class="wname" aria-expanded="false"><b></b><small>Tap to see bio</small></button><button type="button" class="meet">Let\'s meet</button><button type="button" class="ic dots" aria-label="More options" aria-expanded="false"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div><div class="wmenu" hidden></div><p class="wbio" hidden></p><div class="pbar" hidden></div><div class="chat" aria-live="polite"></div><p class="err" role="alert"></p><form class="send"><input maxlength="500" placeholder="Message" aria-label="Message" autocomplete="off" enterkeyhint="send"><button type="submit" aria-label="Send"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3 20l19-8L3 4v6l12 2-12 2z"/></svg></button></form>';
+ w.innerHTML='<div class="wahead"><button type="button" class="ic back" aria-label="Back to chats"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><span class="av" aria-hidden="true"></span><button type="button" class="wname" aria-expanded="false"><b></b><small>Tap to see bio</small></button><button type="button" class="meet">Let\'s meet</button><button type="button" class="ic dots" aria-label="More options" aria-expanded="false"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div><div class="wmenu" hidden></div><div class="wbio" hidden><p></p></div><div class="pbar" hidden></div><div class="chat" aria-live="polite"></div><p class="err" role="alert"></p><form class="send"><input maxlength="500" placeholder="Message" aria-label="Message" autocomplete="off" enterkeyhint="send"><button type="submit" aria-label="Send"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3 20l19-8L3 4v6l12 2-12 2z"/></svg></button></form>';
  const q=s=>w.querySelector(s),list=q(".chat"),err=q(".err"),inp=q("input"),menu=q(".wmenu"),meet=q(".meet"),dots=q(".dots"),row=q("form");
- q(".av").textContent=m.name[0];q(".wname b").textContent=m.name+", "+m.age+(m.confirmed?" \u2713":"");q(".wbio").textContent=m.bio||"";
- q(".wname").onclick=()=>{const p=q(".wbio");p.hidden=!p.hidden;q(".wname").setAttribute("aria-expanded",!p.hidden);q(".wname small").textContent=p.hidden?"Tap to see bio":"Tap to hide bio"};
- let last=0,dead=false,day="";
- q(".back").onclick=()=>{location.hash="#chats"};
+ q(".av").textContent=m.name[0];q(".wname b").textContent=m.name+", "+m.age+(m.confirmed?" \u2713":"");q(".wbio p").textContent=m.bio||"";{const lc=listenCard(q(".wbio"),m.name,m.bio);if(lc)q(".wbio").prepend(lc)}
+ q(".wname").onclick=()=>{const p=q(".wbio");p.hidden=!p.hidden;if(p.hidden)stopSpeech();q(".wname").setAttribute("aria-expanded",!p.hidden);q(".wname small").textContent=p.hidden?"Tap to see bio":"Tap to hide bio"};
+ let last=0,dead=false,day="";const photoMsg={mine:null,theirs:null};let curP=null,theirImg=null,myImg=null;
+ q(".back").onclick=()=>{stopSpeech();location.hash="#chats"};
  const shut=()=>{menu.hidden=true;dots.setAttribute("aria-expanded","false")};
  dots.onclick=()=>{menu.hidden=!menu.hidden;dots.setAttribute("aria-expanded",!menu.hidden)};
  list.onclick=inp.onfocus=shut;
- const leave=async()=>{dead=true;location.hash="#chats";await loadMatch()};
+ const leave=async()=>{dead=true;stopSpeech();location.hash="#chats";await loadMatch()};
  const lk=(t,f)=>{const b=document.createElement("button");b.type="button";b.className="mi";b.textContent=t;b.onclick=()=>{shut();f()};menu.append(b);return b};
  const shr=lk("Share my number",async()=>{if(!confirm("Share your phone number with "+m.name+"?"))return;try{await api("/api/talk/number",{id:m.id});await poll()}catch(x){err.textContent=x.message}});
  lk("Swap photos",async()=>{try{sessionStorage.removeItem("nd_later_"+m.id)}catch(e){}q(".pbar").dataset.state="";await poll()});
@@ -404,15 +465,40 @@ function chatView(box,m){
   ms.forEach(x=>{if(x.id<=last)return;last=x.id;added=true;mine=mine||x.mine;const at=new Date(x.at),dn=dayName(at);
    if(dn!==day){day=dn;const s=document.createElement("div");s.className="day";s.textContent=dn;list.append(s)}
    const b=document.createElement("div");b.className="cm "+(x.mine?"me":x.med?"med":"them");
-   if(x.kind==="photo"){b.className="cm med";b.textContent=x.body==="Photos swapped"?"You swapped photos.":x.mine?"You offered to swap photos.":m.name+" wants to swap photos."}
+   if(x.kind==="photo"){const side=x.mine?"mine":"theirs";if(photoMsg[side])photoMsg[side].remove();photoMsg[side]=b;b.className="cm photo "+(x.mine?"me":"them");const pb=document.createElement("div");pb.className="pbody";b.append(pb)}
    else if(x.kind==="number"){if(x.mine)b.textContent="You shared your number: "+x.body;else{b.append(m.name+"'s number: ");const a=document.createElement("a");a.href="tel:"+x.body;a.textContent=x.body;a.style.color="inherit";b.append(a)}}
    else b.textContent=x.body;
    if(!x.med){const s=document.createElement("span");s.className="meta";s.textContent=hm(at);if(x.mine){const k=document.createElement("span");k.className="tick";k.dataset.at=x.at;k.textContent=" ✓";k.setAttribute("aria-label","Sent");s.append(k)}b.append(s)}
    list.append(b)});
   if(added&&(first||near||mine))list.scrollTop=list.scrollHeight};
+ const getTheirs=()=>theirImg||(theirImg=partnerPhoto(m.id).catch(e=>{theirImg=null;throw e}));
+ const getMine=()=>myImg||(myImg=(async()=>{const r=await fetch("/api/photo/mine",{cache:"no-store"});if(!r.ok)throw new Error("no photo");const src=URL.createObjectURL(await r.blob()),i=new Image();i.src=src;await i.decode();return{src,ratio:i.naturalWidth+"/"+i.naturalHeight}})().catch(e=>{myImg=null;throw e}));
+ const sendMine=(box,have)=>{const go=async()=>{err.textContent="";try{await api("/api/talk/photo",{id:m.id});await poll()}catch(x){err.textContent=x.message}};
+  if(have){const b=document.createElement("button");b.type="button";b.className="pcta";b.textContent="Send my photo and see theirs";b.onclick=go;box.append(b)}else picker(box,"Add my photo and see theirs",go)};
+ const tile=(pb,locked,label,load,own)=>{const t=document.createElement("button");t.type="button";t.className="ph"+(locked?" locked":"");
+  if(locked){t.disabled=true;t.innerHTML=ico.lock;const s=document.createElement("span");s.textContent="Hidden until you both send";t.append(s);t.setAttribute("aria-label","Hidden photo")}
+  else{const c=document.createElement("span");c.className="chip";c.textContent=label;t.append(c);t.setAttribute("aria-label",label);let got=null;
+   const fill=()=>load().then(g=>{got=g;t.style.backgroundImage="url("+g.src+")"});fill().catch(()=>{});
+   t.onclick=async()=>{try{if(!got)await fill();viewPhoto(got.src,got.ratio,own)}catch(x){err.textContent="The photo could not be loaded. Try again."}}}
+  pb.append(t)};
+ const cap=(pb,title,sub)=>{const d=document.createElement("div");d.className="pcap";d.textContent=title;if(sub){const s=document.createElement("small");s.textContent=sub;d.append(s)}pb.append(d);return d};
+ const paintBubble=(b,side,p)=>{const key=[side,p.have,p.mine,p.theirs].join();if(b.dataset.st===key)return;b.dataset.st=key;
+  const pb=b.querySelector(".pbody");pb.textContent="";const both=p.mine&&p.theirs;
+  if(side==="mine"){
+   if(both){tile(pb,false,"Your photo",getMine,true);cap(pb,"You sent your photo.")}
+   else if(p.mine){tile(pb,true);cap(pb,"You sent your photo.",m.name+" can see it once they send theirs too.")}
+   else cap(pb,"You took your photo back.")}
+  else{
+   if(both){tile(pb,false,m.name+"'s photo",getTheirs,false);cap(pb,m.name+" sent you their photo.")}
+   else if(p.theirs){tile(pb,true);cap(pb,m.name+" sent you their photo.","Send yours to see it. Neither shows until you both send.");sendMine(pb,p.have)}
+   else cap(pb,m.name+" took their photo back.")}};
+ const paintPhotos=p=>{curP=p;if(!(p.mine&&p.theirs))theirImg=null;if(!p.mine)myImg=null;
+  const near=list.scrollHeight-list.scrollTop-list.clientHeight<220;
+  ["mine","theirs"].forEach(k=>{if(photoMsg[k])paintBubble(photoMsg[k],k,p)});
+  if(near)list.scrollTop=list.scrollHeight};
  const ticks=read=>{if(!read)return;list.querySelectorAll(".tick").forEach(k=>{if(new Date(read)>=new Date(k.dataset.at)){k.textContent=" ✓✓";k.setAttribute("aria-label","Read")}})};
  async function poll(wait){if(dead||!document.body.contains(list)){dead=true;return false}
-  try{const r=await fetch("/api/talk?id="+m.id+"&since="+last+(wait?"&wait=1":""));if(!r.ok)return false;const d=await r.json();draw(d.messages);ticks(d.read);if(d.photo&&!d.closed){photoBar(q(".pbar"),m,d.photo,poll,err);hide.hidden=!d.photo.mine}
+  try{const r=await fetch("/api/talk?id="+m.id+"&since="+last+(wait?"&wait=1":""));if(!r.ok)return false;const d=await r.json();draw(d.messages);ticks(d.read);if(d.photo&&!d.closed){paintPhotos(d.photo);photoBar(q(".pbar"),m,d.photo,poll,err,{mine:!!photoMsg.mine,theirs:!!photoMsg.theirs});hide.hidden=!d.photo.mine}
    if(d.closed){dead=true;row.hidden=true;q(".pbar").hidden=true;err.textContent="This chat has ended.";meet.hidden=true;return false}
    if(d.meet_at&&!m.phone){dead=true;box.dataset.open="";loadMatch();return false}
    if(!m.phone){meet.textContent=d.iMeet?"Waiting…":"Let's meet";meet.disabled=d.iMeet}return true}catch(e){return false}}
@@ -432,11 +518,15 @@ function paint(){const inn=document.body.classList.contains("in"),view=interview
  $("#match").hidden=!on||view!=="match";$("#chats").hidden=!on||view!=="chats";$("#done").hidden=!on||view!=="me"||!bio;
  document.querySelectorAll("header [data-v]").forEach(a=>a.toggleAttribute("aria-current",a.dataset.v===view));
  if(view!=="chats"){openId=0;$("#chats").dataset.open="";$("#chats").textContent=""}}
-function route(){const x=location.hash.slice(1),inn=document.body.classList.contains("in"),c=/^chat-(\d+)$/.exec(x);
+function route(){const x=location.hash.slice(1),inn=document.body.classList.contains("in"),c=/^chat-(\d+)$/.exec(x);stopSpeech();
  if(x==="notices"){openNote("n0");return}
  if($("#menu").open)$("#menu").close();
  openId=c?+c[1]:0;
- tab=c?"chats":["match","chats","me"].includes(x)?(inn?x:"start"):x==="start"||x==="signin"?"start":"home";
+ const deep=!!c||["match","chats","me"].includes(x);
+ tab=c?(inn?"chats":"start"):["match","chats","me"].includes(x)?(inn?x:"start"):x==="start"||x==="signin"?"start":"home";
+ // someone who follows a link from a text message and is not signed in: sign in first, then carry on to that page
+ $("#nextnote").hidden=inn||!deep;
+ if(!inn&&deep){try{sessionStorage.setItem("nd_next",x)}catch(e){}$("#intro").hidden=true;$("#sil").hidden=true;$("#signin").hidden=false}
  if(x==="signin"&&!inn){$("#intro").hidden=true;$("#sil").hidden=true;$("#signin").hidden=false}
  else if(x==="start"&&!inn){$("#intro").hidden=!$("#otp").hidden;$("#sil").hidden=false;$("#signin").hidden=true}
  paint();scrollTo(0,0);
@@ -494,8 +584,9 @@ setInterval(()=>{if(document.body.classList.contains("in")&&!document.hidden&&!i
 async function unreadOnly(){try{const d=await (await fetch("/api/match")).json(),n=(d.chats||[]).reduce((a,c)=>a+c.unread,0);$("#badge").textContent=n;$("#badge").hidden=!n;setAuto(d.matching)}catch(e){}}
 const setAuto=on=>{autoOn=!!on;$("#auto").checked=autoOn};
 const signedIn=()=>{document.body.classList.add("in");$("#try").textContent="Your profile";$("#signin").hidden=true;$("#sil").hidden=true;$("#intro").hidden=true;$("#pub").checked=pubFlag;try{localStorage.setItem("nd_in","1")}catch(e){}unreadOnly()};
-const show=(n,a)=>{const fresh=interviewing,joining=location.hash==="#start"||location.hash==="#signin";signedIn();$("#pn").textContent=n;$("#pa").textContent=a+" years old";$("#pb").textContent=bio;$("#otp").hidden=$("#chat").hidden=true;interviewing=false;
- if(fresh&&tab!=="home"){location.hash="#me"}else if(joining){history.replaceState(null,"","/")}
+const takeNext=()=>{try{const v=sessionStorage.getItem("nd_next");sessionStorage.removeItem("nd_next");return /^(chat-\d+|match|chats|me)$/.test(v||"")?v:null}catch(e){return null}};
+const show=(n,a)=>{const fresh=interviewing,joining=location.hash==="#start"||location.hash==="#signin",next=takeNext();signedIn();$("#pn").textContent=n;$("#pa").textContent=a+" years old";$("#pb").textContent=bio;$("#otp").hidden=$("#chat").hidden=true;interviewing=false;
+ if(next&&!fresh){history.replaceState(null,"","#"+next)}else if(fresh&&tab!=="home"){location.hash="#me"}else if(joining){history.replaceState(null,"","/")}
  route();fold()};
 async function turn(){
  if(busy)return;busy=true;$("#e2").textContent="";$("#retry").hidden=true;$("#go").disabled=$("#fin").disabled=true;
@@ -572,7 +663,7 @@ async function like(p,msg){try{const r=await api("/api/interest",{id:p.id,on:!p.
 function openPerson(p){const d=$("#person");d.textContent="";
  const top=el(d,"div","ptop"),back=el(top,"button","ic");back.type="button";back.innerHTML=svg.back;back.setAttribute("aria-label","Back");back.onclick=()=>history.back();
  const flag=el(top,"button","ic");flag.type="button";flag.innerHTML=svg.flag;flag.setAttribute("aria-label","Report this profile");
- head(d,p,true);if(p.confirmed)el(d,"p","hint","\u2713 Confirmed: our team has spoken with this person.");el(d,"p","full",p.bio);
+ head(d,p,true);if(p.confirmed)el(d,"p","hint","\u2713 Confirmed: our team has spoken with this person.");listenCard(d,p.name,p.bio);el(d,"p","full",p.bio);
  const foot=el(d,"div","pbottom"),msg=el(foot,"p","hint");msg.setAttribute("role","status");
  const draw=()=>{foot.querySelectorAll("button").forEach(b=>b.remove());
   msg.textContent=p.chat?"You are both interested.":"You can message once you are both interested.";
@@ -582,7 +673,7 @@ function openPerson(p){const d=$("#person");d.textContent="";
  flag.onclick=async()=>{const t=prompt("What is wrong with this profile?");if(t===null)return;try{await api("/api/report",{id:p.id,reason:t});msg.textContent="Thank you. Our team will look at it.";flag.disabled=true}catch(x){msg.textContent=x.message}};
  history.pushState({person:p.id},"");d.showModal();d.scrollTop=0}
 addEventListener("popstate",()=>{const d=$("#person");if(d.open)d.close()});
-$("#person").addEventListener("cancel",e=>{e.preventDefault();history.back()});
+$("#person").addEventListener("cancel",e=>{e.preventDefault();history.back()});$("#person").addEventListener("close",stopSpeech);
 function card(box,p,me){
  const d=el(box,"article","pp"+(p.chat?" both":""));head(d,p,false);
  if(!me){const j=el(d,"a","join-more");j.href="#start";j.innerHTML=svg.lock;el(j,"span","","Join to read more");return}
@@ -620,30 +711,34 @@ function myPhoto(){const box=$("#setphoto");box.textContent="";const img=new Ima
   if(has){const r=document.createElement("button");r.type="button";r.className="btn alt";r.textContent="Remove";r.onclick=async()=>{if(!confirm("Remove your photo?"))return;await api("/api/photo/remove",{});myPhoto()};act.append(r)}};
  img.onload=()=>{box.prepend(img);draw(true)};img.onerror=()=>draw(false);box.append(act);img.src="/api/photo/mine?"+Date.now()}
 // shown as a background picture, so there is no "save image" menu to long-press
-function viewPhoto(src,ratio){const d=$("#viewer"),p=d.querySelector(".shot");p.style.backgroundImage="url("+src+")";p.style.aspectRatio=ratio;p.setAttribute("aria-label","Photo");d.showModal()}
+function viewPhoto(src,ratio,own){const d=$("#viewer"),p=d.querySelector(".shot");d.querySelector("p").textContent=own?"This is the photo you sent.":"Your name is stamped on this copy. Saving or sharing it can get your account paused.";p.style.backgroundImage="url("+src+")";p.style.aspectRatio=ratio;p.setAttribute("aria-label","Photo");d.showModal()}
 async function partnerPhoto(id){const r=await fetch("/api/talk/photo?id="+id,{headers:{"x-nd-view":"1"},cache:"no-store"});if(!r.ok)throw new Error("no photo");
  const src=URL.createObjectURL(await r.blob()),i=new Image();i.src=src;await i.decode();return{src,ratio:i.naturalWidth+"/"+i.naturalHeight}}
 const hidePhoto=()=>{const d=$("#viewer");if(d.open)d.close();d.querySelector(".shot").style.backgroundImage=""};
 addEventListener("blur",hidePhoto);document.addEventListener("visibilitychange",()=>{if(document.hidden)hidePhoto()});
 $("#viewer").addEventListener("close",()=>{$("#viewer .shot").style.backgroundImage=""});
-document.addEventListener("contextmenu",e=>{if(e.target.closest("#viewer,.seephoto"))e.preventDefault()});
-// the strip under a chat's header that offers the swap
-function photoBar(bar,m,p,refresh,err){
- const hidden="nd_later_"+m.id;let later=false;try{later=!!sessionStorage.getItem(hidden)}catch(e){}
- const state=[p.have,p.mine,p.theirs,later].join();if(bar.dataset.state===state)return;bar.dataset.state=state;bar.textContent="";
- const say=t=>{const s=document.createElement("span");s.textContent=t;bar.append(s)};
- const btn=(t,cls,f)=>{const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=t;b.onclick=f;bar.append(b)};
- const share=async()=>{try{await api("/api/talk/photo",{id:m.id});await refresh()}catch(x){err.textContent=x.message}};
+document.addEventListener("contextmenu",e=>{if(e.target.closest("#viewer,.seephoto,.ph"))e.preventDefault()});
+// The card that offers a swap while nobody has sent a photo yet. Once someone sends one, it lives in the chat itself.
+function photoBar(bar,m,p,refresh,err,have){
+ have=have||{};const hidden="nd_later_"+m.id;let later=false;try{later=!!sessionStorage.getItem(hidden)}catch(e){}
+ // a photo that was shared but whose message is gone (chats are cleared after 30 days) is still offered here
+ const stray=(p.theirs&&!have.theirs)||(p.mine&&!have.mine);
+ const mode=!p.mine&&!p.theirs?(later?"none":"invite"):stray?"stray":"none";
+ const state=[p.have,p.mine,p.theirs,later,mode].join();if(bar.dataset.state===state)return;bar.dataset.state=state;bar.textContent="";
+ if(mode==="none"){bar.hidden=true;return}
  bar.hidden=false;
- if(p.mine&&p.theirs){const b=document.createElement("button");b.type="button";b.className="seephoto";const i=document.createElement("span");b.append(i,"See "+m.name+"'s photo");bar.append(b);
-  let got=null;const load=async()=>{got=await partnerPhoto(m.id);i.style.backgroundImage="url("+got.src+")"};load().catch(()=>{});
-  b.onclick=async()=>{try{if(!got)await load();viewPhoto(got.src,got.ratio)}catch(x){err.textContent="The photo could not be loaded. Try again."}};return}
- if(p.mine){say("Waiting for "+m.name+" to share a photo. Neither shows until you both do.");return}
- if(later&&!p.theirs){bar.hidden=true;return}
- say(p.theirs?m.name+" wants to swap photos. Neither shows until you both share.":"Swap photos before you meet? Neither shows until you both share.");
- if(p.have)btn("Show my photo","meet solid",share);
- else picker(bar,"Add my photo",async()=>{await share()});
- btn("Not now","more",()=>{try{sessionStorage.setItem(hidden,"1")}catch(e){}bar.dataset.state="";bar.hidden=true})}
+ const card=document.createElement("div"),ic=document.createElement("span"),body=document.createElement("div"),h=document.createElement("strong"),sm=document.createElement("small"),acts=document.createElement("div");
+ card.className="swapcard";ic.className="sic";ic.innerHTML=ico.cam;body.className="sbody";acts.className="sact";body.append(h,sm,acts);card.append(ic,body);bar.append(card);
+ const go=async()=>{err.textContent="";try{await api("/api/talk/photo",{id:m.id});await refresh()}catch(x){err.textContent=x.message}};
+ const btn=(t,cls,f)=>{const x=document.createElement("button");x.type="button";x.className=cls;x.textContent=t;x.onclick=f;acts.append(x)};
+ if(p.mine&&p.theirs){h.textContent="You both sent photos";sm.textContent="Tap to see "+m.name+"'s photo.";
+  const b2=document.createElement("button");b2.type="button";b2.className="btn";b2.textContent="See "+m.name+"'s photo";acts.append(b2);
+  b2.onclick=async()=>{try{const g=await partnerPhoto(m.id);viewPhoto(g.src,g.ratio)}catch(x){err.textContent="The photo could not be loaded. Try again."}};return}
+ if(p.mine){h.textContent="You sent your photo";sm.textContent=m.name+" will see it once they send theirs too.";return}
+ if(p.theirs){h.textContent=m.name+" sent you their photo";sm.textContent="Send yours to see it. Neither shows until you both send."}
+ else{h.textContent="Swap photos before you meet?";sm.textContent="You each send a photo. Neither shows until you both have sent one, and then each appears in your chat."}
+ if(p.have)btn(p.theirs?"Send my photo and see theirs":"Send my photo","btn",go);else picker(acts,p.theirs?"Add my photo and see theirs":"Add my photo",go);
+ if(!p.theirs)btn("Not now","more",()=>{try{sessionStorage.setItem(hidden,"1")}catch(e){}bar.dataset.state="";bar.hidden=true})}
 // ---- paid help ----
 let helpFor=null;
 async function openHelp(kind,match){helpFor={kind,id:match&&match.id};

@@ -16,3 +16,5 @@ Without an Arkesel key, the SMS code prints in the terminal.
 
 Tables are created automatically. Interview conversations are not stored on the server; only the finished profile is. Chats between matches are deleted after 30 days.
 Admin page: `/admin` (needs `ADMIN_KEY`).
+Text messages link straight to the right page (a chat or the match card) when `SITE_URL` is set, for example `https://ndaliri.onrender.com`. After sign-in the member lands there.
+Admin profile list is paged and searched on the server, so it stays quick with thousands of profiles.

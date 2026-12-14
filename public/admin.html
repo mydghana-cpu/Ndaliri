@@ -23,6 +23,18 @@ button{cursor:pointer;font-weight:600}button.main{background:var(--accent);borde
 .muted{color:var(--muted)}p{margin:6px 0;overflow-wrap:anywhere}a{color:var(--accent)}
 .act{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}textarea{width:100%;margin-top:8px}
 #login{max-width:360px;margin:15vh auto 0}#login input{width:100%;margin:12px 0}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 12px}.bar input{flex:1 1 220px;min-width:0}.bar select{flex:0 1 auto}
+.sum{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px;font-size:.9rem}
+.pager{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:12px 0}.pager button{min-width:44px}.pager button[disabled]{opacity:.45;cursor:default}
+.prow{background:var(--surface);border:1px solid var(--line);border-radius:12px}.prow[open]{border-color:var(--accent)}
+.prow>summary{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 12px;cursor:pointer;list-style:none}.prow>summary::-webkit-details-marker{display:none}
+.pav{flex:none;width:40px;height:40px;border-radius:50%;background:var(--accent);color:var(--on);display:flex;align-items:center;justify-content:center;font-weight:700}.pav.woman{background:#C2185B;color:#fff}
+.pmain{flex:1;min-width:0}.pmain strong,.pmain small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pmain small{color:var(--muted)}
+.pills{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.pills .tag{margin:0}
+.pdate{flex:none;color:var(--muted);font-size:.8rem;width:76px;text-align:right}
+.chev{flex:none;width:10px;height:10px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:0 4px 4px 0}.prow[open] .chev{transform:rotate(-135deg);margin:4px 4px 0 0}
+.pbody{padding:4px 14px 14px;border-top:1px solid var(--line)}
+@media(max-width:640px){.pdate{display:none}.pills .opt{display:none}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -38,8 +50,15 @@ button{cursor:pointer;font-weight:600}button.main{background:var(--accent);borde
 <h2>Couples to call</h2><div class="list" id="couples"></div>
 <h2>Matching report</h2><div class="act" style="margin:0 0 12px"><button id="run" type="button" class="main">Run matching now</button></div><div class="list" id="matches"></div>
 <h2>Profiles</h2>
-<div class="act" style="margin:0 0 12px"><input id="find" placeholder="Search name or phone" aria-label="Search"><select id="who" aria-label="Show"><option value="">Everyone</option><option value="man">Men</option><option value="woman">Women</option><option value="none">Not set</option></select></div>
-<div class="list two" id="people"></div>
+<div class="bar"><input id="find" type="search" placeholder="Search name, town or phone" aria-label="Search">
+<select id="who" aria-label="Man or woman"><option value="">Everyone</option><option value="man">Men</option><option value="woman">Women</option><option value="none">Not set</option></select>
+<select id="status" aria-label="Status"><option value="">Any status</option><option value="flagged">Paused</option><option value="public">Visible</option><option value="hidden">Hidden</option><option value="confirmed">Confirmed</option><option value="unconfirmed">Not confirmed</option><option value="nophoto">No photo</option><option value="noprofile">No profile written</option><option value="matching">Matching on</option></select>
+<select id="sort" aria-label="Sort"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="name">Name A to Z</option><option value="age">Youngest first</option></select>
+<select id="size" aria-label="Per page"><option>25</option><option>50</option><option>100</option></select></div>
+<p class="sum muted" id="sum" role="status"></p>
+<div class="pager" id="pg1"></div>
+<div class="list" id="people"></div>
+<div class="pager" id="pg2"></div>
 </div>
 </main>
 <script>
@@ -57,7 +76,7 @@ function render(){
  const st=$("#stats");st.textContent="";
  [["People",users.length],["Men",users.filter(u=>u.gender==="man").length],["Women",users.filter(u=>u.gender==="woman").length],["Matching on",users.filter(u=>u.matching).length],["Awaiting answers",matches.filter(m=>m.status==="proposed").length],["Both said yes",matches.filter(m=>m.connected_at).length],["Waiting their turn",waiting],["Reports",matches.filter(m=>m.reported_at).length],["Mutual interest",interests.filter(i=>i.from_id<i.to_id&&likes.has(i.to_id+">"+i.from_id)).length]].forEach(([l,n])=>{const c=el("div",null,"card stat");c.append(el("b",n),el("span",l,"muted"));st.append(c)});
  const rb=$("#reports");rb.textContent="";const reps=data.reports.filter(r=>by.has(r.to_id));if(!reps.length)rb.append(el("p","No reports.","muted"));
- reps.forEach(r=>{const u=by.get(r.to_id),c=el("div",null,"card");c.append(person(u),el("p",u.bio||""),el("p","Reported by "+(by.get(r.from_id)||{}).name+": "+(r.reason||"no reason given")));
+ reps.forEach(r=>{const u=by.get(r.to_id),c=el("div",null,"card");c.append(person(u),el("p",r.bio||""),el("p","Reported by "+(by.get(r.from_id)||{}).name+": "+(r.reason||"no reason given")));
   const row=el("div",null,"act"),p=el("button","Pause account","main"),x=el("button","Dismiss");p.type=x.type="button";p.onclick=()=>act("user",{id:u.id,action:"pause"});x.onclick=()=>act("user",{id:u.id,action:"dismiss"});row.append(p,x);c.append(row);rb.append(c)});
  const qb=$("#requests");qb.textContent="";const rq=(data.requests||[]).filter(r=>by.has(r.user_id));
  const rk=(r,host)=>{const c=el("div",null,"card");c.append(el("span",r.kind==="meet"?"Arrange a meeting":"Counselling",r.done?"tag":"tag hot"),el("span",new Date(r.at).toLocaleDateString("en-GB"),"tag"),person(by.get(r.user_id)));
@@ -84,17 +103,46 @@ function render(){
   if(m.reported_at)c.append(el("p","Reported by "+(by.get(m.reported_by)||{}).name+": "+(m.report||"no reason given")));
   mb.append(c)});
  people()}
-function people(){
- const q=$("#find").value.trim().toLowerCase(),w=$("#who").value,box=$("#people");box.textContent="";
- const l=data.users.filter(u=>(!q||u.name.toLowerCase().includes(q)||u.phone.includes(q.replace(/^0/,"")))&&(!w||(u.gender||"none")===w));
- if(!l.length)box.append(el("p","No one to show.","muted"));
- l.forEach(u=>{const c=el("div",null,"card");
-  if(u.flagged)c.append(el("span","Paused after report","tag hot"));c.append(el("span",u.matching?"Matching on":"Matching off","tag"),el("span",u.has_photo?"Has photo":"No photo","tag"),el("span",u.confirmed?"\u2713 Confirmed":"Not confirmed","tag"),el("span",u.public?"Visible":"Hidden","tag"),el("span","Joined "+new Date(u.created_at).toLocaleDateString("en-GB"),"tag"),person(u),el("p",u.bio||"No profile written yet.",u.bio?"":"muted"));
-  const row=el("div",null,"act"),g=el("select");g.setAttribute("aria-label","Man or woman");[["","Set man or woman"],["man","Man"],["woman","Woman"]].forEach(([v,t])=>g.append(new Option(t,v)));g.value=u.gender||"";g.onchange=()=>g.value&&act("user",{id:u.id,action:"gender",gender:g.value});row.append(g);
-  const cf=el("button",u.confirmed?"Remove badge":"Mark confirmed");cf.type="button";cf.onclick=()=>act("user",{id:u.id,action:u.confirmed?"unconfirm":"confirm"});row.append(cf);
-  if(u.flagged){const r=el("button","Unpause");r.type="button";r.onclick=()=>act("user",{id:u.id,action:"unpause"});row.append(r)}
-  if(u.public){const h=el("button","Hide");h.type="button";h.onclick=()=>act("user",{id:u.id,action:"hide"});row.append(h)}
-  const d=el("button","Delete");d.type="button";d.onclick=()=>{if(confirm("Delete "+u.name+" for good? This cannot be undone."))act("user",{id:u.id,action:"delete"})};row.append(d);c.append(row);box.append(c)})}
+let page=1,busy=0;
+async function people(){
+ const box=$("#people"),mine=++busy,qs=new URLSearchParams({q:$("#find").value.trim(),gender:$("#who").value,status:$("#status").value,sort:$("#sort").value,size:$("#size").value,page});
+ let r;try{r=await api("people?"+qs)}catch(x){$("#msg").textContent=x.message;return}
+ if(mine!==busy)return; // a newer search is already on its way
+ page=r.page;box.textContent="";
+ const from=r.total?(r.page-1)*r.size+1:0,to=Math.min(r.total,r.page*r.size);
+ $("#sum").textContent=r.total?"Showing "+from.toLocaleString()+" to "+to.toLocaleString()+" of "+r.total.toLocaleString()+" profiles":"";
+ pager(r);
+ if(!r.rows.length)box.append(el("p","No one matches.","muted"));
+ r.rows.forEach(u=>box.append(row(u)))}
+function pager(r){
+ [$("#pg1"),$("#pg2")].forEach(h=>{h.textContent="";if(r.pages<2)return;
+  const b=(t,n,label)=>{const x=el("button",t);x.type="button";x.disabled=n<1||n>r.pages||n===r.page;if(label)x.setAttribute("aria-label",label);x.onclick=()=>{page=n;people();h===$("#pg2")&&scrollTo({top:$("#find").getBoundingClientRect().top+scrollY-12})};h.append(x)};
+  b("\u00ab",1,"First page");b("Previous",r.page-1);
+  const g=el("input");g.type="number";g.min=1;g.max=r.pages;g.value=r.page;g.style.cssText="width:80px;text-align:center";g.setAttribute("aria-label","Page number");
+  g.onchange=()=>{page=Math.min(r.pages,Math.max(1,+g.value||1));people()};
+  h.append(g,el("span","of "+r.pages.toLocaleString(),"muted"));b("Next",r.page+1);b("\u00bb",r.pages,"Last page")})}
+// one compact line per person; tap it to open the bio and the buttons
+function row(u){
+ const d=el("details",null,"prow"),sm=el("summary");
+ sm.append(el("span",(u.name||"?")[0].toUpperCase(),"pav"+(u.gender==="woman"?" woman":"")));
+ const m=el("span",null,"pmain");m.append(el("strong",u.name+", "+u.age),el("small",[u.gender||"not set",u.town,"+"+u.phone].filter(Boolean).join(" \u00b7 ")));sm.append(m);
+ const pills=el("span",null,"pills");
+ if(u.flagged)pills.append(el("span","Paused","tag hot"));
+ if(!u.bio)pills.append(el("span","No profile","tag"));
+ pills.append(el("span",u.public?"Visible":"Hidden","tag opt"));
+ if(u.confirmed)pills.append(el("span","\u2713 Confirmed","tag opt"));
+ sm.append(pills,el("span",new Date(u.created_at).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"2-digit"}),"pdate"),el("span",null,"chev"));d.append(sm);
+ let built=false;
+ d.addEventListener("toggle",()=>{if(!d.open||built)return;built=true;const c=el("div",null,"pbody");
+  const tags=el("p");[u.matching?"Matching on":"Matching off",u.has_photo?"Has photo":"No photo",u.public?"Visible":"Hidden",u.confirmed?"\u2713 Confirmed":"Not confirmed",u.religion,u.work].filter(Boolean).forEach(t=>tags.append(el("span",t,"tag")));
+  c.append(tags,person(u),el("p",u.bio||"No profile written yet.",u.bio?"":"muted"));
+  const act1=el("div",null,"act"),g=el("select");g.setAttribute("aria-label","Man or woman");[["","Set man or woman"],["man","Man"],["woman","Woman"]].forEach(([v,t])=>g.append(new Option(t,v)));g.value=u.gender||"";g.onchange=()=>g.value&&act("user",{id:u.id,action:"gender",gender:g.value});act1.append(g);
+  const cf=el("button",u.confirmed?"Remove badge":"Mark confirmed");cf.type="button";cf.onclick=()=>act("user",{id:u.id,action:u.confirmed?"unconfirm":"confirm"});act1.append(cf);
+  if(u.flagged){const r=el("button","Unpause");r.type="button";r.onclick=()=>act("user",{id:u.id,action:"unpause"});act1.append(r)}
+  if(u.public){const h=el("button","Hide");h.type="button";h.onclick=()=>act("user",{id:u.id,action:"hide"});act1.append(h)}
+  const x=el("button","Delete");x.type="button";x.onclick=()=>{if(confirm("Delete "+u.name+" for good? This cannot be undone."))act("user",{id:u.id,action:"delete"})};act1.append(x);
+  c.append(act1);d.append(c)});
+ return d}
 $("#login").onsubmit=e=>{e.preventDefault();key=$("#key").value;$("#err").textContent="";load()};
 $("#refresh").onclick=load;$("#run").onclick=async()=>{$("#run").disabled=true;$("#msg").textContent="Matching…";
  try{const r=await api("run",{});await load();let t;
@@ -105,7 +153,7 @@ $("#refresh").onclick=load;$("#run").onclick=async()=>{$("#run").disabled=true;$
    if(r.optedout)t+=" "+r.optedout+" finished profile(s) have matching switched off.";
    if(r.errors.length)t+=" Problem: "+r.errors[0]}
   $("#msg").textContent=t}catch(x){$("#msg").textContent=x.message}
- $("#run").disabled=false};$("#find").oninput=people;$("#who").onchange=people;
+ $("#run").disabled=false};let typing;$("#find").oninput=()=>{clearTimeout(typing);typing=setTimeout(()=>{page=1;people()},300)};["#who","#status","#sort","#size"].forEach(i=>$(i).onchange=()=>{page=1;people()});
 $("#out").onclick=()=>{try{sessionStorage.removeItem("ndk")}catch(e){}location.reload()};
 if(key)load();
 </script>

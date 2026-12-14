@@ -178,7 +178,7 @@ async function openMutual(id,to){
   if(!r.rowCount){const old=(await pool.query('select id from matches where a=$1 and b=$2 and connected_at is not null and ended_at is null and reported_at is null',[a,b])).rows[0];return old?old.id:null}
   await starter(r.rows[0].id);
   const me=await person(id),o=await person(to);
-  text(o,`${me.name} is interested in you too. You can now chat on N'Daliri.`);
+  text(o,`${me.name} is interested in you too. You can now chat on N'Daliri.`,'#chat-'+r.rows[0].id);
   return r.rows[0].id;
 }
 app.post('/api/bio',lim(30),wrap(async(q,s)=>{
@@ -194,13 +194,33 @@ const admin=[rateLimit({windowMs:600000,max:20,skipSuccessfulRequests:true,messa
   s.set('Cache-Control','no-store');next();
 }];
 app.get('/api/admin/overview',admin,wrap(async(q,s)=>{
-  const users=(await pool.query('select id,name,age,gender,lang,phone,bio,public,matching,flagged,created_at,town,photo is not null as has_photo,confirmed from users order by created_at desc')).rows;
+  const users=(await pool.query('select id,name,age,gender,lang,phone,public,matching,flagged,created_at,town,photo is not null as has_photo,confirmed,bio is not null as has_bio from users order by created_at desc')).rows;
   const requests=(await pool.query('select r.*,case when m.a=r.user_id then m.b else m.a end as with_id from requests r left join matches m on m.id=r.match_id order by r.done,r.at desc limit 100')).rows;
   const interests=(await pool.query('select from_id,to_id from interests')).rows;
   const matches=(await pool.query("select m.*,(select array_agg(distinct x.from_id) from messages x where x.match_id=m.id and x.kind='number') as shared from matches m where m.status not in ('weak','ready') order by coalesce(m.reported_at,m.connected_at,m.proposed_at) desc nulls last limit 200")).rows;
   const waiting=(await pool.query("select count(*)::int n from matches where status='ready'")).rows[0].n;
-  const reports=(await pool.query('select from_id,to_id,reason from reports order by at desc')).rows;
+  const reports=(await pool.query('select r.from_id,r.to_id,r.reason,u.bio from reports r join users u on u.id=r.to_id order by r.at desc')).rows;
   s.json({users,interests,matches,waiting,reports,requests,fees:fees()});
+}));
+// One page of profiles at a time, so the list stays quick with thousands of people
+app.get('/api/admin/people',admin,wrap(async(q,s)=>{
+  const size=Math.min(100,Math.max(5,parseInt(q.query.size,10)||25)),w=[],a=[];
+  const term=String(q.query.q||'').trim().slice(0,60);
+  if(term){
+    a.push('%'+term.replace(/[\\%_]/g,'\\$&')+'%');let c=`(u.name ilike $${a.length} or u.town ilike $${a.length}`;
+    const digits=term.replace(/\D/g,'').replace(/^0/,'');
+    if(digits.length>=3){a.push('%'+digits+'%');c+=` or u.phone like $${a.length}`}
+    w.push(c+')');
+  }
+  const g=String(q.query.gender||'');
+  if(g==='man'||g==='woman'){a.push(g);w.push(`u.gender=$${a.length}`)}else if(g==='none')w.push('u.gender is null');
+  const st={flagged:'u.flagged',public:'(u.public and not u.flagged)',hidden:'not u.public',confirmed:'u.confirmed',unconfirmed:'not u.confirmed',nophoto:'u.photo is null',noprofile:'u.bio is null',matching:'u.matching'}[q.query.status];
+  if(st)w.push(st);
+  const where=w.length?'where '+w.join(' and '):'';
+  const total=(await pool.query(`select count(*)::int n from users u ${where}`,a)).rows[0].n,pages=Math.max(1,Math.ceil(total/size)),page=Math.min(pages,Math.max(1,parseInt(q.query.page,10)||1));
+  const order={new:'u.created_at desc',old:'u.created_at asc',name:'lower(u.name) asc',age:'u.age asc'}[q.query.sort]||'u.created_at desc';
+  const rows=(await pool.query(`select u.id,u.name,u.age,u.gender,u.phone,u.bio,u.public,u.matching,u.flagged,u.confirmed,u.town,u.religion,u.work,u.created_at,u.photo is not null as has_photo from users u ${where} order by ${order},u.id desc limit ${size} offset ${(page-1)*size}`,a)).rows;
+  s.json({rows,total,page,pages,size});
 }));
 app.post('/api/admin/user',admin,wrap(async(q,s)=>{
   const id=+q.body.id,act=q.body.action;if(!Number.isInteger(id))return s.status(400).json({error:'No such person.'});
@@ -215,8 +235,10 @@ app.post('/api/admin/user',admin,wrap(async(q,s)=>{
   s.json({ok:true});
 }));
 // ---- Automatic matchmaker ----
-const MEET=E.MEET_PLACE||'Jubilee Park',SITE=E.SITE_URL?' '+E.SITE_URL:'';
-const text=async(u,msg)=>{try{await sms(u.phone,`N'Daliri: ${msg}${SITE}`)}catch(e){console.error('match sms failed',u.id,e.message)}};
+const MEET=E.MEET_PLACE||'Jubilee Park';
+// `to` is a page inside the app (for example '#chat-12' or '#match'): the link in the text opens it straight after sign-in
+const link=to=>E.SITE_URL?' '+E.SITE_URL.replace(/\/+$/,'')+'/'+(to||''):'';
+const text=async(u,msg,to)=>{try{await sms(u.phone,`N'Daliri: ${msg}${link(to)}`)}catch(e){console.error('match sms failed',u.id,e.message)}};
 const person=async id=>(await pool.query('select * from users where id=$1',[id])).rows[0];
 const clean=v=>String(v||'').replace(/\+?\d(?:[\s().-]*\d){6,}/g,'').slice(0,300);
 const READY='matching and not flagged and bio is not null and gender is not null';
@@ -253,14 +275,14 @@ async function propose(){
     const r=await pool.query(`update matches set status='proposed',proposed_at=now() where id=$1 and status='ready'
       and not exists(select 1 from matches x where x.${ACTIVE} and (x.a in($2,$3) or x.b in($2,$3)))
       and (select count(*) from users where id in($2,$3) and ${READY})=2 returning id`,[m.id,m.a,m.b]);
-    if(r.rowCount&&++stat.proposed)for(const id of [m.a,m.b])await text(await person(id),`We found a ${m.rating==='strong'?'very promising':'promising'} match for you. Sign in to see and answer.`);
+    if(r.rowCount&&++stat.proposed)for(const id of [m.a,m.b])await text(await person(id),`We found a ${m.rating==='strong'?'very promising':'promising'} match for you. Sign in to see and answer.`,'#match');
   }
 }
 async function followUp(){
   const old=(await pool.query(`update matches set status='declined' where status='proposed' and proposed_at<now()-interval '7 days' returning *`)).rows;
-  for(const m of old)for(const [id,yes] of [[m.a,m.a_yes],[m.b,m.b_yes]])if(yes)await text(await person(id),'Your last match did not answer in time. We will keep looking for you.');
+  for(const m of old)for(const [id,yes] of [[m.a,m.a_yes],[m.b,m.b_yes]])if(yes)await text(await person(id),'Your last match did not answer in time. We will keep looking for you.','#match');
   const due=(await pool.query(`update matches set checkin_at=now() where status='connected' and checkin_at is null and meet_at<now()-interval '3 days' returning *`)).rows;
-  for(const m of due)for(const id of [m.a,m.b])await text(await person(id),'Have you two met yet? When you have, sign in and tell us how it went.');
+  for(const m of due)for(const id of [m.a,m.b])await text(await person(id),'Have you two met yet? When you have, sign in and tell us how it went.','#match');
   // a connection nobody reports on is closed after 3 weeks, so both can be matched again
   await pool.query(`update matches m set status='closed' where status='connected' and greatest(connected_at,meet_at,(select max(at) from messages x where x.match_id=m.id and x.from_id is not null))<now()-interval '21 days'`);
   await pool.query("delete from messages where at<now()-interval '30 days'");
@@ -292,7 +314,7 @@ app.get('/api/match',signedIn,wrap(async(q,s)=>{
     if(o.flagged)continue;
     const unread=(await pool.query('select count(*)::int n from messages where match_id=$1 and from_id=$2 and at>coalesce($3::timestamptz,\'epoch\')',[m.id,o.id,mine?m.a_seen:m.b_seen])).rows[0].n;
     const lm=(await pool.query('select body,at,from_id,kind from messages where match_id=$1 order by id desc limit 1',[m.id])).rows[0],seen=mine?m.b_seen:m.a_seen;
-    const preview=lm?{body:lm.kind==='number'?'Phone number shared':lm.kind==='photo'?'Photo swap':lm.body,at:lm.at,mine:lm.from_id===q.me,read:!!seen&&new Date(seen)>=new Date(lm.at)}:null;
+    const preview=lm?{body:lm.kind==='number'?'Phone number shared':lm.kind==='photo'?(lm.from_id===q.me?'You sent your photo':'Sent you their photo'):lm.body,at:lm.at,mine:lm.from_id===q.me,read:!!seen&&new Date(seen)>=new Date(lm.at)}:null;
     const x={preview,id:m.id,status:m.status,name:o.name,age:o.age,gender:o.gender,tagline:o.tagline,town:o.town,religion:o.religion,work:o.work,confirmed:o.confirmed,bio:o.bio,common:mine?m.common_a:m.common_b,answered:!!(mine?m.a_yes:m.b_yes),theyAnswered:!!(mine?m.b_yes:m.a_yes),feedback:said,checkin:!!m.checkin_at,phone:m.meet_at?'+'+o.phone:null,place:m.meet_at?MEET:null,ended:!!m.ended_at,unread};
     if(!current&&!m.ended_at&&['proposed','connected'].includes(m.status))current=x;
     if(!last&&m.connected_at)last=x;
@@ -313,17 +335,17 @@ app.post('/api/match/answer',lim(30),signedIn,wrap(async(q,s)=>{
   if(!q.body.yes){
     const r=await pool.query("update matches set status='declined' where id=$1 and status='proposed' returning id",[m.id]);
     await pool.query('delete from interests where from_id=$1 and to_id=$2',[q.me,otherId]);
-    if(r.rowCount&&otherYes)await text(await person(otherId),'Your last match will not go ahead. We will keep looking for you.');
+    if(r.rowCount&&otherYes)await text(await person(otherId),'Your last match will not go ahead. We will keep looking for you.','#match');
     matchSoon();return s.json({ok:true});
   }
   const changed=await pool.query(`update matches set ${col}=true where id=$1 and status='proposed' and ${col} is not true returning id`,[m.id]);
   const both=await pool.query("update matches set status='connected',connected_at=now() where id=$1 and status='proposed' and a_yes and b_yes returning id",[m.id]);
   if(both.rowCount){
     const me=await person(q.me),o=await person(otherId);
-    await text(me,`You both said yes! Say hello to ${o.name} in the chat on N'Daliri.`);
-    await text(o,`You both said yes! Say hello to ${me.name} in the chat on N'Daliri.`);
+    await text(me,`You both said yes! Say hello to ${o.name} in the chat on N'Daliri.`,'#chat-'+m.id);
+    await text(o,`You both said yes! Say hello to ${me.name} in the chat on N'Daliri.`,'#chat-'+m.id);
     starter(m.id).catch(e=>console.error('starter failed',e.message));
-  }else if(changed.rowCount)await text(await person(otherId),'Good news: your match said yes. Sign in to give your answer.');
+  }else if(changed.rowCount)await text(await person(otherId),'Good news: your match said yes. Sign in to give your answer.','#match');
   s.json({ok:true});
 }));
 async function starter(id){
@@ -361,11 +383,11 @@ app.post('/api/talk',lim(60),signedIn,wrap(async(q,s)=>{
 const waiters=new Map();
 function wake(id){for(const f of [...(waiters.get(id)||[])])f()}
 // Text the other person about a new message, but only if they are away, and not on every message
-async function ping(m,meId){
+async function ping(m,meId,msg){
   const mine=m.a===meId,other=mine?m.b:m.a,seen=mine?m.b_seen:m.a_seen,noted=mine?m.b_noted:m.a_noted,col=mine?'b_noted':'a_noted';
   const away=!seen||Date.now()-new Date(seen)>120000;
   const due=!noted||(seen&&new Date(noted)<new Date(seen))||Date.now()-new Date(noted)>3*3600000;
-  if(away&&due){await pool.query(`update matches set ${col}=now() where id=$1`,[m.id]);await text(await person(other),`${(await person(meId)).name} sent you a message. Sign in to reply.`)}
+  if(away&&due){await pool.query(`update matches set ${col}=now() where id=$1`,[m.id]);await text(await person(other),msg||`${(await person(meId)).name} sent you a message. Sign in to reply.`,'#chat-'+m.id)}
 }
 app.post('/api/talk/number',lim(10),signedIn,wrap(async(q,s)=>{
   const m=await mineMatch(q);if(!m||!m.connected_at||m.ended_at||m.reported_at)return s.status(400).json({error:'This chat is closed.'});
@@ -386,10 +408,10 @@ app.post('/api/talk/meet',lim(20),signedIn,wrap(async(q,s)=>{
   const both=await pool.query('update matches set meet_at=now() where id=$1 and a_meet and b_meet and meet_at is null returning id',[m.id]);
   const me=await person(q.me),o=await person(other);
   if(both.rowCount){
-    text(me,`You both want to meet! ${o.name}: +${o.phone}. Meet in daytime at ${MEET} and tell someone you trust.`);
-    text(o,`You both want to meet! ${me.name}: +${me.phone}. Meet in daytime at ${MEET} and tell someone you trust.`);
+    text(me,`You both want to meet! ${o.name}: +${o.phone}. Meet in daytime at ${MEET} and tell someone you trust.`,'#chat-'+m.id);
+    text(o,`You both want to meet! ${me.name}: +${me.phone}. Meet in daytime at ${MEET} and tell someone you trust.`,'#chat-'+m.id);
     if(E.ADMIN_PHONE)text({id:0,phone:phoneOf(E.ADMIN_PHONE)},`Couple agreed to meet: ${me.name} +${me.phone} and ${o.name} +${o.phone}. Call to follow up.`);
-  }else text(o,`${me.name} would like to meet you. Sign in to answer.`);
+  }else text(o,`${me.name} would like to meet you. Sign in to answer.`,'#chat-'+m.id);
   s.json({ok:true});
 }));
 app.post('/api/match/feedback',lim(30),signedIn,wrap(async(q,s)=>{
@@ -468,8 +490,11 @@ app.post('/api/talk/photo',lim(20),signedIn,wrap(async(q,s)=>{
   if(!(await pool.query('select 1 from users where id=$1 and photo is not null',[q.me])).rowCount)return s.status(400).json({error:'Add your photo first.'});
   const r=await pool.query(`update matches set ${col}=true where id=$1 and not ${col} returning a_photo and b_photo as both`,[m.id]);
   if(r.rowCount){
-    await pool.query("insert into messages(match_id,from_id,body,kind) values($1,$2,$3,'photo')",[m.id,q.me,r.rows[0].both?'Photos swapped':'Photo swap offered']);
-    ping(m,q.me).catch(()=>{});wake(m.id);
+    // one photo message per person: sharing again replaces the old one
+    await pool.query("delete from messages where match_id=$1 and from_id=$2 and kind='photo'",[m.id,q.me]);
+    await pool.query("insert into messages(match_id,from_id,body,kind) values($1,$2,'Photo','photo')",[m.id,q.me]);
+    const nm=(await person(q.me)).name;
+    ping(m,q.me,r.rows[0].both?`${nm} sent their photo too. Sign in to see each other's photos.`:`${nm} sent you their photo. Sign in to send yours and see it.`).catch(()=>{});wake(m.id);
   }
   s.json({ok:true});
 }));
