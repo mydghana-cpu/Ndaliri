@@ -293,7 +293,7 @@ app.get('/api/match',signedIn,wrap(async(q,s)=>{
     const unread=(await pool.query('select count(*)::int n from messages where match_id=$1 and from_id=$2 and at>coalesce($3::timestamptz,\'epoch\')',[m.id,o.id,mine?m.a_seen:m.b_seen])).rows[0].n;
     const lm=(await pool.query('select body,at,from_id,kind from messages where match_id=$1 order by id desc limit 1',[m.id])).rows[0],seen=mine?m.b_seen:m.a_seen;
     const preview=lm?{body:lm.kind==='number'?'Phone number shared':lm.kind==='photo'?'Photo swap':lm.body,at:lm.at,mine:lm.from_id===q.me,read:!!seen&&new Date(seen)>=new Date(lm.at)}:null;
-    const x={preview,id:m.id,status:m.status,name:o.name,age:o.age,confirmed:o.confirmed,bio:o.bio,common:mine?m.common_a:m.common_b,answered:!!(mine?m.a_yes:m.b_yes),theyAnswered:!!(mine?m.b_yes:m.a_yes),feedback:said,checkin:!!m.checkin_at,phone:m.meet_at?'+'+o.phone:null,place:m.meet_at?MEET:null,ended:!!m.ended_at,unread};
+    const x={preview,id:m.id,status:m.status,name:o.name,age:o.age,gender:o.gender,tagline:o.tagline,town:o.town,religion:o.religion,work:o.work,confirmed:o.confirmed,bio:o.bio,common:mine?m.common_a:m.common_b,answered:!!(mine?m.a_yes:m.b_yes),theyAnswered:!!(mine?m.b_yes:m.a_yes),feedback:said,checkin:!!m.checkin_at,phone:m.meet_at?'+'+o.phone:null,place:m.meet_at?MEET:null,ended:!!m.ended_at,unread};
     if(!current&&!m.ended_at&&['proposed','connected'].includes(m.status))current=x;
     if(!last&&m.connected_at)last=x;
     if(m.connected_at&&(!m.ended_at||m.meet_at))chats.push(x);
