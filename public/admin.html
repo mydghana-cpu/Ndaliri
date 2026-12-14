@@ -34,6 +34,7 @@ button{cursor:pointer;font-weight:600}button.main{background:var(--accent);borde
 <p id="msg" role="alert"></p>
 <div class="stats" id="stats"></div>
 <h2>Reported profiles</h2><div class="list" id="reports"></div>
+<h2>Requests for paid help</h2><div class="list" id="requests"></div>
 <h2>Couples to call</h2><div class="list" id="couples"></div>
 <h2>Matching report</h2><div class="act" style="margin:0 0 12px"><button id="run" type="button" class="main">Run matching now</button></div><div class="list" id="matches"></div>
 <h2>Profiles</h2>
@@ -58,6 +59,12 @@ function render(){
  const rb=$("#reports");rb.textContent="";const reps=data.reports.filter(r=>by.has(r.to_id));if(!reps.length)rb.append(el("p","No reports.","muted"));
  reps.forEach(r=>{const u=by.get(r.to_id),c=el("div",null,"card");c.append(person(u),el("p",u.bio||""),el("p","Reported by "+(by.get(r.from_id)||{}).name+": "+(r.reason||"no reason given")));
   const row=el("div",null,"act"),p=el("button","Pause account","main"),x=el("button","Dismiss");p.type=x.type="button";p.onclick=()=>act("user",{id:u.id,action:"pause"});x.onclick=()=>act("user",{id:u.id,action:"dismiss"});row.append(p,x);c.append(row);rb.append(c)});
+ const qb=$("#requests");qb.textContent="";const rq=(data.requests||[]).filter(r=>by.has(r.user_id));
+ const rk=(r,host)=>{const c=el("div",null,"card");c.append(el("span",r.kind==="meet"?"Arrange a meeting":"Counselling",r.done?"tag":"tag hot"),el("span",new Date(r.at).toLocaleDateString("en-GB"),"tag"),person(by.get(r.user_id)));
+  if(r.with_id&&by.has(r.with_id))c.append(el("p","With:"),person(by.get(r.with_id)));if(r.note)c.append(el("p",r.note));
+  const row=el("div",null,"act"),b=el("button",r.done?"Reopen":"Mark done",r.done?"":"main");b.type="button";b.onclick=()=>act("request",{id:r.id,done:!r.done});row.append(b);c.append(row);host.append(c)};
+ rq.filter(r=>!r.done).forEach(r=>rk(r,qb));if(!rq.some(r=>!r.done))qb.append(el("p","No open requests.","muted"));
+ const old=rq.filter(r=>r.done);if(old.length){const d=el("details");d.append(el("summary","Done ("+old.length+")"));old.forEach(r=>rk(r,d));qb.append(d)}
  const cb=$("#couples");cb.textContent="";const joined=matches.filter(m=>m.meet_at&&!m.reported_at).sort((x,y)=>x.called-y.called);if(!joined.length)cb.append(el("p","No couples yet.","muted"));else if(!joined.some(m=>!m.called))cb.append(el("p","Everyone has been called.","muted"));
  const mk=(m,host)=>{const A=by.get(m.a),B=by.get(m.b);if(!A||!B)return;const c=el("div",null,"card");
   c.append(el("span",m.called?"Called":"Not called yet",m.called?"tag":"tag hot"),el("span","Agreed "+new Date(m.meet_at).toLocaleDateString("en-GB"),"tag"),person(A),person(B));
@@ -82,7 +89,7 @@ function people(){
  const l=data.users.filter(u=>(!q||u.name.toLowerCase().includes(q)||u.phone.includes(q.replace(/^0/,"")))&&(!w||(u.gender||"none")===w));
  if(!l.length)box.append(el("p","No one to show.","muted"));
  l.forEach(u=>{const c=el("div",null,"card");
-  if(u.flagged)c.append(el("span","Paused after report","tag hot"));c.append(el("span",u.matching?"Matching on":"Matching off","tag"),el("span",u.public?"Visible":"Hidden","tag"),el("span","Joined "+new Date(u.created_at).toLocaleDateString("en-GB"),"tag"),person(u),el("p",u.bio||"No profile written yet.",u.bio?"":"muted"));
+  if(u.flagged)c.append(el("span","Paused after report","tag hot"));c.append(el("span",u.matching?"Matching on":"Matching off","tag"),el("span",u.has_photo?"Has photo":"No photo","tag"),el("span",u.public?"Visible":"Hidden","tag"),el("span","Joined "+new Date(u.created_at).toLocaleDateString("en-GB"),"tag"),person(u),el("p",u.bio||"No profile written yet.",u.bio?"":"muted"));
   const row=el("div",null,"act"),g=el("select");g.setAttribute("aria-label","Man or woman");[["","Set man or woman"],["man","Man"],["woman","Woman"]].forEach(([v,t])=>g.append(new Option(t,v)));g.value=u.gender||"";g.onchange=()=>g.value&&act("user",{id:u.id,action:"gender",gender:g.value});row.append(g);
   if(u.flagged){const r=el("button","Unpause");r.type="button";r.onclick=()=>act("user",{id:u.id,action:"unpause"});row.append(r)}
   if(u.public){const h=el("button","Hide");h.type="button";h.onclick=()=>act("user",{id:u.id,action:"hide"});row.append(h)}
