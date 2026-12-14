@@ -82,6 +82,11 @@ header.top .brand{flex:1;color:var(--accent);padding-left:4px}
 .ic{position:relative;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none;border:0;border-radius:22px;background:none;color:var(--text);font-size:1.6rem;cursor:pointer;padding:0}
 .join{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:22px;background:var(--accent);color:var(--on-accent);font:700 1rem Figtree,system-ui,sans-serif;text-decoration:none}
 .ic{position:relative;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none;color:var(--text)}.brand{text-decoration:none}header.top .brand{text-decoration:none}body.in .member.ic{display:inline-flex!important}
+.steps{list-style:none;margin:var(--s3) 0;padding:0;display:grid;gap:12px}
+.steps li{display:flex;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px}
+.steps svg{color:var(--accent);flex:none}.steps h2{font-size:1.2rem;margin:0 0 4px}.steps p{margin:0;color:var(--muted)}
+.more3{display:grid;gap:10px;margin-bottom:var(--s3)}.more3 div{border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.more3 strong{display:block}.more3 span{color:var(--muted);font-size:.95rem}
 </style>
 </head>
 <body>
@@ -92,22 +97,17 @@ header.top .brand{flex:1;color:var(--accent);padding-left:4px}
 <h1 id="how">How it works</h1>
 <p class="muted">Build your profile, turn on matching, and we do the rest.</p>
 <img class="pic" src="matchmaker.jpg" width="720" height="720" alt="A smiling man talking on his phone" style="max-width:420px;margin:var(--s3) auto">
-<dl>
-<dt>You talk, we write</dt>
-<dd>Answer a few questions and the AI writes your bio. The interview is in simple English. You can edit your profile, or listen to it.</dd>
-<dt>The AI finds your match</dt>
-<dd>It compares profiles and texts you when it finds a promising one. You can also press "I'm interested" on a profile. It stays private unless they are interested too, and then a chat opens between you.</dd>
-<dt>You both decide</dt>
-<dd>If you both say yes, a private chat opens so you can get to know each other.</dd>
-<dt>Then you meet</dt>
-<dd>When you both tap "Let's meet", you get each other's phone numbers. In your chat you can also choose to share your own number at any time. Meet in daytime at a public place like Jubilee Park. We check in a few days later.</dd>
-<dt>Swap photos if you both like</dt>
-<dd>Photos are never on profiles. Inside a chat, you can each share one, and neither shows until you both do.</dd>
-<dt>The Confirmed badge</dt>
-<dd>It means our team has spoken with that person. It is not a guarantee about them, so still meet with care.</dd>
-<dt>Help when you want it</dt>
-<dd>For a fee, our team can arrange your meeting, or you can have a counselling session. Ask from the menu.</dd>
-</dl>
+<ol class="steps">
+<li><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg><div><h2>1. Tell us about you</h2><p>Answer a few questions and the AI writes your profile.</p></div></li>
+<li><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z"/></svg><div><h2>2. Match and chat</h2><p>When you are both interested, a private chat opens.</p></div></li>
+<li><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><div><h2>3. Meet safely</h2><p>Both tap "Let's meet", then meet by day in a public place.</p></div></li>
+</ol>
+<div class="more3">
+<div><strong>Photos</strong><span>Never on profiles. In a chat, neither shows until you both share.</span></div>
+<div><strong>Confirmed badge</strong><span>Our team has spoken with that person. Still meet with care.</span></div>
+<div><strong>Extra help</strong><span>Paid meeting setup and counselling.</span></div>
+</div>
+
 <a class="btn" href="/#start">Build my profile</a>
 </section>
 </main>
