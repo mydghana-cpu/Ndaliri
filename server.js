@@ -1,4 +1,4 @@
-const express=require('express'),{Pool}=require('pg'),crypto=require('crypto'),rateLimit=require('express-rate-limit');
+const express=require('express'),{Pool}=require('pg'),crypto=require('crypto'),rateLimit=require('express-rate-limit'),Jimp=require('jimp');
 const E=process.env;
 const pool=new Pool({connectionString:E.DATABASE_URL,ssl:E.DATABASE_URL&&!/localhost|127\.0\.0\.1/.test(E.DATABASE_URL)?{rejectUnauthorized:false}:false});
 const app=express();app.set('trust proxy',1);app.use('/api/photo',express.json({limit:'600kb'}));app.use(express.json({limit:'50kb'}));app.use(express.static('public',{extensions:['html']}));
@@ -408,12 +408,26 @@ async function checkPhoto(data){
     [{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data}},{type:'text',text:'Check this photo.'}]}],200,{timeout:30000});
   return JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));
 }
+// every copy a partner sees is stamped with their own name, so a screenshot shows where it came from
+async function stamp(buf,label){
+  const img=await Jimp.read(buf),w=img.bitmap.width,h=img.bitmap.height,big=w>=480;
+  const white=await Jimp.loadFont(big?Jimp.FONT_SANS_32_WHITE:Jimp.FONT_SANS_16_WHITE),black=await Jimp.loadFont(big?Jimp.FONT_SANS_32_BLACK:Jimp.FONT_SANS_16_BLACK);
+  const tw=Jimp.measureText(white,label)+(big?70:36),lh=big?110:56;
+  const dark=new Jimp(w,h,0),light=new Jimp(w,h,0);
+  for(let y=lh/3,r=0;y<h;y+=lh,r++)for(let x=-((r%3)*tw/3);x<w;x+=tw){dark.print(black,Math.round(x)+2,Math.round(y)+2,label);light.print(white,Math.round(x),Math.round(y),label)}
+  img.composite(dark,0,0,{mode:Jimp.BLEND_SOURCE_OVER,opacitySource:.3,opacityDest:1}).composite(light,0,0,{mode:Jimp.BLEND_SOURCE_OVER,opacitySource:.45,opacityDest:1});
+  return img.quality(82).getBufferAsync(Jimp.MIME_JPEG);
+}
+// width and height from the file header, so an oversized picture is refused before it is opened
+function jpegSize(b){for(let i=2;i+9<b.length;){if(b[i]!==0xFF)return null;const m=b[i+1];if(m===0xFF){i++;continue}
+  if(m>=0xC0&&m<=0xCF&&![0xC4,0xC8,0xCC].includes(m))return{h:b.readUInt16BE(i+5),w:b.readUInt16BE(i+7)};
+  i+=2+b.readUInt16BE(i+2)}return null}
 const sendPhoto=(s,buf)=>{s.set({'Content-Type':'image/jpeg','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'});s.end(buf)};
 const forgetShares=id=>pool.query('update matches set a_photo=case when a=$1 then false else a_photo end,b_photo=case when b=$1 then false else b_photo end where a=$1 or b=$1',[id]);
 app.post('/api/photo',lim(12),signedIn,wrap(async(q,s)=>{
   const data=String(q.body.data||'').replace(/^data:image\/jpeg;base64,/,'');
   const buf=/^[A-Za-z0-9+/]+=*$/.test(data)?Buffer.from(data,'base64'):null;
-  if(!buf||buf.length<1000||buf.length>400000||buf[0]!==0xFF||buf[1]!==0xD8)return s.status(400).json({error:'Please choose a clear photo.'});
+  if(!buf||buf.length<1000||buf.length>400000||buf[0]!==0xFF||buf[1]!==0xD8||!(z=>z&&z.w<=1600&&z.h<=1600)(jpegSize(buf)))return s.status(400).json({error:'Please choose a clear photo.'});
   let r;try{r=await checkPhoto(data)}catch(e){console.error('photo check failed',e.message);return s.status(502).json({error:'We could not check your photo just now. Please try again.'})}
   if(r.ok!==true)return s.status(400).json({error:String(r.reason||'Please choose a different photo.').slice(0,200)});
   await pool.query('update users set photo=$1 where id=$2',[buf,q.me]);await forgetShares(q.me);s.json({ok:true});
@@ -421,8 +435,11 @@ app.post('/api/photo',lim(12),signedIn,wrap(async(q,s)=>{
 app.post('/api/photo/remove',lim(10),signedIn,wrap(async(q,s)=>{await pool.query('update users set photo=null where id=$1',[q.me]);await forgetShares(q.me);s.json({ok:true})}));
 app.get('/api/photo/mine',signedIn,wrap(async(q,s)=>{const u=(await pool.query('select photo from users where id=$1',[q.me])).rows[0];if(!u||!u.photo)return s.status(404).end();sendPhoto(s,u.photo)}));
 app.get('/api/talk/photo',signedIn,wrap(async(q,s)=>{
+  if(q.get('x-nd-view')!=='1')return s.status(404).end(); // only the app can load it, not a link in the address bar
   const m=await openChat(q.query.id,q.me);if(!m||!m.a_photo||!m.b_photo)return s.status(404).end();
-  const u=(await pool.query('select photo from users where id=$1',[m.a===q.me?m.b:m.a])).rows[0];if(!u||!u.photo)return s.status(404).end();sendPhoto(s,u.photo);
+  const u=(await pool.query('select photo from users where id=$1',[m.a===q.me?m.b:m.a])).rows[0];if(!u||!u.photo)return s.status(404).end();
+  const me=await person(q.me),name=String(me.name).normalize('NFKD').replace(/[^ -~]/g,'').trim().slice(0,16);
+  sendPhoto(s,await stamp(u.photo,`For ${name||'member'} #${me.id} only`));
 }));
 app.post('/api/talk/photo',lim(20),signedIn,wrap(async(q,s)=>{
   const m=await openChat(q.body.id,q.me);if(!m)return s.status(400).json({error:'This chat is closed.'});
@@ -438,6 +455,8 @@ app.post('/api/talk/photo',lim(20),signedIn,wrap(async(q,s)=>{
 }));
 // ---- Paid help: arranging a meeting, and counselling. The team calls, agrees the fee and takes payment. ----
 const fees=()=>({meet:E.MEET_FEE||null,counsel:E.COUNSEL_FEE||null});
+// Members can also reach the team directly, outside the site
+app.get('/api/contact',signedIn,(q,s)=>{const p=E.CONTACT_PHONE&&phoneOf(E.CONTACT_PHONE);s.json({phone:p?'+'+p:null,email:E.CONTACT_EMAIL||null})});
 app.get('/api/fees',(q,s)=>s.json(fees()));
 app.post('/api/request',lim(10),signedIn,wrap(async(q,s)=>{
   const kind=q.body.kind;if(!['meet','counsel'].includes(kind))return s.status(400).json({error:'Please choose a service.'});
