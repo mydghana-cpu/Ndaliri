@@ -186,6 +186,10 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 .who{margin:0}.wtext{min-width:0}.nline{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.95rem}
 .who h3{font:700 1.08rem/1.3 Figtree,system-ui,sans-serif}
 .sex{display:inline-flex}.sex.woman{color:var(--heart)}.sex.man{color:var(--accent)}
+.conf{background:var(--accent);color:var(--on-accent);border-radius:8px;padding:0 8px;font-size:.7rem;font-weight:700}
+.fcard{background:var(--surface);border:2px solid var(--accent);border-radius:18px;padding:16px;margin-bottom:24px}.fcard h3{margin-top:0}
+.danger,.mi.danger{color:var(--heart)}
+#bye{width:min(440px,92vw);border-radius:20px;padding:12px 20px 20px}#bye>.ic{display:flex;margin-left:auto}#bye input{width:100%}
 .fresh{background:#FFC233;color:#1E1238;border-radius:8px;padding:0 8px;font-size:.7rem;font-weight:700}
 .tags{display:flex;flex-wrap:wrap;gap:6px}.tags span{background:var(--bg);border-radius:12px;padding:2px 10px;font-size:.85rem}
 #plist .pp .about{margin:0;color:var(--muted);-webkit-line-clamp:2}
@@ -239,6 +243,7 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 <button type="button" class="mi" data-note="n1">Safety</button>
 <button type="button" class="mi" data-note="n2">Terms</button>
 <button type="button" class="mi" id="inst" hidden>Add to home screen</button>
+<button class="mi member danger" type="button" data-delete>Delete my account</button>
 <button class="btn alt member" id="so" type="button">Sign out</button></dialog>
 
 <section id="home">
@@ -260,16 +265,8 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 <div><label for="gender">I am a</label><select id="gender"><option value="">Choose</option><option value="man">Man</option><option value="woman">Woman</option></select></div>
 <div><label for="age">Age</label><input id="age" type="number" inputmode="numeric" min="22" max="45" required></div>
 </div>
-<div class="row">
-<div><label for="town">Town (optional)</label><input id="town" maxlength="30" placeholder="Tamale"></div>
-<div><label for="religion">Religion (optional)</label><select id="religion"><option value="">Prefer not to say</option><option>Muslim</option><option>Christian</option><option>Traditional</option><option>Other</option></select></div>
-<div><label for="work">Work (optional)</label><input id="work" maxlength="30" placeholder="Teacher"></div>
-</div>
 <div style="margin-bottom:16px"><label for="ph">Phone number</label><input id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="024 123 4567"></div>
 <div style="margin-bottom:16px"><label for="pw">Choose a password</label><input id="pw" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters"></div>
-<label class="chk"><input id="rem" type="checkbox" checked> Keep me signed in on this phone</label>
-<label class="chk"><input id="cons" type="checkbox"> Show my profile so people can find me. Visitors see my name, age, headline and tags; members also see my bio. I can change this later.</label>
-<label class="chk"><input id="mm" type="checkbox"> Find matches for me and text me about them. My matches can see my first name, age and bio.</label>
 <p class="muted" style="font-size:.95rem">By continuing you agree to our <a href="#notices">privacy notice and terms</a>.</p>
 <button class="btn" type="submit" id="sub">Register</button>
 <p class="muted" style="font-size:.9rem;margin:8px 0 0">We will text you a code to confirm your number.</p>
@@ -303,6 +300,18 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 <div id="match" class="bio" hidden></div>
 <div id="chats" hidden></div>
 <div id="done" class="bio" hidden>
+<div id="finish" class="fcard" hidden>
+<h3>Last step</h3>
+<p>Nobody sees you until you choose.</p>
+<label class="chk"><input id="fpub" type="checkbox"> <span><strong>Show my profile</strong><br>Visitors see my name, age, headline and tags. Members also see my bio.</span></label>
+<label class="chk"><input id="fmm" type="checkbox"> <span><strong>Find me matches</strong><br>Text me about them. Matches see my first name, age and bio.</span></label>
+<div class="row">
+<div><label for="town">Town (optional)</label><input id="town" maxlength="30" placeholder="Tamale"></div>
+<div><label for="religion">Religion (optional)</label><select id="religion"><option value="">Prefer not to say</option><option>Muslim</option><option>Christian</option><option>Traditional</option><option>Other</option></select></div>
+<div><label for="work">Work (optional)</label><input id="work" maxlength="30" placeholder="Teacher"></div>
+</div>
+<button class="btn" id="fsave" type="button">Save and see people</button><p class="err" id="fmsg" role="alert"></p>
+</div>
 <h3 id="pn"></h3>
 <p class="muted" id="pa"></p>
 <p id="pb" class="clamp"></p><button class="more small" id="pbmore" type="button" aria-expanded="false" hidden>Read more</button>
@@ -319,6 +328,7 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 <div><label for="dwork">Work (optional)</label><input id="dwork" maxlength="30" placeholder="Teacher"></div>
 </div>
 <div class="actions" style="margin-bottom:24px"><button class="btn alt" id="dsave" type="button">Save tags</button><span id="dmsg" role="status"></span></div>
+<p style="margin:0 0 16px"><button class="more danger" type="button" data-delete>Delete my account</button></p>
 <div class="actions"><button class="btn" id="play" type="button">Listen</button><button class="btn alt" id="edit" type="button">Edit</button><button class="btn alt" id="more" type="button">Answer more questions</button><button class="btn alt" id="redo" type="button">Redo interview</button></div>
 </div>
 </div>
@@ -331,9 +341,13 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 <label for="hnote">Anything we should know? (optional)</label><textarea id="hnote" rows="3" maxlength="500"></textarea>
 <div class="actions" style="margin-top:12px"><button class="btn" id="hsend" type="button">Ask for a call</button></div><p id="hmsg" role="status"></p>
 <div id="hcontact" hidden><p>Or contact us directly, outside your chats:</p><div class="actions"></div><p class="hint"></p></div></dialog>
+<dialog id="bye" aria-labelledby="byet"><button type="button" class="ic" data-close aria-label="Close">&times;</button>
+<h3 id="byet">Delete your account?</h3><p>Your profile, photo and chats are removed for good. This cannot be undone.</p>
+<label for="byepw">Your password</label><input id="byepw" type="password" autocomplete="current-password">
+<div class="actions" style="margin-top:12px"><button class="btn" id="byego" type="button">Delete for good</button><button class="btn alt" type="button" data-close>Keep my account</button></div><p class="err" id="byemsg" role="alert"></p></dialog>
 <dialog id="viewer" aria-label="Photo"><button type="button" class="ic" data-close aria-label="Close">&times;</button><div class="shot" role="img"></div><p>Your name is stamped on this copy. Saving or sharing it can get your account paused.</p></dialog>
 <dialog id="notices" aria-label="Notice"><button type="button" class="ic" data-close aria-label="Close">&times;</button>
-<p id="n0" class="note" hidden>We collect your first name, age, whether you are a man or a woman, phone number and the profile written from your interview. A photo is optional. It is never on your profile: a person you are chatting with sees it only after you both choose to share, and either of you can hide it again or end the chat. Each copy they see is stamped with their name, but we cannot stop them taking a screenshot. An AI service checks each photo when you add it, and you can remove it under Profile settings. If you ask for help with a meeting or counselling, our team sees your request and phone number. Your phone number is not shown to visitors. A match gets it only if you both tap "Let's meet", or if you choose "Share my number" in your chat, which sends it to that person straight away, even if they have not shared theirs. The N'Daliri team can see it, and is told when two people agree to meet or both share their numbers, so we can follow up. We use it to send sign-in codes and updates about your matches. Your answers are sent to an AI service to write your profile. We do not keep the conversation, only the finished profile. We save who you say you are interested in; the N'Daliri team can see it, and it helps choose matches. The other person is not told unless they are interested in you too; then a chat opens between you and we may text them. If you turn on matching, an AI service compares your profile with others, your matches see your first name, age and bio, and we text you about progress. If you both say yes you can chat on the site. Your profile is shown to others only if you tick the box that allows it, and you can untick it at any time. Visitors see your first name, age, whether you are a man or a woman, headline and tags. Signed-in members also see your bio. Town, religion and work are optional; if you add them they appear as tags and help with matching. Messages between matched members are kept for 30 days and then deleted. A chat stays open until one of you ends or reports it. The other person can see when you have read their messages. Our team cannot read them on the admin page. An automatic check blocks requests for money. Your password is stored in scrambled form, never as readable text. To see, correct or delete your data, email harrunalansah@gmail.com.</p>
+<p id="n0" class="note" hidden>We collect your first name, age, whether you are a man or a woman, phone number and the profile written from your interview. A photo is optional. It is never on your profile: a person you are chatting with sees it only after you both choose to share, and either of you can hide it again or end the chat. Each copy they see is stamped with their name, but we cannot stop them taking a screenshot. An AI service checks each photo when you add it, and you can remove it under Profile settings. If you ask for help with a meeting or counselling, our team sees your request and phone number. You can delete your account from the menu: your profile, photo and chats are removed. If your account was paused after a report, we keep a scrambled copy of your number so it cannot join again. Your phone number is not shown to visitors. A match gets it only if you both tap "Let's meet", or if you choose "Share my number" in your chat, which sends it to that person straight away, even if they have not shared theirs. The N'Daliri team can see it, and is told when two people agree to meet or both share their numbers, so we can follow up. We use it to send sign-in codes and updates about your matches. Your answers are sent to an AI service to write your profile. We do not keep the conversation, only the finished profile. We save who you say you are interested in; the N'Daliri team can see it, and it helps choose matches. The other person is not told unless they are interested in you too; then a chat opens between you and we may text them. If you turn on matching, an AI service compares your profile with others, your matches see your first name, age and bio, and we text you about progress. If you both say yes you can chat on the site. Your profile is shown to others only if you tick the box that allows it, and you can untick it at any time. Visitors see your first name, age, whether you are a man or a woman, headline and tags. Signed-in members also see your bio. Town, religion and work are optional; if you add them they appear as tags and help with matching. Messages between matched members are kept for 30 days and then deleted. A chat stays open until one of you ends or reports it. The other person can see when you have read their messages. Our team cannot read them on the admin page. An automatic check blocks requests for money. Your password is stored in scrambled form, never as readable text. To see, correct or delete your data, email harrunalansah@gmail.com.</p>
 <p id="n1" class="note" hidden>Meet in a busy public place such as a restaurant or Jubilee Park, in daytime. Tell a friend or family member where you are going and who you are meeting. Share your number only when you trust the person. Never send money or share your bank or mobile money details with someone you met here. If anyone makes you uncomfortable, leave and tell us.</p>
 <p id="n2" class="note" hidden>N'Daliri is free and is for single adults aged 22 to 45 in the Northern Region who are looking to marry. Be honest in your profile. Do not use the site to harass, scam or pretend to be someone else. We may remove a profile that breaks these rules. Introductions are suggestions only: N'Daliri cannot guarantee a match or vouch for anyone you meet. Joining is free. Arranging a meeting and counselling are optional paid services: we agree the fee with you before anything is charged.</p>
 </dialog>
@@ -354,7 +368,7 @@ function chatView(box,m){
  const w=document.createElement("div");w.className="wa";
  w.innerHTML='<div class="wahead"><button type="button" class="ic back" aria-label="Back to chats"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><span class="av" aria-hidden="true"></span><button type="button" class="wname" aria-expanded="false"><b></b><small>Tap to see bio</small></button><button type="button" class="meet">Let\'s meet</button><button type="button" class="ic dots" aria-label="More options" aria-expanded="false"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div><div class="wmenu" hidden></div><p class="wbio" hidden></p><div class="pbar" hidden></div><div class="chat" aria-live="polite"></div><p class="err" role="alert"></p><form class="send"><input maxlength="500" placeholder="Message" aria-label="Message" autocomplete="off" enterkeyhint="send"><button type="submit" aria-label="Send"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3 20l19-8L3 4v6l12 2-12 2z"/></svg></button></form>';
  const q=s=>w.querySelector(s),list=q(".chat"),err=q(".err"),inp=q("input"),menu=q(".wmenu"),meet=q(".meet"),dots=q(".dots"),row=q("form");
- q(".av").textContent=m.name[0];q(".wname b").textContent=m.name+", "+m.age;q(".wbio").textContent=m.bio||"";
+ q(".av").textContent=m.name[0];q(".wname b").textContent=m.name+", "+m.age+(m.confirmed?" \u2713":"");q(".wbio").textContent=m.bio||"";
  q(".wname").onclick=()=>{const p=q(".wbio");p.hidden=!p.hidden;q(".wname").setAttribute("aria-expanded",!p.hidden);q(".wname small").textContent=p.hidden?"Tap to see bio":"Tap to hide bio"};
  let last=0,dead=false,day="";
  q(".back").onclick=()=>{location.hash="#chats"};
@@ -412,7 +426,7 @@ function route(){const x=location.hash.slice(1),inn=document.body.classList.cont
  if(x==="signin"&&!inn){$("#intro").hidden=true;$("#sil").hidden=true;$("#signin").hidden=false}
  else if(x==="start"&&!inn){$("#intro").hidden=!$("#otp").hidden;$("#sil").hidden=false;$("#signin").hidden=true}
  paint();scrollTo(0,0);
- if(tab==="me"){fold();fillTags();myPhoto()}
+ if(tab==="me"){fold();fillTags();myPhoto();finishCard()}
  if(tab==="home")loadPeople();else if(inn&&!interviewing)loadMatch()}
 addEventListener("hashchange",route);
 const make=(box,tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;box.append(e);return e};
@@ -493,7 +507,7 @@ $("#intro").addEventListener("submit",async e=>{e.preventDefault();
  $("#sub").disabled=false;
 });
 $("#vf").onclick=async()=>{$("#e3").textContent="";$("#vf").disabled=true;
- try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done");pubFlag=$("#cons").checked;setAuto($("#mm").checked);const r=await api("/api/verify",{phone:$("#ph").value,code:$("#code").value,name:$("#name").value.trim(),age:+$("#age").value,gender:$("#gender").value,matching:$("#mm").checked,town:$("#town").value,religion:$("#religion").value,work:$("#work").value,consent:$("#cons").checked,password:$("#pw").value,remember:$("#rem").checked});
+ try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done");pubFlag=false;setAuto(false);const r=await api("/api/verify",{phone:$("#ph").value,code:$("#code").value,name:$("#name").value.trim(),age:+$("#age").value,gender:$("#gender").value,password:$("#pw").value});
   if(r.bio){bio=r.bio;show($("#name").value.trim(),$("#age").value)}else photoStep()
  }catch(x){$("#e3").textContent=x.message}
  $("#vf").disabled=false};
@@ -520,7 +534,7 @@ document.querySelectorAll("[data-note]").forEach(b=>b.onclick=()=>openNote(b.dat
 document.querySelector('a[href="#notices"]').addEventListener("click",e=>{e.preventDefault();openNote("n0")});
 $("#menubtn").onclick=()=>{$("#inst").hidden=!window.ndInstall;$("#menu").showModal()};
 $("#inst").onclick=()=>{$("#menu").close();window.ndInstall()};
-document.querySelectorAll("#menu,#notices,#help,#viewer").forEach(d=>d.addEventListener("click",e=>{if(e.target===d||e.target.closest("[data-close],a"))d.close()}));
+document.querySelectorAll("#menu,#notices,#help,#bye,#viewer").forEach(d=>d.addEventListener("click",e=>{if(e.target===d||e.target.closest("[data-close],a"))d.close()}));
 let only="";
 const svg={eye:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',bubble:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>',lock:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',heart:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/></svg>',female:'<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="M12 15v7M9 19h6"/></svg>',male:'<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="14" r="6"/><path d="M14.5 9.5L20 4M15 4h5v5"/></svg>',back:'<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',flag:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4h12l-2 4 2 4H5"/></svg>'};
 const el=(box,tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;box.append(e);return e};
@@ -530,6 +544,7 @@ function head(box,p,full){
  const who=el(box,"div",full?"phead":"who");el(who,"span","av"+(p.gender==="woman"?" woman":""),p.name[0]).setAttribute("aria-hidden","true");
  const t=el(who,"div","wtext"),line=el(t,"div","nline");el(line,"span","",p.name+", "+p.age);
  if(p.gender){const g=el(line,"span","sex "+p.gender);g.setAttribute("role","img");g.setAttribute("aria-label",p.gender==="woman"?"Female":"Male");g.innerHTML=svg[p.gender==="woman"?"female":"male"]}
+ if(p.confirmed)el(line,"span","conf","\u2713 Confirmed");
  if(p.fresh)el(line,"span","fresh","NEW");
  el(t,full?"h2":"h3","",p.tagline||p.work||"Ready for something serious");
  const tags=[p.town,p.religion,p.work].filter(Boolean);
@@ -538,7 +553,7 @@ async function like(p,msg){try{const r=await api("/api/interest",{id:p.id,on:!p.
 function openPerson(p){const d=$("#person");d.textContent="";
  const top=el(d,"div","ptop"),back=el(top,"button","ic");back.type="button";back.innerHTML=svg.back;back.setAttribute("aria-label","Back");back.onclick=()=>history.back();
  const flag=el(top,"button","ic");flag.type="button";flag.innerHTML=svg.flag;flag.setAttribute("aria-label","Report this profile");
- head(d,p,true);el(d,"p","full",p.bio);
+ head(d,p,true);if(p.confirmed)el(d,"p","hint","\u2713 Confirmed: our team has spoken with this person.");el(d,"p","full",p.bio);
  const foot=el(d,"div","pbottom"),msg=el(foot,"p","hint");msg.setAttribute("role","status");
  const draw=()=>{foot.querySelectorAll("button").forEach(b=>b.remove());
   msg.textContent=p.chat?"You are both interested.":"You can message once you are both interested.";
@@ -625,6 +640,16 @@ async function showContact(kind){const box=$("#hcontact"),row=box.querySelector(
   box.querySelector(".hint").textContent=[c.phone,c.email].filter(Boolean).join(" \u00b7 ");box.hidden=!row.children.length}catch(e){}}
 $("#hsend").onclick=async()=>{$("#hsend").disabled=true;try{const r=await api("/api/request",{kind:helpFor.kind,id:helpFor.id,note:$("#hnote").value});$("#hmsg").textContent=r.again?"We already have your request. We will call you.":"Thank you. We will call you on your phone."}catch(x){$("#hmsg").textContent=x.message;$("#hsend").disabled=false}};
 document.querySelectorAll("[data-help]").forEach(b=>b.onclick=()=>openHelp(b.dataset.help));
+// ---- after the profile is written: who sees it, and the tags ----
+async function finishCard(){try{const u=await (await fetch("/api/me")).json();$("#finish").hidden=u.setup!==false;
+ if(u.setup===false)["town","religion","work"].forEach(k=>{if(!$("#"+k).value)$("#"+k).value=u[k]||""})}catch(e){}}
+$("#fsave").onclick=async()=>{$("#fsave").disabled=true;$("#fmsg").textContent="";
+ try{const pub=$("#fpub").checked,mm=$("#fmm").checked;await api("/api/setup",{public:pub,matching:mm,town:$("#town").value,religion:$("#religion").value,work:$("#work").value});
+  pubFlag=pub;$("#pub").checked=pub;setAuto(mm);$("#finish").hidden=true;location.hash="#match"}catch(x){$("#fmsg").textContent=x.message}$("#fsave").disabled=false};
+// ---- delete my account ----
+document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>{if($("#menu").open)$("#menu").close();$("#byepw").value="";$("#byemsg").textContent="";$("#bye").showModal()});
+$("#byego").onclick=async()=>{$("#byego").disabled=true;$("#byemsg").textContent="";
+ try{await api("/api/account/delete",{password:$("#byepw").value});try{localStorage.clear();sessionStorage.clear()}catch(e){}location.href="/"}catch(x){$("#byemsg").textContent=x.message;$("#byego").disabled=false}};
 // the welcome shows once per visit, then slides up and away so the people take over
 (()=>{const w=$("#welcome");let seen=false;try{seen=sessionStorage.getItem("nd_welcomed")||localStorage.getItem("nd_in")}catch(e){}
  if(seen){w.hidden=true;return}
