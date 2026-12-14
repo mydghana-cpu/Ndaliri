@@ -89,8 +89,9 @@ function people(){
  const l=data.users.filter(u=>(!q||u.name.toLowerCase().includes(q)||u.phone.includes(q.replace(/^0/,"")))&&(!w||(u.gender||"none")===w));
  if(!l.length)box.append(el("p","No one to show.","muted"));
  l.forEach(u=>{const c=el("div",null,"card");
-  if(u.flagged)c.append(el("span","Paused after report","tag hot"));c.append(el("span",u.matching?"Matching on":"Matching off","tag"),el("span",u.has_photo?"Has photo":"No photo","tag"),el("span",u.public?"Visible":"Hidden","tag"),el("span","Joined "+new Date(u.created_at).toLocaleDateString("en-GB"),"tag"),person(u),el("p",u.bio||"No profile written yet.",u.bio?"":"muted"));
+  if(u.flagged)c.append(el("span","Paused after report","tag hot"));c.append(el("span",u.matching?"Matching on":"Matching off","tag"),el("span",u.has_photo?"Has photo":"No photo","tag"),el("span",u.confirmed?"\u2713 Confirmed":"Not confirmed","tag"),el("span",u.public?"Visible":"Hidden","tag"),el("span","Joined "+new Date(u.created_at).toLocaleDateString("en-GB"),"tag"),person(u),el("p",u.bio||"No profile written yet.",u.bio?"":"muted"));
   const row=el("div",null,"act"),g=el("select");g.setAttribute("aria-label","Man or woman");[["","Set man or woman"],["man","Man"],["woman","Woman"]].forEach(([v,t])=>g.append(new Option(t,v)));g.value=u.gender||"";g.onchange=()=>g.value&&act("user",{id:u.id,action:"gender",gender:g.value});row.append(g);
+  const cf=el("button",u.confirmed?"Remove badge":"Mark confirmed");cf.type="button";cf.onclick=()=>act("user",{id:u.id,action:u.confirmed?"unconfirm":"confirm"});row.append(cf);
   if(u.flagged){const r=el("button","Unpause");r.type="button";r.onclick=()=>act("user",{id:u.id,action:"unpause"});row.append(r)}
   if(u.public){const h=el("button","Hide");h.type="button";h.onclick=()=>act("user",{id:u.id,action:"hide"});row.append(h)}
   const d=el("button","Delete");d.type="button";d.onclick=()=>{if(confirm("Delete "+u.name+" for good? This cannot be undone."))act("user",{id:u.id,action:"delete"})};row.append(d);c.append(row);box.append(c)})}
