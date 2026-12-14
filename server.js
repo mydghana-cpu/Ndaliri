@@ -46,7 +46,7 @@ app.post('/api/otp',lim(8),wrap(async(q,s)=>{
   s.json({ok:true});
 }));
 app.post('/api/verify',lim(20),wrap(async(q,s)=>{
-  const {code,name,age,gender,matching}=q.body,lang='English',p=phoneOf(q.body.phone);
+  const {code,name,age,gender}=q.body,lang='English',p=phoneOf(q.body.phone);
   const n=String(name||'').trim().slice(0,40),a=+age;
   if(!pwOk(q.body.password))return s.status(400).json({error:'Choose a password of at least 8 characters.'});
   if(!p||!n||!(a>=22&&a<=45)||!['man','woman'].includes(gender))return s.status(400).json({error:'Please check your details.'});
@@ -55,9 +55,9 @@ app.post('/api/verify',lim(20),wrap(async(q,s)=>{
   await pool.query('update otps set tries=tries+1 where phone=$1',[p]);
   if(o.hash!==sign(p+String(code).trim()))return s.status(400).json({error:'That code is not right.'});
   await pool.query('delete from otps where phone=$1',[p]);
-  const u=(await pool.query(`insert into users(phone,name,age,lang,public,gender,matching,pw) values($1,$2,$3,$4,$5,$6,$7,$8) on conflict(phone) do update set name=$2,age=$3,lang=$4,public=$5,gender=coalesce(users.gender,$6),matching=$7 and not users.flagged,pw=$8,pw_fails=0,pw_lock=null returning id,bio`,[p,n,a,lang,!!q.body.consent,gender,!!matching,await hashPw(q.body.password)])).rows[0];
+  if((await pool.query('select 1 from blocked where phone=$1',[sign('blocked'+p)])).rowCount)return s.status(403).json({error:'This number cannot be used to join. Please contact us.'});
+  const u=(await pool.query(`insert into users(phone,name,age,lang,gender,pw,setup) values($1,$2,$3,$4,$5,$6,false) on conflict(phone) do update set confirmed=users.confirmed and users.name=$2 and users.age=$3,name=$2,age=$3,lang=$4,gender=coalesce(users.gender,$5),pw=$6,pw_fails=0,pw_lock=null returning id,bio`,[p,n,a,lang,gender,await hashPw(q.body.password)])).rows[0];
   const id=String(u.id);
-  await pool.query('update users set town=coalesce($1,town),religion=coalesce($2,religion),work=coalesce($3,work) where id=$4',[tagText(q.body.town),faith(q.body.religion),tagText(q.body.work),id]);
   setSess(s,id,q.body.remember!==false);
   s.json({ok:true,bio:u.bio});
 }));
@@ -112,7 +112,7 @@ app.post('/api/login',lim(20),wrap(async(q,s)=>{
   setSess(s,id,q.body.remember!==false);
   s.json({ok:true,name:u.name,age:u.age,lang:u.lang,bio:u.bio,public:u.public,gender:u.gender,matching:u.matching});
 }));
-app.get('/api/me',wrap(async(q,s)=>{const id=uid(q);if(!id)return s.json({});s.json((await pool.query('select name,age,lang,bio,public,gender,matching,town,religion,work from users where id=$1',[id])).rows[0]||{})}));
+app.get('/api/me',wrap(async(q,s)=>{const id=uid(q);if(!id)return s.json({});s.json((await pool.query('select name,age,lang,bio,public,gender,matching,town,religion,work,setup from users where id=$1',[id])).rows[0]||{})}));
 app.post('/api/consent',wrap(async(q,s)=>{const id=uid(q);if(!id)return s.status(401).json({error:'Please sign in first.'});await pool.query('update users set public=$1 and not flagged where id=$2',[!!q.body.public,id]);s.json({ok:true})}));
 app.post('/api/logout',(q,s)=>{s.setHeader('Set-Cookie','nd=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0');s.json({ok:true})});
 const tagText=x=>String(x||'').replace(/\+?\d(?:[\s().-]*\d){6,}/g,'').replace(/\s+/g,' ').trim().slice(0,30)||null;
@@ -120,6 +120,25 @@ const faith=x=>['Muslim','Christian','Traditional','Other'].includes(x)?x:null;
 app.post('/api/details',lim(30),wrap(async(q,s)=>{
   const id=uid(q);if(!id)return s.status(401).json({error:'Please sign in first.'});
   await pool.query('update users set town=$1,religion=$2,work=$3 where id=$4',[tagText(q.body.town),faith(q.body.religion),tagText(q.body.work),id]);s.json({ok:true});
+}));
+app.post('/api/setup',lim(20),wrap(async(q,s)=>{
+  const id=uid(q);if(!id)return s.status(401).json({error:'Please sign in first.'});
+  const b=q.body;
+  await pool.query('update users set public=$1 and not flagged,matching=$2 and not flagged,town=$3,religion=$4,work=$5,setup=true where id=$6',[!!b.public,!!b.matching,tagText(b.town),faith(b.religion),tagText(b.work),id]);
+  if(b.matching)matchSoon();s.json({ok:true});
+}));
+// Deletes the person and, with them, their chats, photo, interests and requests
+app.post('/api/account/delete',lim(10),wrap(async(q,s)=>{
+  const id=uid(q);if(!id)return s.status(401).json({error:'Please sign in first.'});
+  const u=await person(id);
+  if(u){
+    if(u.pw&&!(await okPw(String(q.body.password||''),u.pw)))return s.status(400).json({error:'That password is not right.'});
+    // a paused account stays paused: keep only a scrambled copy of the number so it cannot simply join again
+    if(u.flagged)await pool.query('insert into blocked(phone) values($1) on conflict do nothing',[sign('blocked'+u.phone)]);
+    await pool.query('delete from otps where phone=$1',[u.phone]);
+    await pool.query('delete from users where id=$1',[id]);
+  }
+  s.setHeader('Set-Cookie','nd=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0');s.json({ok:true});
 }));
 app.post('/api/gender',lim(10),wrap(async(q,s)=>{
   const id=uid(q),g=q.body.gender;if(!id)return s.status(401).json({error:'Please sign in first.'});
@@ -129,7 +148,7 @@ app.post('/api/gender',lim(10),wrap(async(q,s)=>{
 app.get('/api/profiles',wrap(async(q,s)=>{const me=uid(q)||0;
   const u=me?(await pool.query('select gender from users where id=$1',[me])).rows[0]:null;
   const want=u&&u.gender?(u.gender==='man'?'woman':'man'):null;
-  let list=(await pool.query(`select u.id,u.name,u.age,u.gender,u.bio,u.tagline,u.town,u.religion,u.work,u.created_at>now()-interval '7 days' as fresh,a.from_id is not null as liked,
+  let list=(await pool.query(`select u.id,u.name,u.age,u.gender,u.bio,u.tagline,u.town,u.religion,u.work,u.confirmed,u.created_at>now()-interval '7 days' as fresh,a.from_id is not null as liked,
     (select m.id from matches m where ((m.a=$1 and m.b=u.id) or (m.b=$1 and m.a=u.id)) and m.connected_at is not null and m.ended_at is null and m.reported_at is null) as chat
     from users u left join interests a on a.from_id=$1 and a.to_id=u.id
   where u.public and not u.flagged and u.bio is not null and u.id<>$1 and ($2::text is null or u.gender=$2) order by u.created_at desc limit 500`,[me,want])).rows;
@@ -175,7 +194,7 @@ const admin=[rateLimit({windowMs:600000,max:20,skipSuccessfulRequests:true,messa
   s.set('Cache-Control','no-store');next();
 }];
 app.get('/api/admin/overview',admin,wrap(async(q,s)=>{
-  const users=(await pool.query('select id,name,age,gender,lang,phone,bio,public,matching,flagged,created_at,town,photo is not null as has_photo from users order by created_at desc')).rows;
+  const users=(await pool.query('select id,name,age,gender,lang,phone,bio,public,matching,flagged,created_at,town,photo is not null as has_photo,confirmed from users order by created_at desc')).rows;
   const requests=(await pool.query('select r.*,case when m.a=r.user_id then m.b else m.a end as with_id from requests r left join matches m on m.id=r.match_id order by r.done,r.at desc limit 100')).rows;
   const interests=(await pool.query('select from_id,to_id from interests')).rows;
   const matches=(await pool.query("select m.*,(select array_agg(distinct x.from_id) from messages x where x.match_id=m.id and x.kind='number') as shared from matches m where m.status not in ('weak','ready') order by coalesce(m.reported_at,m.connected_at,m.proposed_at) desc nulls last limit 200")).rows;
@@ -188,6 +207,7 @@ app.post('/api/admin/user',admin,wrap(async(q,s)=>{
   if(act==='hide')await pool.query('update users set public=false where id=$1',[id]);
   else if(act==='pause'){await pool.query('update users set flagged=true,matching=false,public=false where id=$1',[id]);await pool.query("update matches set status='closed' where status in ('proposed','ready','connected') and (a=$1 or b=$1)",[id]);await pool.query('delete from reports where to_id=$1',[id])}
   else if(act==='dismiss')await pool.query('delete from reports where to_id=$1',[id]);
+  else if(act==='confirm'||act==='unconfirm')await pool.query('update users set confirmed=$1 where id=$2',[act==='confirm',id]);
   else if(act==='unpause')await pool.query('update users set flagged=false where id=$1',[id]);
   else if(act==='gender'&&['man','woman'].includes(q.body.gender))await pool.query('update users set gender=$1 where id=$2',[q.body.gender,id]);
   else if(act==='delete'){await pool.query('delete from otps where phone=(select phone from users where id=$1)',[id]);await pool.query('delete from users where id=$1',[id])}
@@ -273,7 +293,7 @@ app.get('/api/match',signedIn,wrap(async(q,s)=>{
     const unread=(await pool.query('select count(*)::int n from messages where match_id=$1 and from_id=$2 and at>coalesce($3::timestamptz,\'epoch\')',[m.id,o.id,mine?m.a_seen:m.b_seen])).rows[0].n;
     const lm=(await pool.query('select body,at,from_id,kind from messages where match_id=$1 order by id desc limit 1',[m.id])).rows[0],seen=mine?m.b_seen:m.a_seen;
     const preview=lm?{body:lm.kind==='number'?'Phone number shared':lm.kind==='photo'?'Photo swap':lm.body,at:lm.at,mine:lm.from_id===q.me,read:!!seen&&new Date(seen)>=new Date(lm.at)}:null;
-    const x={preview,id:m.id,status:m.status,name:o.name,age:o.age,bio:o.bio,common:mine?m.common_a:m.common_b,answered:!!(mine?m.a_yes:m.b_yes),theyAnswered:!!(mine?m.b_yes:m.a_yes),feedback:said,checkin:!!m.checkin_at,phone:m.meet_at?'+'+o.phone:null,place:m.meet_at?MEET:null,ended:!!m.ended_at,unread};
+    const x={preview,id:m.id,status:m.status,name:o.name,age:o.age,confirmed:o.confirmed,bio:o.bio,common:mine?m.common_a:m.common_b,answered:!!(mine?m.a_yes:m.b_yes),theyAnswered:!!(mine?m.b_yes:m.a_yes),feedback:said,checkin:!!m.checkin_at,phone:m.meet_at?'+'+o.phone:null,place:m.meet_at?MEET:null,ended:!!m.ended_at,unread};
     if(!current&&!m.ended_at&&['proposed','connected'].includes(m.status))current=x;
     if(!last&&m.connected_at)last=x;
     if(m.connected_at&&(!m.ended_at||m.meet_at))chats.push(x);
@@ -324,7 +344,7 @@ app.get('/api/talk',signedIn,wrap(async(q,s)=>{
       const fin=()=>{if(done)return;done=true;clearTimeout(t);set.delete(fin);res()};const t=setTimeout(fin,20000);set.add(fin);q.on('close',fin)});
     ms=await load();
   }
-  const f=(await pool.query('select a_photo,b_photo,a_meet,b_meet,a_seen,b_seen,meet_at,ended_at,reported_at from matches where id=$1',[m.id])).rows[0];
+  const f=(await pool.query('select a_photo,b_photo,a_meet,b_meet,a_seen,b_seen,meet_at,ended_at,reported_at from matches where id=$1',[m.id])).rows[0];if(!f)return s.status(404).json({error:'No chat here.'}); // deleted while we waited
   s.json({messages:ms.map(x=>({id:x.id,body:x.body,kind:x.kind||'text',mine:x.from_id===q.me,med:x.from_id==null,at:x.at})),read:mine?f.b_seen:f.a_seen,photo:{have:(await pool.query('select 1 from users where id=$1 and photo is not null',[q.me])).rowCount>0,mine:mine?f.a_photo:f.b_photo,theirs:mine?f.b_photo:f.a_photo},iMeet:mine?f.a_meet:f.b_meet,meet_at:f.meet_at,closed:!!(f.ended_at||f.reported_at)});
 }));
 const MONEY=/\b(send|lend|give|transfer|borrow)\s+(me|us)\b[^.?!]{0,30}\b(money|cash|airtime|credit|momo|cedis|ghs|loan)\b|\b(send|lend|transfer)\s+(me\s+|us\s+)?(ghs\s*|gh₵\s*)?\d+\s*(cedis|ghs)?\b|\b(can|could|may)\s+i\s+borrow\b|\bmomo\s+me\b|\bi\s+need\b[^.?!]{0,20}\b(money|cash|loan|airtime)\b|\b(western\s*union|bitcoin|gift\s*card)\b/i;
@@ -492,6 +512,9 @@ app.post('/api/admin/run',admin,wrap(async(q,s)=>{s.json({ok:true,...(await runM
   alter table users add column if not exists religion text;
   alter table users add column if not exists work text;
   alter table users add column if not exists photo bytea;
+  alter table users add column if not exists setup boolean not null default true;
+  alter table users add column if not exists confirmed boolean not null default false;
+  create table if not exists blocked(phone text primary key);
   alter table matches add column if not exists a_photo boolean not null default false;
   alter table matches add column if not exists b_photo boolean not null default false;
   create table if not exists requests(id serial primary key,user_id int not null references users(id) on delete cascade,match_id int references matches(id) on delete set null,kind text not null,note text not null default '',done boolean not null default false,at timestamptz not null default now());
