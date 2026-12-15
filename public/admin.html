@@ -36,6 +36,21 @@ button{cursor:pointer;font-weight:600}button.main{background:var(--accent);borde
 .pbody{padding:4px 14px 14px;border-top:1px solid var(--line)}
 @media(max-width:640px){.pdate{display:none}.pills .opt{display:none}}
 [hidden]{display:none!important}
+h3.gh{font:700 .75rem/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:20px 0 8px}
+.stats{margin-top:0}.stats{grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:8px}
+button.stat{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:0;padding:10px 12px;border-radius:12px;font-weight:400;background:var(--surface);border:1px solid var(--line)}
+button.stat:not(:disabled):hover{border-color:var(--accent)}button.stat:disabled{opacity:1;cursor:default}
+button.stat .sl{font-size:.74rem;font-weight:600;color:var(--muted)}button.stat b{font:700 1.5rem/1.15 Georgia,serif;color:var(--accent)}button.stat small{font-size:.74rem;line-height:1.25}
+button.stat.alert{border-color:#C2185B;background:color-mix(in srgb,#C2185B 9%,var(--surface))}button.stat.alert b{color:#C2185B}
+.split{display:flex;width:100%;height:6px;border-radius:3px;overflow:hidden;background:var(--line);margin-top:4px}.split i{display:block;height:100%;background:var(--accent)}.split i+i{background:#C2185B}
+.warn{border-color:#C2185B;background:color-mix(in srgb,#C2185B 9%,var(--surface));margin-top:16px}.warn p{margin:4px 0}
+.runbox{margin:0 0 12px}.runstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin-top:12px}
+.runstats div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px}.runstats b{display:block;font:700 1.25rem/1.1 Georgia,serif;color:var(--accent)}.runstats span{font-size:.74rem;color:var(--muted);line-height:1.25;display:block}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px}.chips button{min-height:36px;padding:4px 12px;border-radius:99px;font-size:.85rem}.chips button[aria-pressed="true"]{background:var(--text);border-color:var(--text);color:var(--bg)}
+details.mwrap{border:1px solid var(--line);border-radius:14px;padding:0 12px 12px;background:var(--surface)}details.mwrap>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;align-items:center;list-style:none}details.mwrap>summary::-webkit-details-marker{display:none}
+details.mwrap>summary::after{content:"";margin-left:auto;width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg)}details.mwrap[open]>summary::after{transform:rotate(-135deg)}
+.mrow .pmain strong{white-space:normal}.mrow>summary{min-height:50px}.mrow .pills .tag{font-size:.74rem;padding:1px 8px}.sub{font-size:.85rem;margin:2px 0}
+.log{font-size:.82rem;line-height:1.5}.log p{margin:2px 0;max-width:none}
 </style>
 </head>
 <body>
@@ -44,12 +59,15 @@ button{cursor:pointer;font-weight:600}button.main{background:var(--accent);borde
 <div id="app" hidden>
 <div class="top"><h1>N'Daliri admin</h1><div class="act" style="margin:0"><button id="refresh" type="button">Refresh</button><button id="out" type="button">Lock</button></div></div>
 <p id="msg" role="alert"></p>
-<div class="stats" id="stats"></div>
-<h2>Reported profiles</h2><div class="list" id="reports"></div>
-<h2>Requests for paid help</h2><div class="list" id="requests"></div>
-<h2>Couples to call</h2><div class="list" id="couples"></div>
-<h2>Matching report</h2><div class="act" style="margin:0 0 12px"><button id="run" type="button" class="main">Run matching now</button></div><div class="list" id="matches"></div>
-<h2>Profiles</h2>
+<div id="warn"></div>
+<div id="stats"></div>
+<h2 id="rep-h">Reported profiles</h2><div class="list" id="reports"></div>
+<h2 id="req-h">Requests for paid help</h2><div class="list" id="requests"></div>
+<h2 id="cpl-h">Couples to call</h2><div class="list" id="couples"></div>
+<h2 id="mat-h">Matching report</h2>
+<div class="card runbox"><div class="act" style="margin:0;align-items:center"><button id="run" type="button" class="main">Run matching now</button><span id="runnote" class="muted" role="status">People who are already connected or waiting for an answer are skipped.</span></div><div id="runsum"></div></div>
+<details class="mwrap" id="mwrap"><summary id="msum">Matches</summary><div class="chips" id="mchips"></div><div class="list" id="matches"></div><div class="pager" id="mmore"></div></details>
+<h2 id="ppl-h">Profiles</h2>
 <div class="bar"><input id="find" type="search" placeholder="Search name, town or phone" aria-label="Search">
 <select id="who" aria-label="Man or woman"><option value="">Everyone</option><option value="man">Men</option><option value="woman">Women</option><option value="none">Not set</option></select>
 <select id="status" aria-label="Status"><option value="">Any status</option><option value="flagged">Paused</option><option value="public">Visible</option><option value="hidden">Hidden</option><option value="confirmed">Confirmed</option><option value="unconfirmed">Not confirmed</option><option value="nophoto">No photo</option><option value="noprofile">No profile written</option><option value="matching">Matching on</option></select>
@@ -59,6 +77,7 @@ button{cursor:pointer;font-weight:600}button.main{background:var(--accent);borde
 <div class="pager" id="pg1"></div>
 <div class="list" id="people"></div>
 <div class="pager" id="pg2"></div>
+<h2>Admin activity</h2><details class="card"><summary>Last 40 actions (who did what, and when)</summary><div class="log" id="audit"></div></details>
 </div>
 </main>
 <script>
@@ -71,10 +90,15 @@ async function act(path,body){try{await api(path,body);await load()}catch(x){$("
 const phone=u=>{const a=el("a","+"+u.phone);a.href="tel:+"+u.phone;return a};
 const person=u=>{const p=el("p");p.append(el("strong",u.name+", "+u.age),el("span"," "+(u.gender||"not set")+" · ","muted"),phone(u));return p};
 function render(){
- const {users,interests,matches,waiting}=data,by=new Map(users.map(u=>[u.id,u]));
- const likes=new Set(interests.map(i=>i.from_id+">"+i.to_id));
+ const {users,matches}=data,by=new Map(users.map(u=>[u.id,u])),C=data.counts,pct=(n,d)=>d?Math.round(100*n/d)+"%":"0%";
+ const w=$("#warn");w.textContent="";if((data.security||[]).length){const c=el("div",null,"card warn");c.append(el("strong","Fix this soon: your site is not as safe as it should be"));data.security.forEach(t=>c.append(el("p",t)));w.append(c)}
  const st=$("#stats");st.textContent="";
- [["People",users.length],["Men",users.filter(u=>u.gender==="man").length],["Women",users.filter(u=>u.gender==="woman").length],["Matching on",users.filter(u=>u.matching).length],["Awaiting answers",matches.filter(m=>m.status==="proposed").length],["Both said yes",matches.filter(m=>m.connected_at).length],["Waiting their turn",waiting],["Reports",matches.filter(m=>m.reported_at).length],["Mutual interest",interests.filter(i=>i.from_id<i.to_id&&likes.has(i.to_id+">"+i.from_id)).length]].forEach(([l,n])=>{const c=el("div",null,"card stat");c.append(el("b",n),el("span",l,"muted"));st.append(c)});
+ const jump=id=>()=>$(id).scrollIntoView({behavior:"smooth",block:"start"}),filt=(g,x)=>()=>{$("#who").value=g||"";$("#status").value=x||"";page=1;people();$("#find").scrollIntoView({behavior:"smooth",block:"center"})},mf=f=>()=>{mfilter=f;mshown=12;$("#mwrap").open=true;renderMatches();$("#mat-h").scrollIntoView({behavior:"smooth"})};
+ const group=(title,cards)=>{st.append(el("h3",title,"gh"));const g=el("div",null,"stats");
+  cards.forEach(([label,n,sub,go,hot])=>{const x=el("button",null,"stat"+(hot&&n?" alert":""));x.type="button";x.append(el("span",label,"sl"),el("b",(n||0).toLocaleString()),el("small",sub||"","muted"));if(go)x.onclick=go;else x.disabled=true;if(label==="Men"||label==="Women"){const sp=el("span",null,"split"),m=C.men,f=C.women,t=Math.max(1,m+f);const i1=el("i"),i2=el("i");i1.style.width=(100*m/t)+"%";i2.style.width=(100*f/t)+"%";sp.append(i1,i2);if(label==="Men")x.append(sp)}g.append(x)});st.append(g)};
+ group("People",[["People",C.total,"+"+C.new_week+" in the last 7 days",filt("","")],["Men",C.men,pct(C.men,C.total)+" of people",filt("man","")],["Women",C.women,pct(C.women,C.total)+" of people",filt("woman","")],["Profile written",C.profiles,(C.total-C.profiles)+" still to write",filt("","noprofile")],["Visible to others",C.visible,"shown on Browse",filt("","public")],["Have a photo",C.photos,(C.total-C.photos)+" without",filt("","nophoto")],["Confirmed",C.confirmed,"badge given",filt("","confirmed")]]);
+ group("Matching",[["Matching on",C.matching_on,"want matches",filt("","matching")],["Picked, waiting",C.suggested,"AI picks not sent yet"],["Awaiting answers",C.awaiting,"sent, no reply yet",mf("proposed")],["Both said yes",C.connected,"chats opened",mf("yes")],["Liked each other",C.mutual,"mutual interest"],["Couples to call",C.to_call,C.couples+" agreed to meet",jump("#cpl-h"),1]]);
+ group("Needs your attention",[["Profile reports",C.profile_reports,"open",jump("#rep-h"),1],["Help requests",C.requests,"open",jump("#req-h"),1],["Reported matches",C.reported_matches,"from a chat",mf("reported"),1],["Paused accounts",C.paused,"",filt("","flagged")]]);
  const rb=$("#reports");rb.textContent="";const reps=data.reports.filter(r=>by.has(r.to_id));if(!reps.length)rb.append(el("p","No reports.","muted"));
  reps.forEach(r=>{const u=by.get(r.to_id),c=el("div",null,"card");c.append(person(u),el("p",r.bio||""),el("p","Reported by "+(by.get(r.from_id)||{}).name+": "+(r.reason||"no reason given")));
   const row=el("div",null,"act"),p=el("button","Pause account","main"),x=el("button","Dismiss");p.type=x.type="button";p.onclick=()=>act("user",{id:u.id,action:"pause"});x.onclick=()=>act("user",{id:u.id,action:"dismiss"});row.append(p,x);c.append(row);rb.append(c)});
@@ -93,16 +117,49 @@ function render(){
   const row=el("div",null,"act");row.style.alignItems="center";row.append(l,b);c.append(n,row);host.append(c)};
  joined.filter(m=>!m.called).forEach(m=>mk(m,cb));
  const dn=joined.filter(m=>m.called);if(dn.length){const d=el("details");d.append(el("summary","Already called ("+dn.length+")"));dn.forEach(m=>mk(m,d));cb.append(d)}
- const mb=$("#matches");mb.textContent="";if(!matches.length)mb.append(el("p","No matches sent yet.","muted"));
- const F={going_well:"going well",not_for_me:"not for them",not_met:"not met yet"},Y=v=>v?"said yes":"no answer";
- matches.forEach(m=>{const A=by.get(m.a),B=by.get(m.b);if(!A||!B)return;const c=el("div",null,"card");
-  c.append(el("span",m.reported_at?"Reported":m.status,m.reported_at||m.status==="connected"?"tag hot":"tag"),el("span",m.rating,"tag"),person(A),el("p",m.a_feedback?"Says: "+F[m.a_feedback]:Y(m.a_yes),"muted"),person(B),el("p",m.b_feedback?"Says: "+F[m.b_feedback]:Y(m.b_yes),"muted"),el("p","In common: "+(m.common_a||"")));
-  if(m.concern)c.append(el("p","AI says check: "+m.concern));
+ renderMatches();
+ const au=$("#audit");au.textContent="";if(!(data.audit||[]).length)au.append(el("p","Nothing yet.","muted"));data.audit.forEach(a=>au.append(el("p",new Date(a.at).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+" \u00b7 "+a.action+(a.target?" \u00b7 #"+a.target:"")+(a.detail?" \u00b7 "+a.detail:""))));
+ people()}
+let mfilter="all",mshown=12;
+const MST={proposed:"Awaiting",yes:"Both said yes",closed:"Closed",reported:"Reported"},MF=[["all","All"],["proposed","Awaiting"],["yes","Both said yes"],["closed","Closed"],["reported","Reported"]];
+const mstate=m=>m.reported_at?"reported":m.status==="proposed"?"proposed":m.connected_at?"yes":"closed";
+const FB={going_well:"going well",not_for_them:"not for them",not_for_me:"not for them",not_met:"not met yet"};
+// one short line per match; tap it to open the details. The whole list folds away after a run.
+function renderMatches(){
+ const by=new Map(data.users.map(u=>[u.id,u])),all=data.matches.filter(m=>by.has(m.a)&&by.has(m.b));
+ const cnt=k=>k==="all"?all.length:all.filter(m=>mstate(m)===k).length;
+ $("#msum").textContent="Matches ("+all.length+")"+(cnt("proposed")?" \u00b7 "+cnt("proposed")+" awaiting":"");
+ const ch=$("#mchips");ch.textContent="";MF.forEach(([k,t])=>{const x=el("button",t+" "+cnt(k));x.type="button";x.setAttribute("aria-pressed",k===mfilter);x.onclick=()=>{mfilter=k;mshown=12;renderMatches()};ch.append(x)});
+ const box=$("#matches"),rows=all.filter(m=>mfilter==="all"||mstate(m)===mfilter);box.textContent="";
+ if(!rows.length)box.append(el("p",all.length?"Nothing in this group.":"No matches sent yet.","muted"));
+ rows.slice(0,mshown).forEach(m=>box.append(mrow(m,by)));
+ const mm=$("#mmore");mm.textContent="";
+ if(rows.length>mshown){const x=el("button","Show more ("+(rows.length-mshown)+" left)");x.type="button";x.onclick=()=>{mshown+=12;renderMatches()};mm.append(x)}}
+function mrow(m,by){
+ const A=by.get(m.a),B=by.get(m.b),k=mstate(m),d=el("details",null,"prow mrow"),sm=el("summary");
+ const mid=el("span",null,"pmain");mid.append(el("strong",A.name+" & "+B.name),el("small",A.age+" and "+B.age+" \u00b7 "+new Date(m.proposed_at||m.created_at).toLocaleDateString("en-GB",{day:"numeric",month:"short"})));
+ const pills=el("span",null,"pills");pills.append(el("span",MST[k],k==="yes"||k==="reported"?"tag hot":"tag"),el("span",m.rating,"tag opt"));
+ sm.append(mid,pills,el("span",null,"chev"));d.append(sm);let built=false;
+ d.addEventListener("toggle",()=>{if(!d.open||built)return;built=true;const c=el("div",null,"pbody"),Y=v=>v?"said yes":"no answer yet";
+  c.append(person(A),el("p",m.a_feedback?"Says: "+FB[m.a_feedback]:Y(m.a_yes),"sub muted"),person(B),el("p",m.b_feedback?"Says: "+FB[m.b_feedback]:Y(m.b_yes),"sub muted"));
+  if(m.common_a)c.append(el("p","In common: "+m.common_a,"sub"));
+  if(m.concern)c.append(el("p","AI says check: "+m.concern,"sub"));
   if(m.chat_flag)c.append(el("p","A message asking about money was blocked.","tag hot"));
   if(m.shared&&m.shared.length)c.append(el("p","Number shared by "+m.shared.map(i=>(by.get(i)||{}).name).join(" and "),"tag"));
-  if(m.reported_at)c.append(el("p","Reported by "+(by.get(m.reported_by)||{}).name+": "+(m.report||"no reason given")));
-  mb.append(c)});
- people()}
+  if(m.reported_at)c.append(el("p","Reported by "+(by.get(m.reported_by)||{}).name+": "+(m.report||"no reason given"),"sub"));
+  d.append(c)});
+ return d}
+function showRun(r){
+ const box=$("#runsum"),note=$("#runnote");box.textContent="";
+ if(r.busy){note.textContent="A matching run is already in progress. Try again in a minute.";return}
+ note.textContent="Last run at "+new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})+". Results are folded below.";
+ const g=el("div",null,"runstats");
+ [["Pairs rated",r.made,"New comparisons made by the AI"],["Matches proposed",r.proposed,"Both people were texted"],["People texted",r.told,"Told about profiles picked for them"],["Skipped",r.settled,"Already connected or waiting for an answer"],["Next run",r.later,"Run handles 10 people at a time"],["Nothing new",r.nothingNew,"Everyone suitable already rated"]].forEach(([l,n,t])=>{const c=el("div");c.append(el("b",n||0),el("span",l+": "+t));g.append(c)});
+ box.append(g);
+ const t=[];if(!r.men||!r.women)t.push("Matching needs at least one man and one woman who finished a profile and turned on \"Find matches for me\" ("+(r.men||0)+" men, "+(r.women||0)+" women ready now).");
+ if(r.optedout)t.push(r.optedout+" finished profile(s) have matching switched off.");
+ if(r.errors&&r.errors.length)t.push("Problem: "+r.errors[0]);
+ t.forEach(x=>box.append(el("p",x,"sub muted")))}
 let page=1,busy=0;
 async function people(){
  const box=$("#people"),mine=++busy,qs=new URLSearchParams({q:$("#find").value.trim(),gender:$("#who").value,status:$("#status").value,sort:$("#sort").value,size:$("#size").value,page});
@@ -144,16 +201,9 @@ function row(u){
   c.append(act1);d.append(c)});
  return d}
 $("#login").onsubmit=e=>{e.preventDefault();key=$("#key").value;$("#err").textContent="";load()};
-$("#refresh").onclick=load;$("#run").onclick=async()=>{$("#run").disabled=true;$("#msg").textContent="Matching…";
- try{const r=await api("run",{});await load();let t;
-  if(r.busy)t="A matching run is already in progress. Try again in a minute.";
-  else{t=r.made+" new pairings rated, "+r.proposed+" matches proposed. People ready to match: "+(r.men||0)+" men, "+(r.women||0)+" women.";
-   if(!r.men||!r.women)t+=" Matching needs at least one man and one woman who finished a profile and turned on \"Find matches for me\".";
-   else if(!r.made&&!r.errors.length)t+=" No new pairs to rate: everyone ready has already been compared.";
-   if(r.optedout)t+=" "+r.optedout+" finished profile(s) have matching switched off.";
-   if(r.errors.length)t+=" Problem: "+r.errors[0]}
-  $("#msg").textContent=t}catch(x){$("#msg").textContent=x.message}
- $("#run").disabled=false};let typing;$("#find").oninput=()=>{clearTimeout(typing);typing=setTimeout(()=>{page=1;people()},300)};["#who","#status","#sort","#size"].forEach(i=>$(i).onchange=()=>{page=1;people()});
+$("#refresh").onclick=load;$("#run").onclick=async()=>{const b=$("#run");b.disabled=true;$("#runsum").textContent="";$("#runnote").textContent="Matching\u2026 this can take a minute.";
+ try{const r=await api("run",{});await load();showRun(r);$("#mwrap").open=false}catch(x){$("#runnote").textContent=x.message}
+ b.disabled=false};let typing;$("#find").oninput=()=>{clearTimeout(typing);typing=setTimeout(()=>{page=1;people()},300)};["#who","#status","#sort","#size"].forEach(i=>$(i).onchange=()=>{page=1;people()});
 $("#out").onclick=()=>{try{sessionStorage.removeItem("ndk")}catch(e){}location.reload()};
 if(key)load();
 </script>
