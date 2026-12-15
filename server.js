@@ -86,7 +86,7 @@ app.post('/api/verify',lim(20),wrap(async(q,s)=>{
   if(o.hash!==sign(p+String(code).trim()))return s.status(400).json({error:'That code is not right.'});
   await pool.query('delete from otps where phone=$1',[p]);
   if((await pool.query('select 1 from blocked where phone=$1',[sign('blocked'+p)])).rowCount)return s.status(403).json({error:'This number cannot be used to join. Please contact us.'});
-  const u=(await pool.query(`insert into users(phone,name,age,lang,gender,pw,setup,consent_at,consent_v) values($1,$2,$3,$4,$5,$6,false,now(),'2026-12') on conflict(phone) do update set confirmed=users.confirmed and users.name=$2 and users.age=$3,name=$2,age=$3,lang=$4,gender=coalesce(users.gender,$5),pw=$6,pw_fails=0,pw_lock=null,consent_at=now(),consent_v='2026-12',sess=users.sess+1,last_seen=now(),inactive_warned=null returning id,bio,sess`,[p,n,a,lang,gender,await hashPw(q.body.password)])).rows[0];
+  const u=(await pool.query(`insert into users(phone,name,age,lang,gender,pw,setup,public,matching,consent_at,consent_v) values($1,$2,$3,$4,$5,$6,false,true,true,now(),'2026-12') on conflict(phone) do update set confirmed=users.confirmed and users.name=$2 and users.age=$3,name=$2,age=$3,lang=$4,gender=coalesce(users.gender,$5),pw=$6,pw_fails=0,pw_lock=null,consent_at=now(),consent_v='2026-12',sess=users.sess+1,last_seen=now(),inactive_warned=null returning id,bio,sess`,[p,n,a,lang,gender,await hashPw(q.body.password)])).rows[0];
   setSess(s,u.id,q.body.remember!==false,u.sess);
   s.json({ok:true,bio:u.bio});
 }));
@@ -174,8 +174,8 @@ app.post('/api/details',lim(30),wrap(async(q,s)=>{
 app.post('/api/setup',lim(20),wrap(async(q,s)=>{
   const id=uid(q);if(!id)return s.status(401).json({error:'Please sign in first.'});
   const b=q.body;
-  await pool.query('update users set public=$1 and not flagged,matching=$2 and not flagged,town=$3,religion=$4,work=$5,setup=true where id=$6',[!!b.public,!!b.matching,tagText(b.town),faith(b.religion),tagText(b.work),id]);
-  if(b.matching)matchSoon();s.json({ok:true});
+  await pool.query('update users set religion=$1,setup=true where id=$2',[faith(b.religion),id]);
+  matchSoon();s.json({ok:true});
 }));
 // Deletes the person and, with them, their chats, photo, interests and requests
 app.post('/api/account/delete',lim(10),wrap(async(q,s)=>{

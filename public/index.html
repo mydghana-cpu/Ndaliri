@@ -234,7 +234,6 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
 .tile{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;min-height:112px;padding:12px 6px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:var(--text);font:inherit;cursor:pointer}
 .tile svg{color:var(--accent)}.tile strong{font-size:.9rem;line-height:1.2}.tile small{font-size:.72rem;color:var(--muted);line-height:1.25}
-.helpgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.helpgrid .fcard2{display:flex;flex-direction:column;margin:0}.helpgrid .btn{margin-top:auto}.price{font-weight:700;color:var(--accent)}
 .chatrow,.chatrow:hover{background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:12px;margin:0 0 10px}
 .chatrow.has-new{border-color:var(--pop)}
 .ncard summary{cursor:pointer;font:700 1.1rem/1.3 Literata,Georgia,serif;min-height:32px}.ncard p{margin:8px 0 0;font-size:.95rem}
@@ -357,16 +356,11 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 <div id="chats" hidden></div>
 <div id="done" class="bio" hidden>
 <div id="finish" class="fcard" hidden>
-<h3>Last step</h3>
-<p>Nobody sees you until you choose.</p>
-<label class="chk"><input id="fpub" type="checkbox"> <span><strong>Show my profile</strong><br>Visitors see my name, age, headline and tags. Members also see my bio.</span></label>
-<label class="chk"><input id="fmm" type="checkbox"> <span><strong>Find me matches</strong><br>Text me about them. Matches see my first name, age and bio.</span></label>
-<div class="row">
-<div><label for="town">Town (optional)</label><input id="town" maxlength="30" placeholder="Tamale"></div>
-<div><label for="religion">Religion (optional)</label><select id="religion"><option value="">Prefer not to say</option><option>Muslim</option><option>Christian</option><option>Traditional</option><option>Other</option></select></div>
-<div><label for="work">Work (optional)</label><input id="work" maxlength="30" placeholder="Teacher"></div>
-</div>
-<button class="btn" id="fsave" type="button">Save and see people</button><p class="err" id="fmsg" role="alert"></p>
+<h3>One last thing</h3>
+<p>Your profile is live so you can be seen and matched. You can pause it or change anything from the menu and your profile page.</p>
+<label for="religion">Religion (optional)</label><select id="religion"><option value="">Prefer not to say</option><option>Muslim</option><option>Christian</option><option>Traditional</option><option>Other</option></select>
+<p class="muted" style="font-size:.85rem;margin:6px 0 12px">Signed-in members see this on your card and it helps us match you. Leave it as it is if you would rather not say.</p>
+<button class="btn" id="fsave" type="button">Continue</button><p class="err" id="fmsg" role="alert"></p>
 </div>
 <h3 id="pn"></h3>
 <p class="muted" id="pa"></p>
@@ -409,11 +403,11 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 <dialog id="notices" aria-label="Notice"><button type="button" class="ic" data-close aria-label="Close">&times;</button>
 <details id="n0" class="fcard2 ncard"><summary>Privacy</summary>
 <p><strong>What we keep.</strong> Your first name, age, whether you are a man or a woman, your phone number, a password (stored in scrambled form, never as readable text) and the profile written from your interview. Town, religion and work are optional. Religion is sensitive personal information: we keep it only if you add it, it shows as a tag on your card, and you can remove it any time under Profile settings. A photo is optional.</p>
-<p><strong>Who sees what.</strong> Your profile is shown to others only if you tick the box that allows it, and you can untick it at any time. Visitors see only your first name, age, man or woman and headline. Signed-in members also see your town, religion and work tags. Signed-in members also see your bio. Your phone number is never shown to visitors. A match gets it only if you both tap "Let's meet", or if you choose "Share my number" in your chat, which sends it straight away, even if they have not shared theirs. Your photo is never on your profile: a person you are chatting with sees it only after you both choose to share, and either of you can hide it again. The chat shows the photo clean, and a copy saved to a device is stamped with the saver's name, but we cannot stop a screenshot.</p>
+<p><strong>Who sees what.</strong> Your profile is shown to others by default so that you can be seen and matched. You can hide it, or pause it, from the menu at any time. Visitors see only your first name, age, man or woman and headline. Signed-in members also see your town, religion and work tags. Signed-in members also see your bio. Your phone number is never shown to visitors. A match gets it only if you both tap "Let's meet", or if you choose "Share my number" in your chat, which sends it straight away, even if they have not shared theirs. Your photo is never on your profile: a person you are chatting with sees it only after you both choose to share, and either of you can hide it again. The chat shows the photo clean, and a copy saved to a device is stamped with the saver's name, but we cannot stop a screenshot.</p>
 <p><strong>Reports.</strong> If you report someone, the chat ends and you will not see each other again. Our team reads the report and decides what to do. Nobody is paused automatically.</p>
 <p><strong>The N'Daliri team.</strong> We can see your details, who you say you are interested in, and your requests for help. We are told when two people agree to meet or both share their numbers, so we can follow up. Our team cannot read your chats on the admin page. Everything the team does to a member on the admin page is written in a log.</p>
 <p><strong>ID check (optional).</strong> To get the Confirmed badge you can send a photo of your Ghana Card and a selfie. Only our team sees them, they are saved encrypted, and we delete them as soon as we decide (or after 30 days if nobody has looked). We never read or keep your card number, and you may cover it. We keep only the result: confirmed or not.</p>
-<p><strong>AI and other services.</strong> Your interview answers are sent to an AI service (Anthropic, a company outside Ghana) to write your profile; we do not keep the conversation, only the finished profile. If you turn on matching, the same service compares your profile, town, religion and work with others to pick profiles for you, and it checks each photo you add. Nobody is introduced unless you both say yes. Texts are sent through Arkesel and the site is hosted on Render. We use your number only to send sign-in codes and updates about your matches and chats.</p>
+<p><strong>AI and other services.</strong> Your interview answers are sent to an AI service (Anthropic, a company outside Ghana) to write your profile; we do not keep the conversation, only the finished profile. Matching is on by default (you can turn it off in the menu). While it is on, the same service compares your profile, town, religion and work with others to pick profiles for you, and it checks each photo you add. Nobody is introduced unless you both say yes. Texts are sent through Arkesel and the site is hosted on Render. We use your number only to send sign-in codes and updates about your matches and chats.</p>
 <p><strong>Texts and links.</strong> Our texts carry no links. When you open N'Daliri after a text, it takes you straight to what the text was about.</p>
 <p><strong>How long we keep it.</strong> Messages between matched members are deleted after 30 days. Sign-in codes expire in 10 minutes, and you stay signed in for at most 90 days. Accounts not used for 12 months are deleted after a warning text. Photos are saved encrypted. A chat stays open until one of you ends or reports it, and the other person can see when you have read their messages. An automatic check blocks requests for money. If you delete your account, your profile, photo, interests, requests and chats are removed. If an account was paused after a report, we keep only a scrambled copy of the number so it cannot join again.</p>
 <p><strong>Your rights.</strong> You can download a copy of your data, pause your profile and delete your account from the menu, block anyone from a chat, and correct your details under Profile settings. You can also email harrunalansah@gmail.com to see, correct or delete your data, or to ask us to stop using it. If you think we have not handled your data properly, you can complain to Ghana's Data Protection Commission.</p></details>
@@ -600,7 +594,6 @@ async function loadMatch(){try{const r=await fetch("/api/match");if(!r.ok)return
     b.innerHTML=svg[icon];make(b,"strong",label);make(b,"small",sub)})}
   const w=row(c);openChat(w);someoneNew(w);problem(c)}
  else{const c=card();make(c,"p","You are chatting with","kicker");head(c,m,false);const w=row(c);openChat(w);someoneNew(w)}
- helpCards(box);
  chatList(chats)
 }catch(e){}}
 // new messages show up without reloading
@@ -659,7 +652,7 @@ $("#intro").addEventListener("submit",async e=>{e.preventDefault();
  $("#sub").disabled=false;
 });
 $("#vf").onclick=async()=>{$("#e3").textContent="";$("#vf").disabled=true;
- try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done");pubFlag=false;setAuto(false);const r=await api("/api/verify",{phone:$("#ph").value,code:$("#code").value,name:$("#name").value.trim(),age:+$("#age").value,gender:$("#gender").value,password:$("#pw").value});
+ try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done");pubFlag=true;setAuto(true);const r=await api("/api/verify",{phone:$("#ph").value,code:$("#code").value,name:$("#name").value.trim(),age:+$("#age").value,gender:$("#gender").value,password:$("#pw").value});
   if(r.bio){bio=r.bio;show($("#name").value.trim(),$("#age").value)}else photoStep()
  }catch(x){$("#e3").textContent=x.message}
  $("#vf").disabled=false};
@@ -803,19 +796,11 @@ async function showContact(kind){const box=$("#hcontact"),row=box.querySelector(
   box.querySelector(".hint").textContent=[c.phone,c.email].filter(Boolean).join(" \u00b7 ");box.hidden=!row.children.length}catch(e){}}
 $("#hsend").onclick=async()=>{$("#hsend").disabled=true;try{const r=await api("/api/request",{kind:helpFor.kind,id:helpFor.id,note:$("#hnote").value});$("#hmsg").textContent=r.again?"We already have your request. We will call you.":"Thank you. We will call you on your phone."}catch(x){$("#hmsg").textContent=x.message;$("#hsend").disabled=false}};
 document.querySelectorAll("[data-help]").forEach(b=>b.onclick=()=>openHelp(b.dataset.help));
-// ---- paid help, as cards ----
-let feeList;
-function helpCards(box){make(box,"h3","Help from our team");const wrap=make(box,"div","","helpgrid");
- [["meet","Meeting setup","We arrange a safe time and place for you both."],["counsel","Counselling","Talk privately about relationships and marriage plans."]].forEach(([kind,title,line])=>{
-  const c=make(wrap,"article","","fcard2");make(c,"h4",title);make(c,"p",line);const price=make(c,"p","Paid service","price");
-  const b=make(c,"button","Request","btn");b.type="button";b.setAttribute("aria-label","Request "+title.toLowerCase());b.onclick=()=>openHelp(kind);
-  (feeList||=fetch("/api/fees").then(r=>r.json())).then(f=>{price.textContent=f[kind]||"Paid: we tell you the fee first"}).catch(()=>{feeList=null})})}
 // ---- after the profile is written: who sees it, and the tags ----
 async function finishCard(){try{const u=await (await fetch("/api/me")).json();$("#finish").hidden=u.setup!==false;
- if(u.setup===false)["town","religion","work"].forEach(k=>{if(!$("#"+k).value)$("#"+k).value=u[k]||""})}catch(e){}}
+ if(u.setup===false&&!$("#religion").value)$("#religion").value=u.religion||""}catch(e){}}
 $("#fsave").onclick=async()=>{$("#fsave").disabled=true;$("#fmsg").textContent="";
- try{const pub=$("#fpub").checked,mm=$("#fmm").checked;await api("/api/setup",{public:pub,matching:mm,town:$("#town").value,religion:$("#religion").value,work:$("#work").value});
-  pubFlag=pub;$("#pub").checked=pub;setAuto(mm);$("#finish").hidden=true;location.hash="#match"}catch(x){$("#fmsg").textContent=x.message}$("#fsave").disabled=false};
+ try{await api("/api/setup",{religion:$("#religion").value});$("#finish").hidden=true;location.hash="#match"}catch(x){$("#fmsg").textContent=x.message}$("#fsave").disabled=false};
 // ---- delete my account ----
 document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>{if($("#menu").open)$("#menu").close();$("#byepw").value="";$("#byemsg").textContent="";$("#bye").showModal()});
 $("#byego").onclick=async()=>{$("#byego").disabled=true;$("#byemsg").textContent="";
