@@ -1,11 +1,13 @@
 const express=require('express'),{Pool}=require('pg'),crypto=require('crypto'),rateLimit=require('express-rate-limit'),Jimp=require('jimp');
 const E=process.env;
 const pool=new Pool({connectionString:E.DATABASE_URL,ssl:E.DATABASE_URL&&!/localhost|127\.0\.0\.1/.test(E.DATABASE_URL)?{rejectUnauthorized:false}:false});
+const PK=E.PHOTO_KEY&&E.PHOTO_KEY.length>=24?require('crypto').createHash('sha256').update(E.PHOTO_KEY).digest():null;
 const WEAK=!E.SESSION_SECRET||E.SESSION_SECRET.length<24||/change-me/i.test(E.SESSION_SECRET);
 const WEAKADMIN=!E.ADMIN_KEY||E.ADMIN_KEY.length<12||/change-me/i.test(E.ADMIN_KEY);
 const secWarnings=()=>{const w=[];
   if(WEAK)w.push('SESSION_SECRET is missing, short or still the example text. Anyone who knows it can sign in as any member. Set a long random one in Render (at least 24 characters).');
   if(WEAKADMIN)w.push('ADMIN_KEY is missing, short or still the example text. Set a long private one in Render (at least 12 characters).');
+  if(!PK)w.push('PHOTO_KEY is not set, so photos are saved without protection. Add a long private PHOTO_KEY (at least 24 characters) in Render, and keep a copy somewhere safe: without it, saved photos cannot be opened.');
   return w};
 secWarnings().forEach(x=>console.error('SECURITY WARNING:',x));
 const CSP="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'";
@@ -14,10 +16,20 @@ const secure=(q,s,next)=>{
   s.set({'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','Permissions-Policy':'geolocation=()','Strict-Transport-Security':'max-age=15552000','Content-Security-Policy':CSP});
   if(q.method!=='GET'&&q.method!=='HEAD'&&q.headers.origin){let h;try{h=new URL(q.headers.origin).host}catch(e){}if(h!==q.headers.host)return s.status(403).json({error:'Request blocked.'})}
   next()};
-const app=express();app.set('trust proxy',1);app.disable('x-powered-by');app.use(secure);app.use('/api/photo',express.json({limit:'600kb'}));app.use(express.json({limit:'50kb'}));app.use(express.static('public',{extensions:['html']}));
+// Sign-in cookie: id.sessionNumber.issuedAt.remember.signature. It expires (90 days if 'remember me', otherwise 1 day) and stops working
+// the moment the member's session number changes (sign-out, new password, pause by the team).
+const tokSig=(id,sv,iat,r)=>require('crypto').createHmac('sha256',E.SESSION_SECRET||'dev').update('sess|'+[id,sv,iat,r].join('.')).digest('hex');
+const readTok=req=>{const m=(req.headers.cookie||'').match(/(?:^|;\s*)nd=(\d+)\.(\d+)\.(\d+)\.([01])\.([a-f0-9]{64})(?:;|$)/);if(!m)return null;
+  const [,id,sv,iat,r,sig]=m,want=tokSig(id,sv,iat,r),age=Date.now()/1000-(+iat);
+  if(sig.length!==want.length||!require('crypto').timingSafeEqual(Buffer.from(sig),Buffer.from(want)))return null;
+  if(age<-60||age>(r==='1'?90*86400:86400))return null;return{id:+id,sv:+sv}};
+const sessionCheck=async(q,s,next)=>{const t=readTok(q);
+  if(t){try{const r=await pool.query('select sess from users where id=$1',[t.id]);if(r.rows[0]&&r.rows[0].sess===t.sv)q._uid=t.id}catch(e){console.error('session check',e.message)}}
+  next()};
+const app=express();app.set('trust proxy',1);app.disable('x-powered-by');app.use(secure);app.use('/api/photo',express.json({limit:'600kb'}));app.use(express.json({limit:'50kb'}));app.use(express.static('public',{extensions:['html']}));app.use('/api',sessionCheck);
 const sign=v=>crypto.createHmac('sha256',E.SESSION_SECRET||'dev').update(v).digest('hex');
 const phoneOf=p=>{p=String(p||'').replace(/\D/g,'');if(p.startsWith('0'))p='233'+p.slice(1);return /^233\d{9}$/.test(p)?p:null};
-const uid=req=>{const m=(req.headers.cookie||'').match(/nd=(\d+)\.([a-f0-9]+)/);return m&&sign(m[1])===m[2]?+m[1]:null};
+const uid=req=>req._uid||null;
 const lim=n=>rateLimit({windowMs:600000,max:n,standardHeaders:true,message:{error:'Too many tries. Please wait a few minutes.'}});
 const signedIn0=(q,s,next)=>{q.me=uid(q);if(!q.me)return s.status(401).json({error:'Please sign in first.'});next()};
 const wrap=f=>(q,s)=>f(q,s).catch(e=>{console.error(e);s.status(500).json({error:'Something went wrong. Please try again.'})});
@@ -25,7 +37,7 @@ const scrypt=require('util').promisify(crypto.scrypt);
 const hashPw=async pw=>{const salt=crypto.randomBytes(16);return salt.toString('hex')+':'+(await scrypt(pw,salt,32)).toString('hex')};
 const okPw=async(pw,h)=>{const [sa,k]=String(h||'').split(':');if(!sa||!k)return false;const d=await scrypt(String(pw),Buffer.from(sa,'hex'),32),b=Buffer.from(k,'hex');return d.length===b.length&&crypto.timingSafeEqual(d,b)};
 const pwOk=p=>typeof p==='string'&&p.length>=8&&p.length<=100;
-const setSess=(s,id,remember)=>s.setHeader('Set-Cookie',`nd=${id}.${sign(String(id))}; HttpOnly; Secure; SameSite=Lax; Path=/${remember?`; Max-Age=${60*60*24*90}`:''}`);
+const setSess=(s,id,remember,sv)=>{const iat=Math.floor(Date.now()/1000),r=remember?1:0;s.setHeader('Set-Cookie',`nd=${id}.${sv||0}.${iat}.${r}.${tokSig(id,sv||0,iat,r)}; HttpOnly; Secure; SameSite=Lax; Path=/${remember?`; Max-Age=${90*86400}`:''}`)};
 
 async function sms(to,msg){
   if(!E.ARKESEL_API_KEY){console.log('[dev] SMS to',to,':',msg);return}
@@ -54,6 +66,10 @@ app.post('/api/otp',lim(8),wrap(async(q,s)=>{
   const p=phoneOf(q.body.phone);if(!p)return s.status(400).json({error:'Enter a Ghana phone number, like 024 123 4567.'});
   const o=(await pool.query('select sent from otps where phone=$1',[p])).rows[0];
   if(o&&Date.now()-new Date(o.sent)<60000)return s.status(429).json({error:'Please wait a minute before asking for another code.'});
+  // at most a few codes per number per day, so nobody can run up our text bill or flood a stranger's phone
+  const oh=sign('otp|'+p);
+  if((await pool.query("select count(*)::int n from otp_log where h=$1 and at>now()-interval '24 hours'",[oh])).rows[0].n>=(+E.OTP_DAILY||5))return s.status(429).json({error:'Too many codes were asked for this number today. Please try again tomorrow.'});
+  await pool.query('insert into otp_log(h) values($1)',[oh]);
   const code=String(crypto.randomInt(100000,1000000));
   await pool.query(`insert into otps(phone,hash,expires,tries,sent) values($1,$2,now()+interval '10 minutes',0,now()) on conflict(phone) do update set hash=$2,expires=now()+interval '10 minutes',tries=0,sent=now()`,[p,sign(p+code)]);
   try{await sms(p,`Your N'Daliri code is ${code}. It expires in 10 minutes.`)}catch(e){console.error(e);return s.status(502).json({error:'We could not send the code. Please try again later.'})}
@@ -70,9 +86,8 @@ app.post('/api/verify',lim(20),wrap(async(q,s)=>{
   if(o.hash!==sign(p+String(code).trim()))return s.status(400).json({error:'That code is not right.'});
   await pool.query('delete from otps where phone=$1',[p]);
   if((await pool.query('select 1 from blocked where phone=$1',[sign('blocked'+p)])).rowCount)return s.status(403).json({error:'This number cannot be used to join. Please contact us.'});
-  const u=(await pool.query(`insert into users(phone,name,age,lang,gender,pw,setup,consent_at,consent_v) values($1,$2,$3,$4,$5,$6,false,now(),'2026-12') on conflict(phone) do update set confirmed=users.confirmed and users.name=$2 and users.age=$3,name=$2,age=$3,lang=$4,gender=coalesce(users.gender,$5),pw=$6,pw_fails=0,pw_lock=null,consent_at=now(),consent_v='2026-12' returning id,bio`,[p,n,a,lang,gender,await hashPw(q.body.password)])).rows[0];
-  const id=String(u.id);
-  setSess(s,id,q.body.remember!==false);
+  const u=(await pool.query(`insert into users(phone,name,age,lang,gender,pw,setup,consent_at,consent_v) values($1,$2,$3,$4,$5,$6,false,now(),'2026-12') on conflict(phone) do update set confirmed=users.confirmed and users.name=$2 and users.age=$3,name=$2,age=$3,lang=$4,gender=coalesce(users.gender,$5),pw=$6,pw_fails=0,pw_lock=null,consent_at=now(),consent_v='2026-12',sess=users.sess+1,last_seen=now(),inactive_warned=null returning id,bio,sess`,[p,n,a,lang,gender,await hashPw(q.body.password)])).rows[0];
+  setSess(s,u.id,q.body.remember!==false,u.sess);
   s.json({ok:true,bio:u.bio});
 }));
 app.post('/api/chat',lim(120),wrap(async(q,s)=>{
@@ -105,14 +120,14 @@ const DUMMY='00'.repeat(16)+':'+'00'.repeat(32);
 app.post('/api/signin',lim(40),wrap(async(q,s)=>{
   const p=phoneOf(q.body.phone),bad={error:'That did not work. Check your number and password. No password yet, or too many tries? Use the code option below.'};
   if(!p||typeof q.body.password!=='string')return s.status(400).json(bad);
-  const u=(await pool.query('select id,name,age,lang,bio,public,gender,matching,pw,pw_lock from users where phone=$1',[p])).rows[0];
+  const u=(await pool.query('select id,name,age,lang,bio,public,gender,matching,pw,pw_lock,sess from users where phone=$1',[p])).rows[0];
   const locked=u&&u.pw_lock&&new Date(u.pw_lock)>new Date(),right=await okPw(q.body.password,(u&&u.pw)||DUMMY);
   if(!u||!u.pw||locked||!right){
     if(u&&u.pw&&!locked)await pool.query(`update users set pw_lock=case when pw_fails+1>=5 then now()+interval '15 minutes' else pw_lock end,pw_fails=case when pw_fails+1>=5 then 0 else pw_fails+1 end where id=$1`,[u.id]);
     return s.status(400).json(bad);
   }
-  await pool.query('update users set pw_fails=0,pw_lock=null where id=$1',[u.id]);
-  setSess(s,u.id,q.body.remember!==false);
+  await pool.query('update users set pw_fails=0,pw_lock=null,last_seen=now(),inactive_warned=null where id=$1',[u.id]);
+  setSess(s,u.id,q.body.remember!==false,u.sess);
   s.json({ok:true,name:u.name,age:u.age,lang:u.lang,bio:u.bio,public:u.public,gender:u.gender,matching:u.matching});
 }));
 app.post('/api/login',lim(20),wrap(async(q,s)=>{
@@ -121,12 +136,24 @@ app.post('/api/login',lim(20),wrap(async(q,s)=>{
   if(!pwOk(q.body.password))return s.status(400).json({error:'Choose a new password of at least 8 characters.'});
   const bad=await checkOtp(p,q.body.code);if(bad)return s.status(400).json({error:bad});
   if(!u)return s.status(404).json({error:'No profile for this number yet. Please sign up.'});
-  await pool.query('update users set pw=$1,pw_fails=0,pw_lock=null where id=$2',[await hashPw(q.body.password),u.id]);
-  const id=String(u.id);
-  setSess(s,id,q.body.remember!==false);
+  const nu=(await pool.query('update users set pw=$1,pw_fails=0,pw_lock=null,sess=sess+1,last_seen=now(),inactive_warned=null where id=$2 returning sess',[await hashPw(q.body.password),u.id])).rows[0];
+  setSess(s,u.id,q.body.remember!==false,nu.sess);
   s.json({ok:true,name:u.name,age:u.age,lang:u.lang,bio:u.bio,public:u.public,gender:u.gender,matching:u.matching});
 }));
-app.get('/api/me',wrap(async(q,s)=>{const id=uid(q);if(!id)return s.json({});s.json((await pool.query('select name,age,lang,bio,public,gender,matching,town,religion,work,setup from users where id=$1',[id])).rows[0]||{})}));
+app.get('/api/me',wrap(async(q,s)=>{const id=uid(q);if(!id)return s.json({});
+  await pool.query("update users set last_seen=now(),inactive_warned=null where id=$1 and (last_seen is null or last_seen<now()-interval '1 day' or inactive_warned is not null)",[id]);
+  s.json((await pool.query("select name,age,lang,bio,public,gender,matching,town,religion,work,setup,paused,exported_at,(coalesce(privacy_ack,consent_at,created_at)<now()-interval '365 days') as remind from users where id=$1",[id])).rows[0]||{})}));
+app.post('/api/privacy/ack',signedIn0,wrap(async(q,s)=>{await pool.query('update users set privacy_ack=now() where id=$1',[q.me]);s.json({ok:true})}));
+// Pause my profile: hidden and no new matches, with one tap to go back to how things were
+app.post('/api/pause',lim(20),signedIn0,wrap(async(q,s)=>{
+  if(q.body.on){
+    await pool.query('update users set pause_pub=case when paused then pause_pub else public end,pause_match=case when paused then pause_match else matching end,paused=true,public=false,matching=false where id=$1 and not flagged',[q.me]);
+    await pool.query("update matches set status='closed' where status in ('proposed','ready') and (a=$1 or b=$1)",[q.me]);
+  }else{
+    await pool.query('update users set public=coalesce(pause_pub,false) and not flagged,matching=coalesce(pause_match,false) and not flagged,paused=false where id=$1 and paused',[q.me]);
+    matchSoon();
+  }
+  s.json({ok:true,...(await pool.query('select paused,public,matching from users where id=$1',[q.me])).rows[0]})}));
 // Where should this member land? Answered once, then forgotten. A chat or match that has closed since the text falls back to the list.
 app.get('/api/next',signedIn0,wrap(async(q,s)=>{
   const u=(await pool.query('select next_view as v,next_at as at from users where id=$1',[q.me])).rows[0];
@@ -136,8 +163,8 @@ app.get('/api/next',signedIn0,wrap(async(q,s)=>{
   if(c){const m=(await pool.query('select 1 from matches where id=$1 and (a=$2 or b=$2) and connected_at is not null and ended_at is null and reported_at is null',[+c[1],q.me])).rowCount;if(!m)go='chats'}
   else if(!['match','chats','home'].includes(go))go=null;
   s.json({go})}));
-app.post('/api/consent',wrap(async(q,s)=>{const id=uid(q);if(!id)return s.status(401).json({error:'Please sign in first.'});await pool.query('update users set public=$1 and not flagged where id=$2',[!!q.body.public,id]);s.json({ok:true})}));
-app.post('/api/logout',(q,s)=>{s.setHeader('Set-Cookie','nd=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0');s.json({ok:true})});
+app.post('/api/consent',wrap(async(q,s)=>{const id=uid(q);if(!id)return s.status(401).json({error:'Please sign in first.'});await pool.query('update users set public=$1 and not flagged and not paused where id=$2',[!!q.body.public,id]);s.json({ok:true})}));
+app.post('/api/logout',wrap(async(q,s)=>{const me=uid(q);if(me)await pool.query('update users set sess=sess+1 where id=$1',[me]);s.setHeader('Set-Cookie','nd=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0');s.json({ok:true})}));
 const tagText=x=>String(x||'').replace(/\+?\d(?:[\s().-]*\d){6,}/g,'').replace(/\s+/g,' ').trim().slice(0,30)||null;
 const faith=x=>['Muslim','Christian','Traditional','Other'].includes(x)?x:null;
 app.post('/api/details',lim(30),wrap(async(q,s)=>{
@@ -171,6 +198,7 @@ app.get('/api/account/export',lim(10),signedIn0,wrap(async(q,s)=>{
   const chats=(await pool.query('select m.id,m.created_at,m.connected_at,m.ended_at,m.status,(select u2.name from users u2 where u2.id=case when m.a=$1 then m.b else m.a end) as with_name from matches m where (m.a=$1 or m.b=$1) and m.connected_at is not null',[q.me])).rows;
   const sent=(await pool.query("select match_id,body,kind,at from messages where from_id=$1 and kind is distinct from 'photo' order by id",[q.me])).rows;
   const asked=(await pool.query('select kind,note,done,at from requests where user_id=$1',[q.me])).rows;
+  await pool.query('update users set exported_at=now() where id=$1',[q.me]);
   s.set({'Content-Type':'application/json','Content-Disposition':'attachment; filename="my-ndaliri-data.json"','Cache-Control':'no-store'});
   s.send(JSON.stringify({about:'Your N\'Daliri data. Messages from other people are not included because they belong to them.',exported_at:new Date().toISOString(),account:{...u,phone:'+'+u.phone},people_you_showed_interest_in:liked.length,chats,messages_you_sent:sent,help_requests:asked},null,2));
 }));
@@ -189,11 +217,12 @@ app.get('/api/profiles',wrap(async(q,s)=>{const me=uid(q)||0;
       fm.rating as fit,case when fm.a=$1 then fm.common_a else fm.common_b end as why,b.from_id is not null as likes_me
     from users u left join interests a on a.from_id=$1 and a.to_id=u.id left join interests b on b.from_id=u.id and b.to_id=$1
     left join matches fm on fm.a=least($1::int,u.id) and fm.b=greatest($1::int,u.id) and fm.status in ('ready','proposed') and fm.rating in ('strong','possible')
-    where u.public and not u.flagged and u.bio is not null and u.id<>$1 and ($2::text is null or u.gender=$2))
+    where u.public and not u.flagged and u.bio is not null and u.id<>$1 and ($2::text is null or u.gender=$2)
+      and not exists(select 1 from blocks bl where (bl.from_id=$1 and bl.to_id=u.id) or (bl.from_id=u.id and bl.to_id=$1)))
     select id,name,age,gender,bio,tagline,town,religion,work,confirmed,fresh,liked,chat,fit,why from l
     order by (case when chat is not null then 0 else 1 end) desc,(case fit when 'strong' then 3 when 'possible' then 2 else 0 end)+(case when likes_me then 1 else 0 end) desc,created_at desc limit 500`,[me,want])).rows;
   // without a signed-in account, send only the short card: never the bio, and never who the AI picked
-  if(!u)list=list.map(({bio,liked,chat,fit,why,...card})=>card);
+  if(!u)list=list.map(({bio,liked,chat,fit,why,town,religion,work,...card})=>card);
   let note='';
   if(!list.length){const n=(await pool.query('select count(*)::int as c from users where public and not flagged and bio is not null and id<>$1',[me])).rows[0].c;note=n?(want==='woman'?'none-women':'none-men'):'none'}
   s.json({list,note});
@@ -204,7 +233,7 @@ app.post('/api/interest',lim(60),wrap(async(q,s)=>{
   if(!q.body.on){await pool.query('delete from interests where from_id=$1 and to_id=$2',[id,to]);return s.json({ok:true})}
   const me=(await pool.query('select bio,gender,flagged from users where id=$1',[id])).rows[0];if(!me||!me.bio)return s.status(400).json({error:'Finish your own profile first.'});
   if(me.flagged)return s.status(403).json({error:'Your account is paused.'});
-  const them=(await pool.query('select 1 from users where id=$1 and public and bio is not null and gender<>$2',[to,me.gender])).rows[0];if(!them)return s.status(404).json({error:'That profile is not available.'});
+  const them=(await pool.query('select 1 from users where id=$1 and public and bio is not null and gender<>$2 and not exists(select 1 from blocks bl where (bl.from_id=$3 and bl.to_id=$1) or (bl.from_id=$1 and bl.to_id=$3))',[to,me.gender,id])).rows[0];if(!them)return s.status(404).json({error:'That profile is not available.'});
   await pool.query('insert into interests(from_id,to_id) values($1,$2) on conflict do nothing',[id,to]);
   const chat=await openMutual(id,to);matchSoon();s.json({ok:true,chat});
 }));
@@ -274,7 +303,7 @@ app.get('/api/admin/people',admin,wrap(async(q,s)=>{
 app.post('/api/admin/user',admin,wrap(async(q,s)=>{
   const id=+q.body.id,act=q.body.action;if(!Number.isInteger(id))return s.status(400).json({error:'No such person.'});
   if(act==='hide')await pool.query('update users set public=false where id=$1',[id]);
-  else if(act==='pause'){await pool.query('update users set flagged=true,matching=false,public=false where id=$1',[id]);await pool.query("update matches set status='closed' where status in ('proposed','ready','connected') and (a=$1 or b=$1)",[id]);await pool.query('delete from reports where to_id=$1',[id])}
+  else if(act==='pause'){await pool.query('update users set flagged=true,matching=false,public=false,sess=sess+1 where id=$1',[id]);await pool.query("update matches set status='closed' where status in ('proposed','ready','connected') and (a=$1 or b=$1)",[id]);await pool.query('delete from reports where to_id=$1',[id])}
   else if(act==='dismiss')await pool.query('delete from reports where to_id=$1',[id]);
   else if(act==='confirm'||act==='unconfirm')await pool.query('update users set confirmed=$1 where id=$2',[act==='confirm',id]);
   else if(act==='unpause')await pool.query('update users set flagged=false where id=$1',[id]);
@@ -314,6 +343,7 @@ async function evaluate(){
     if(calls>=10){stat.later++;continue}
     // pairs rated before are never rated again (they stay saved as suggestions), and settled people are not offered
     const others=(await pool.query(`select * from users u where ${READY} and gender<>$2 and not ${SETTLED} and not exists(select 1 from matches m where (m.a=$1 and m.b=u.id) or (m.b=$1 and m.a=u.id))
+      and not exists(select 1 from blocks bl where (bl.from_id=$1 and bl.to_id=u.id) or (bl.from_id=u.id and bl.to_id=$1))
       order by (select count(*) from interests i where (i.from_id=$1 and i.to_id=u.id) or (i.to_id=$1 and i.from_id=u.id)) desc,abs(age-$3),id limit 10`,[p.id,p.gender,p.age])).rows;
     await pool.query('update users set eval_at=now() where id=$1',[p.id]);
     if(!others.length){stat.nothingNew++;continue}
@@ -364,12 +394,24 @@ async function followUp(){
   await pool.query(`update matches m set status='closed' where status='connected' and greatest(connected_at,meet_at,(select max(at) from messages x where x.match_id=m.id and x.from_id is not null))<now()-interval '21 days'`);
   await pool.query("delete from messages where at<now()-interval '30 days'");
 }
-let running=false,stat={made:0,proposed:0,told:0,settled:0,later:0,nothingNew:0,errors:[]};
+async function retention(){
+  await pool.query("delete from otp_log where at<now()-interval '2 days'");
+  await pool.query("delete from otps where expires<now()-interval '1 day'");
+  await sealOldPhotos();
+  const gone=(await pool.query("select id,phone,flagged from users where last_seen<now()-interval '12 months' and inactive_warned is not null and inactive_warned<now()-interval '30 days'")).rows;
+  for(const u of gone){
+    if(u.flagged)await pool.query('insert into blocked(phone) values($1) on conflict do nothing',[sign('blocked'+u.phone)]);
+    await pool.query('delete from otps where phone=$1',[u.phone]);await pool.query('delete from users where id=$1',[u.id]);stat.removed++;audit('inactive:deleted',u.id)}
+  if(!daytime())return;
+  const warn=(await pool.query("select id,phone from users where last_seen<now()-interval '11 months' and inactive_warned is null and not flagged limit 50")).rows;
+  for(const u of warn){await pool.query('update users set inactive_warned=now() where id=$1',[u.id]);await text(u,'Your account has not been used for almost a year. Sign in within 30 days to keep it, or it will be deleted.');stat.warned++;audit('inactive:warned',u.id)}
+}
+let running=false,stat={made:0,proposed:0,told:0,settled:0,later:0,nothingNew:0,warned:0,removed:0,errors:[]};
 async function runMatching(force){
-  if(running)return {busy:true,errors:[]};running=true;stat={made:0,proposed:0,told:0,settled:0,later:0,nothingNew:0,errors:[]};
+  if(running)return {busy:true,errors:[]};running=true;stat={made:0,proposed:0,told:0,settled:0,later:0,nothingNew:0,warned:0,removed:0,errors:[]};
   try{
     const h=new Date().getUTCHours(); // Ghana time; no texts to members at night
-    if(force||(h>=8&&h<20)){await followUp();await evaluate();await propose();await suggestDigest()}
+    if(force||(h>=8&&h<20)){await followUp();await evaluate();await propose();await suggestDigest();await retention()}
   }catch(e){console.error('matching run failed',e);stat.errors.push(e.message)}finally{running=false}
   let c={};try{c=(await pool.query(`select count(*) filter (where ${READY} and gender='man')::int men,count(*) filter (where ${READY} and gender='woman')::int women,count(*) filter (where bio is not null)::int profiles,count(*) filter (where bio is not null and not matching)::int optedout from users`)).rows[0]}catch(e){}
   return {...stat,...c};
@@ -378,7 +420,7 @@ let soon;const matchSoon=()=>{clearTimeout(soon);soon=setTimeout(runMatching,600
 const rematch=async id=>{await pool.query("delete from matches where status in ('weak','ready') and (a=$1 or b=$1)",[id]);await pool.query('update users set eval_at=null where id=$1',[id]);matchSoon()};
 const signedIn=(q,s,next)=>{q.me=uid(q);if(!q.me)return s.status(401).json({error:'Please sign in first.'});next()};
 app.post('/api/matching',lim(20),signedIn,wrap(async(q,s)=>{
-  await pool.query('update users set matching=$1 where id=$2 and not flagged',[!!q.body.on,q.me]);
+  await pool.query('update users set matching=$1 where id=$2 and not flagged and not paused',[!!q.body.on,q.me]);
   if(q.body.on)matchSoon();else await pool.query("update matches set status='closed' where status in ('proposed','ready') and (a=$1 or b=$1)",[q.me]);
   s.json({ok:true});
 }));
@@ -403,7 +445,7 @@ app.get('/api/match',signedIn,wrap(async(q,s)=>{
 app.post('/api/match/next',lim(10),signedIn,wrap(async(q,s)=>{
   const r=await pool.query("update matches set status='closed' where id=$1 and status='connected' and (a=$2 or b=$2) returning id",[parseInt(q.body.id,10)||0,q.me]);
   if(!r.rowCount)return s.status(400).json({error:'This match is no longer open.'});
-  await pool.query('update users set matching=true where id=$1 and not flagged',[q.me]);matchSoon();s.json({ok:true});
+  await pool.query('update users set matching=true where id=$1 and not flagged and not paused',[q.me]);matchSoon();s.json({ok:true});
 }));
 const mineMatch=async q=>(await pool.query('select * from matches where id=$1 and (a=$2 or b=$2)',[parseInt(q.body.id,10)||0,q.me])).rows[0];
 app.post('/api/match/answer',lim(30),signedIn,wrap(async(q,s)=>{
@@ -446,7 +488,7 @@ app.get('/api/talk',signedIn,wrap(async(q,s)=>{
   const f=(await pool.query('select a_photo,b_photo,a_meet,b_meet,a_seen,b_seen,meet_at,ended_at,reported_at from matches where id=$1',[m.id])).rows[0];if(!f)return s.status(404).json({error:'No chat here.'}); // deleted while we waited
   s.json({messages:ms.map(x=>({id:x.id,body:x.body,kind:x.kind||'text',mine:x.from_id===q.me,med:x.from_id==null,at:x.at})),read:mine?f.b_seen:f.a_seen,photo:{have:(await pool.query('select 1 from users where id=$1 and photo is not null',[q.me])).rowCount>0,mine:mine?f.a_photo:f.b_photo,theirs:mine?f.b_photo:f.a_photo},iMeet:mine?f.a_meet:f.b_meet,meet_at:f.meet_at,closed:!!(f.ended_at||f.reported_at)});
 }));
-const MONEY=/\b(send|lend|give|transfer|borrow)\s+(me|us)\b[^.?!]{0,30}\b(money|cash|airtime|credit|momo|cedis|ghs|loan)\b|\b(send|lend|transfer)\s+(me\s+|us\s+)?(ghs\s*|gh₵\s*)?\d+\s*(cedis|ghs)?\b|\b(can|could|may)\s+i\s+borrow\b|\bmomo\s+me\b|\bi\s+need\b[^.?!]{0,20}\b(money|cash|loan|airtime)\b|\b(western\s*union|bitcoin|gift\s*card)\b/i;
+const MONEY=/\b(send|lend|give|transfer|borrow)\s+(me|us)\b[^.?!]{0,30}\b(money|cash|airtime|credit|momo|cedis|ghs|loan)\b|\b(send|lend|transfer)\s+(me\s+|us\s+)?(ghs\s*|gh₵\s*)?\d+\s*(cedis|ghs)?\b|\b(can|could|may)\s+i\s+borrow\b|\bmomo\s+me\b|\bi\s+need\b[^.?!]{0,20}\b(money|cash|loan|airtime)\b|\b(western\s*union|bitcoin|gift\s*card)\b|\b(airtime|momo|mobile\s*money|gift\s*cards?|moneygram|crypto|forex|customs\s*fee|recharge\s*cards?)\b/i;
 app.post('/api/talk',lim(60),signedIn,wrap(async(q,s)=>{
   const m=await mineMatch(q),t=String(q.body.text||'').trim().slice(0,500);
   if(!m||!m.connected_at||m.ended_at||m.reported_at||!t)return s.status(400).json({error:'This chat is closed.'});
@@ -510,6 +552,14 @@ app.post('/api/match/report',lim(10),signedIn,wrap(async(q,s)=>{
   if(E.ADMIN_PHONE)await text({id:0,phone:phoneOf(E.ADMIN_PHONE)},'A member was reported and has been paused. See the admin page.');
   s.json({ok:true});
 }));
+// Block: the chat ends, and the two never see each other again in Browse or matching. The other person is not told.
+app.post('/api/talk/block',lim(10),signedIn,wrap(async(q,s)=>{
+  const m=await mineMatch(q);if(!m)return s.status(400).json({error:'This chat is not available.'});
+  const other=m.a===q.me?m.b:m.a;
+  await pool.query('insert into blocks(from_id,to_id) values($1,$2) on conflict do nothing',[q.me,other]);
+  await pool.query("update matches set status='closed',ended_at=coalesce(ended_at,now()),a_photo=false,b_photo=false where id=$1",[m.id]);
+  await pool.query('delete from interests where (from_id=$1 and to_id=$2) or (from_id=$2 and to_id=$1)',[q.me,other]);
+  wake(m.id);matchSoon();s.json({ok:true})}));
 app.post('/api/report',lim(10),signedIn,wrap(async(q,s)=>{
   const to=parseInt(q.body.id,10)||0,me=await person(q.me);
   const t=me&&me.bio&&(await pool.query('select 1 from users where id=$1 and id<>$2 and public and bio is not null and gender<>$3',[to,q.me,me.gender])).rows[0];
@@ -541,6 +591,10 @@ async function stamp(buf,label){
 function jpegSize(b){for(let i=2;i+9<b.length;){if(b[i]!==0xFF)return null;const m=b[i+1];if(m===0xFF){i++;continue}
   if(m>=0xC0&&m<=0xCF&&![0xC4,0xC8,0xCC].includes(m))return{h:b.readUInt16BE(i+5),w:b.readUInt16BE(i+7)};
   i+=2+b.readUInt16BE(i+2)}return null}
+// Photos are encrypted before they are saved (AES-256-GCM, key from PHOTO_KEY). Old plain photos are encrypted the next time the matcher runs.
+const sealPhoto=b=>{if(!PK)return b;const iv=crypto.randomBytes(12),c=crypto.createCipheriv('aes-256-gcm',PK,iv),ct=Buffer.concat([c.update(b),c.final()]);return Buffer.concat([Buffer.from('ENC1'),iv,c.getAuthTag(),ct])};
+const openPhoto=b=>{if(!b||b.subarray(0,4).toString()!=='ENC1')return b;if(!PK)throw new Error('photos are encrypted but PHOTO_KEY is not set');const d=crypto.createDecipheriv('aes-256-gcm',PK,b.subarray(4,16));d.setAuthTag(b.subarray(16,32));return Buffer.concat([d.update(b.subarray(32)),d.final()])};
+async function sealOldPhotos(){if(!PK)return;for(const r of (await pool.query("select id,photo from users where photo is not null and substring(photo from 1 for 4)<>'ENC1'::bytea limit 50")).rows)await pool.query('update users set photo=$1 where id=$2',[sealPhoto(r.photo),r.id])}
 const sendPhoto=(s,buf)=>{s.set({'Content-Type':'image/jpeg','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'});s.end(buf)};
 const forgetShares=id=>pool.query('update matches set a_photo=case when a=$1 then false else a_photo end,b_photo=case when b=$1 then false else b_photo end where a=$1 or b=$1',[id]);
 app.post('/api/photo',lim(12),signedIn,wrap(async(q,s)=>{
@@ -549,16 +603,16 @@ app.post('/api/photo',lim(12),signedIn,wrap(async(q,s)=>{
   if(!buf||buf.length<1000||buf.length>400000||buf[0]!==0xFF||buf[1]!==0xD8||!(z=>z&&z.w<=1600&&z.h<=1600)(jpegSize(buf)))return s.status(400).json({error:'Please choose a clear photo.'});
   let r;try{r=await checkPhoto(data)}catch(e){console.error('photo check failed',e.message);return s.status(502).json({error:'We could not check your photo just now. Please try again.'})}
   if(r.ok!==true)return s.status(400).json({error:String(r.reason||'Please choose a different photo.').slice(0,200)});
-  await pool.query('update users set photo=$1 where id=$2',[buf,q.me]);await forgetShares(q.me);s.json({ok:true});
+  await pool.query('update users set photo=$1 where id=$2',[sealPhoto(buf),q.me]);await forgetShares(q.me);s.json({ok:true});
 }));
 app.post('/api/photo/remove',lim(10),signedIn,wrap(async(q,s)=>{await pool.query('update users set photo=null where id=$1',[q.me]);await forgetShares(q.me);s.json({ok:true})}));
-app.get('/api/photo/mine',signedIn,wrap(async(q,s)=>{const u=(await pool.query('select photo from users where id=$1',[q.me])).rows[0];if(!u||!u.photo)return s.status(404).end();sendPhoto(s,u.photo)}));
+app.get('/api/photo/mine',signedIn,wrap(async(q,s)=>{const u=(await pool.query('select photo from users where id=$1',[q.me])).rows[0];if(!u||!u.photo)return s.status(404).end();sendPhoto(s,openPhoto(u.photo))}));
 app.get('/api/talk/photo',signedIn,wrap(async(q,s)=>{
   if(q.get('x-nd-view')!=='1')return s.status(404).end(); // only the app can load it, not a link in the address bar
   const m=await openChat(q.query.id,q.me);if(!m||!m.a_photo||!m.b_photo)return s.status(404).end();
   const u=(await pool.query('select photo from users where id=$1',[m.a===q.me?m.b:m.a])).rows[0];if(!u||!u.photo)return s.status(404).end();
   const me=await person(q.me),name=String(me.name).normalize('NFKD').replace(/[^ -~]/g,'').trim().slice(0,16);
-  sendPhoto(s,await stamp(u.photo,`For ${name||'member'} #${me.id} only`));
+  sendPhoto(s,await stamp(openPhoto(u.photo),`For ${name||'member'} #${me.id} only`));
 }));
 app.post('/api/talk/photo',lim(20),signedIn,wrap(async(q,s)=>{
   const m=await openChat(q.body.id,q.me);if(!m)return s.status(400).json({error:'This chat is closed.'});
@@ -648,6 +702,17 @@ app.post('/api/admin/run',admin,wrap(async(q,s)=>{const r=await runMatching(true
   alter table users add column if not exists consent_v text;
   alter table matches add column if not exists a_told boolean not null default false;
   alter table matches add column if not exists b_told boolean not null default false;
+  alter table users add column if not exists sess int not null default 0;
+  alter table users add column if not exists paused boolean not null default false;
+  alter table users add column if not exists pause_pub boolean;
+  alter table users add column if not exists pause_match boolean;
+  alter table users add column if not exists last_seen timestamptz default now();
+  alter table users add column if not exists inactive_warned timestamptz;
+  alter table users add column if not exists exported_at timestamptz;
+  alter table users add column if not exists privacy_ack timestamptz;
+  create table if not exists otp_log(h text not null,at timestamptz not null default now());
+  create index if not exists otp_log_h on otp_log(h,at);
+  create table if not exists blocks(from_id int not null references users(id) on delete cascade,to_id int not null references users(id) on delete cascade,at timestamptz not null default now(),primary key(from_id,to_id));
   create table if not exists audit(id serial primary key,at timestamptz not null default now(),action text not null,target text,detail text);
   update users set lang='English' where lang<>'English';
   update matches set ended_at=now() where ended_at is null and (a_feedback='not_for_me' or b_feedback='not_for_me')`);

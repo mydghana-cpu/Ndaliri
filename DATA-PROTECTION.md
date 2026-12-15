@@ -34,20 +34,15 @@ Phone numbers, ages, photos and who someone wants to marry are personal. Religio
 Scrambled passwords with lockout after 5 wrong tries; sign-in codes that expire and allow 5 tries; rate limits; phone-number and money-request blocking in chat; photos checked, stripped of camera location data and stamped with the viewer's name; photos and numbers shared only by mutual choice; report and pause; blocked list stored as scrambled numbers; chats deleted after 30 days; account deletion.
 
 ## Added in this version
-Safe browser headers (no framing, no sniffing, restricted content sources); writes from other websites refused; red warning on the admin page for weak secrets; admin activity log; consent date and notice version saved at sign-up; "Download my data" in the menu; admin page no longer downloads who-likes-whom; texts contain no links and no names of other members.
+Safe browser headers; writes from other websites refused; red admin warning for weak secrets or a missing photo key; admin activity log; consent date and notice version saved; "Download my data" (with a "last downloaded" note); texts with no links and no names; sessions that expire and are cancelled on sign-out, new password and pause; a daily limit of 5 sign-in codes per number; visitors see only first name, age and headline; "Block" in chats; "Pause my profile"; 12-month unused-account warning and deletion; photos encrypted before saving; a yearly privacy reminder; safety tips and a no-screenshot reminder in chats and on the match page; extra scam words (airtime, MoMo, mobile money, gift card, MoneyGram, crypto, forex, customs fee, recharge card).
 
-## Suggested next code changes (not yet done)
-| Priority | Change | Why |
-|---|---|---|
-| High | Sessions that expire and can be cancelled (store a session number per member; change it on sign-out, password change and delete) | Today a stolen sign-in cookie works until it is deleted from the device |
-| High | Different admin keys per person, and a lock-out after repeated wrong keys | One shared key means no way to tell who did what or to remove one person |
-| High | Daily limit on sign-in codes per phone number | Stops someone running up your text bill or spamming a number |
-| Medium | Show visitors only first name, age and headline (hide town, religion and work until signed in) | Less public exposure of sensitive details |
-| Medium | "Block" button in chats, and "Pause my profile" | Lets members protect themselves without deleting |
-| Medium | Delete or warn accounts unused for 12 months | Keeps less data, matches rule 8 |
-| Medium | Encrypt photos before saving, and check backups are private | A database leak would not expose faces |
-| Medium | Ask for a second check before the team confirms someone (ID or video call) | Fewer fake profiles |
-| Low | Show members a "last data download / delete" note and a yearly privacy reminder | Transparency |
+## Still to do (needs you, not code)
+1. **Set `PHOTO_KEY` in Render** (24+ random characters) and save a copy in a safe place. Do not change it later, or saved photos cannot be opened.
+2. **Check backups are private** in the Render dashboard: open your Postgres database, look at Backups, confirm they exist, and that only people you trust have access to your Render account (turn on two-step sign-in for it). Never download a backup to a personal phone or laptop. Use the "Internal" database address for the site.
+3. Register with the Data Protection Commission, name a person responsible, write the one-page breach plan (see above).
+4. Give each admin their own key, and add a lock-out after wrong keys (code change, next).
+5. Ask for a second check before confirming someone (ID or video call).
+6. Read the texts members receive and the new Privacy, Safety and Terms pages once, and tell a lawyer about anything you want changed.
 
 ## Other ways to protect members
 - Verify before trust: the "Confirmed" badge should mean a real call or ID check.

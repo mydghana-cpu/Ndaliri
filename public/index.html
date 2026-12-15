@@ -182,6 +182,7 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 @media (prefers-reduced-motion:reduce){#menu[open]{animation:none}}
 
 /* profile cards */
+.safe{margin:0;padding:6px 12px;font-size:.8rem;line-height:1.35;color:var(--muted);text-align:center;max-width:none!important}#privrem{margin:8px 12px}#privrem .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .fit{margin:0;font-size:.9rem;font-weight:600;color:var(--accent);max-width:none!important}#plist .pp.picked{border:2px solid var(--accent)}
 .pp{display:flex;flex-direction:column;gap:8px}#plist .pp.both{border:2px solid var(--pop)}
 .who{margin:0}.wtext{min-width:0}.nline{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.95rem}
@@ -276,6 +277,7 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 </head>
 <body>
 <main>
+<div id="privrem" class="fcard2" hidden><p>A yearly reminder: we keep your details private, you can download or delete them from the menu, and you can pause your profile any time. Please never screenshot or share other people's profiles or chats.</p><div class="actions"><button type="button" class="btn alt" id="privread">Read the privacy notice</button><button type="button" class="btn" id="privok">OK</button></div></div>
 <header class="top"><button type="button" class="ic" id="menubtn" aria-label="Menu"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><a href="/" class="brand">N'Daliri</a>
 <a class="join guest" href="#start">Join</a><button class="ic guest" id="si" type="button" aria-label="Sign in"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg></button>
 <a class="ic member" href="#match" data-v="match" aria-label="Matches"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/></svg></a><a class="ic member" href="#chats" data-v="chats" aria-label="Chats"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span id="badge" hidden></span></a><a class="ic member" href="#me" data-v="me" aria-label="My profile"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg></a></header>
@@ -292,7 +294,9 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 <button type="button" class="mi" data-note="n1">Safety</button>
 <button type="button" class="mi" data-note="n2">Terms</button>
 <button type="button" class="mi" id="inst" hidden>Add to home screen</button>
+<button type="button" class="mi member" id="pausebtn">Pause my profile</button>
 <button type="button" class="mi member" id="dl">Download my data</button>
+<p class="member muted" id="dlnote" style="font-size:.8rem;margin:0 12px 6px">Deleting your account removes your profile, photo and chats for good. You can download a copy first.</p>
 <button class="mi member danger" type="button" data-delete>Delete my account</button>
 <button class="btn alt member" id="so" type="button">Sign out</button></dialog>
 
@@ -317,7 +321,7 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 </div>
 <div style="margin-bottom:16px"><label for="ph">Phone number</label><input id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="024 123 4567"></div>
 <div style="margin-bottom:16px"><label for="pw">Choose a password</label><input id="pw" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters"></div>
-<p class="muted" style="font-size:.95rem">By continuing you agree to our <a href="#notices">privacy notice and terms</a>.</p>
+<p class="muted" style="font-size:.95rem">By continuing you agree to our <a href="#notices">privacy notice and terms</a>, including that you will never screenshot or share other people's profiles or chats.</p>
 <button class="btn" type="submit" id="sub">Register</button>
 <p class="muted" style="font-size:.9rem;margin:8px 0 0">We will text you a code to confirm your number.</p>
 <p class="err" id="e1" role="alert"></p>
@@ -399,14 +403,14 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 <dialog id="notices" aria-label="Notice"><button type="button" class="ic" data-close aria-label="Close">&times;</button>
 <details id="n0" class="fcard2 ncard"><summary>Privacy</summary>
 <p><strong>What we keep.</strong> Your first name, age, whether you are a man or a woman, your phone number, a password (stored in scrambled form, never as readable text) and the profile written from your interview. Town, religion and work are optional. Religion is sensitive personal information: we keep it only if you add it, it shows as a tag on your card, and you can remove it any time under Profile settings. A photo is optional.</p>
-<p><strong>Who sees what.</strong> Your profile is shown to others only if you tick the box that allows it, and you can untick it at any time. Visitors see your first name, age, man or woman, headline and tags. Signed-in members also see your bio. Your phone number is never shown to visitors. A match gets it only if you both tap "Let's meet", or if you choose "Share my number" in your chat, which sends it straight away, even if they have not shared theirs. Your photo is never on your profile: a person you are chatting with sees it only after you both choose to share, and either of you can hide it again. Each copy they see is stamped with their name, but we cannot stop a screenshot.</p>
+<p><strong>Who sees what.</strong> Your profile is shown to others only if you tick the box that allows it, and you can untick it at any time. Visitors see only your first name, age, man or woman and headline. Signed-in members also see your town, religion and work tags. Signed-in members also see your bio. Your phone number is never shown to visitors. A match gets it only if you both tap "Let's meet", or if you choose "Share my number" in your chat, which sends it straight away, even if they have not shared theirs. Your photo is never on your profile: a person you are chatting with sees it only after you both choose to share, and either of you can hide it again. Each copy they see is stamped with their name, but we cannot stop a screenshot.</p>
 <p><strong>The N'Daliri team.</strong> We can see your details, who you say you are interested in, and your requests for help. We are told when two people agree to meet or both share their numbers, so we can follow up. Our team cannot read your chats on the admin page. Everything the team does to a member on the admin page is written in a log.</p>
 <p><strong>AI and other services.</strong> Your interview answers are sent to an AI service (Anthropic, a company outside Ghana) to write your profile; we do not keep the conversation, only the finished profile. If you turn on matching, the same service compares your profile, town, religion and work with others to pick profiles for you, and it checks each photo you add. Nobody is introduced unless you both say yes. Texts are sent through Arkesel and the site is hosted on Render. We use your number only to send sign-in codes and updates about your matches and chats.</p>
 <p><strong>Texts and links.</strong> Our texts carry no links. When you open N'Daliri after a text, it takes you straight to what the text was about.</p>
-<p><strong>How long we keep it.</strong> Messages between matched members are deleted after 30 days. Sign-in codes expire in 10 minutes. A chat stays open until one of you ends or reports it, and the other person can see when you have read their messages. An automatic check blocks requests for money. If you delete your account, your profile, photo, interests, requests and chats are removed. If an account was paused after a report, we keep only a scrambled copy of the number so it cannot join again.</p>
-<p><strong>Your rights.</strong> You can download a copy of your data and delete your account from the menu, and correct your details under Profile settings. You can also email harrunalansah@gmail.com to see, correct or delete your data, or to ask us to stop using it. If you think we have not handled your data properly, you can complain to Ghana's Data Protection Commission.</p></details>
-<details id="n1" class="fcard2 ncard"><summary>Safety</summary><p>Meet in a busy public place such as a restaurant or Jubilee Park, in daytime. Tell a friend or family member where you are going and who you are meeting. Share your number only when you trust the person. Never send money or share your bank or mobile money details with someone you met here. If anyone makes you uncomfortable, leave and tell us.</p></details>
-<details id="n2" class="fcard2 ncard"><summary>Terms</summary><p>N'Daliri is for single adults aged 22 to 45 in the Northern Region who are looking to marry. Be honest in your profile. Do not use the site to harass, scam or pretend to be someone else. We may remove a profile that breaks these rules. Introductions are suggestions only: N'Daliri cannot guarantee a match or vouch for anyone you meet. Joining is free. Arranging a meeting and counselling are optional paid services: we agree the fee with you before anything is charged.</p></details>
+<p><strong>How long we keep it.</strong> Messages between matched members are deleted after 30 days. Sign-in codes expire in 10 minutes, and you stay signed in for at most 90 days. Accounts not used for 12 months are deleted after a warning text. Photos are saved encrypted. A chat stays open until one of you ends or reports it, and the other person can see when you have read their messages. An automatic check blocks requests for money. If you delete your account, your profile, photo, interests, requests and chats are removed. If an account was paused after a report, we keep only a scrambled copy of the number so it cannot join again.</p>
+<p><strong>Your rights.</strong> You can download a copy of your data, pause your profile and delete your account from the menu, block anyone from a chat, and correct your details under Profile settings. You can also email harrunalansah@gmail.com to see, correct or delete your data, or to ask us to stop using it. If you think we have not handled your data properly, you can complain to Ghana's Data Protection Commission.</p></details>
+<details id="n1" class="fcard2 ncard"><summary>Safety</summary><p>Meet in a busy public place such as a restaurant or Jubilee Park, in daytime. Tell a friend or family member where you are going and who you are meeting. Share your number only when you trust the person. Never send money or share your bank or mobile money details with someone you met here. If anyone makes you uncomfortable, leave and tell us.</p> Never screenshot or share another person's profile or chat, and never send their details to anyone. If someone asks you for airtime, mobile money or a gift card, stop and report them. You can block someone from the chat menu, or pause your profile from the main menu.</details>
+<details id="n2" class="fcard2 ncard"><summary>Terms</summary><p>N'Daliri is for single adults aged 22 to 45 in the Northern Region who are looking to marry. Be honest in your profile. Do not use the site to harass, scam or pretend to be someone else. We may remove a profile that breaks these rules. Introductions are suggestions only: N'Daliri cannot guarantee a match or vouch for anyone you meet. Joining is free. Arranging a meeting and counselling are optional paid services: we agree the fee with you before anything is charged.</p> You must not screenshot, copy or share other members' profiles, photos or chats.</details>
 </dialog>
 </main>
 <script>
@@ -466,9 +470,11 @@ function chatView(box,m){
  const hide=lk("Hide my photo",async()=>{try{await api("/api/talk/photo",{id:m.id,show:false});await poll()}catch(x){err.textContent=x.message}});hide.hidden=true;
  lk("Arrange our meeting",()=>openHelp("meet",m));
  lk("End chat",async()=>{if(!confirm("End this chat for good? Neither of you can send more messages."))return;try{await api("/api/match/feedback",{id:m.id,result:"not_for_me"});await leave()}catch(x){err.textContent=x.message}});
+ lk("Block",async()=>{if(!confirm("Block "+m.name+"? The chat ends and you will not see each other again. They are not told."))return;try{await api("/api/talk/block",{id:m.id});await leave()}catch(x){err.textContent=x.message}});
  lk("Report",async()=>{const t=prompt("What happened? This pauses their account.");if(t===null)return;try{await api("/api/match/report",{id:m.id,reason:t});await leave()}catch(x){err.textContent=x.message}});
  if(m.phone){shr.hidden=true;const a=document.createElement("a");a.className="meet";a.href="tel:"+m.phone;a.textContent="Call";a.setAttribute("aria-label","Call "+m.phone);meet.after(a);meet.hidden=true}
  meet.onclick=async()=>{if(!confirm("Ask to meet? If you both agree, you will see each other's phone number."))return;meet.disabled=true;try{await api("/api/talk/meet",{id:m.id});await poll()}catch(x){err.textContent=x.message;meet.disabled=false}};
+ {const sf=document.createElement("p");sf.className="safe";sf.textContent="Meet in daytime, in a public place, and tell someone. Never send money. Never screenshot or share profiles or chats.";row.before(sf)}
  box.append(w);
  const draw=ms=>{const near=list.scrollHeight-list.scrollTop-list.clientHeight<80,first=!last;let added=false,mine=false;
   ms.forEach(x=>{if(x.id<=last)return;last=x.id;added=true;mine=mine||x.mine;const at=new Date(x.at),dn=dayName(at);
@@ -558,7 +564,7 @@ function chatList(list){const box=$("#chats");
   const z=make(mid,"div","","l");make(z,"span",c.ended?"Ended. Tap to call "+c.phone:p?(p.mine?(p.read?"\u2713\u2713 ":"\u2713 "):"")+p.body:"Say hello","pv");
   if(c.unread)make(z,"span",c.unread,"new");
   b.onclick=()=>{if(c.ended){location.href="tel:"+c.phone;return}location.hash="#chat-"+c.id}})}
-async function loadMatch(){try{const r=await fetch("/api/match");if(!r.ok)return;const d=await r.json(),m=d.current,chats=d.chats||[],box=$("#match");box.textContent="";setAuto(d.matching);
+async function loadMatch(){try{const r=await fetch("/api/match");if(!r.ok)return;const d=await r.json(),m=d.current,chats=d.chats||[],box=$("#match");box.textContent="";setAuto(d.matching);{const sf=document.createElement("p");sf.className="safe";sf.textContent="Meet in daytime, in a public place, and tell someone. Never send money. Never screenshot or share profiles or chats.";box.append(sf)}
  const unread=chats.reduce((n,c)=>n+c.unread,0);$("#badge").textContent=unread;$("#badge").hidden=!unread;
  const last=d.last,met=m&&m.feedback&&m.feedback!=="not_met";
  const well=!m&&!d.matching&&last&&last.feedback==="going_well";
@@ -592,7 +598,15 @@ async function loadMatch(){try{const r=await fetch("/api/match");if(!r.ok)return
 setInterval(()=>{if(document.body.classList.contains("in")&&!document.hidden&&!interviewing&&!openId&&tab!=="home")loadMatch();else if(document.body.classList.contains("in")&&!document.hidden&&tab==="home")unreadOnly()},30000);
 async function unreadOnly(){try{const d=await (await fetch("/api/match")).json(),n=(d.chats||[]).reduce((a,c)=>a+c.unread,0);$("#badge").textContent=n;$("#badge").hidden=!n;setAuto(d.matching)}catch(e){}}
 const setAuto=on=>{autoOn=!!on;$("#auto").checked=autoOn};
-const signedIn=()=>{document.body.classList.add("in");$("#try").textContent="Your profile";$("#signin").hidden=true;$("#sil").hidden=true;$("#intro").hidden=true;$("#pub").checked=pubFlag;try{localStorage.setItem("nd_in","1")}catch(e){}unreadOnly()};
+const signedIn=()=>{document.body.classList.add("in");$("#try").textContent="Your profile";$("#signin").hidden=true;$("#sil").hidden=true;$("#intro").hidden=true;$("#pub").checked=pubFlag;try{localStorage.setItem("nd_in","1")}catch(e){}unreadOnly();loadMeta()};
+let paused=false;
+async function loadMeta(){try{const u=await (await fetch("/api/me")).json();paused=!!u.paused;showPause();
+ $("#dlnote").textContent=(u.exported_at?"You last downloaded your data on "+new Date(u.exported_at).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})+". ":"You have not downloaded your data yet. ")+"Deleting your account removes your profile, photo and chats for good.";
+ $("#privrem").hidden=!u.remind}catch(e){}}
+function showPause(){$("#pausebtn").textContent=paused?"Resume my profile":"Pause my profile";$("#auto").disabled=paused;$("#pub").disabled=paused}
+$("#pausebtn").onclick=async()=>{if(!paused&&!confirm("Pause your profile? You will be hidden and get no new matches. Your open chats stay. You can resume any time."))return;try{const r=await api("/api/pause",{on:!paused});paused=!!r.paused;pubFlag=!!r.public;$("#pub").checked=pubFlag;setAuto(r.matching);showPause();alert(paused?"Your profile is paused.":"Welcome back. Your profile is live again.");loadMatch()}catch(x){alert(x.message)}};
+$("#privok").onclick=async()=>{try{await api("/api/privacy/ack",{})}catch(e){}$("#privrem").hidden=true};
+$("#privread").onclick=()=>{location.hash="#notices"};
 const takeNext=()=>{try{const v=sessionStorage.getItem("nd_next");sessionStorage.removeItem("nd_next");return /^(chat-\d+|match|chats|me|home)$/.test(v||"")?v:null}catch(e){return null}};
 // A text message has no link. The server remembers what it was about and, the next time this member opens the app, we go straight there.
 let nextAsked=false;

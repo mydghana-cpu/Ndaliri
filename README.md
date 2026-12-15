@@ -22,3 +22,13 @@ Matching skips anyone who is already connected or waiting for an answer, never r
 Admin: the matching report is a list of one-line rows that fold away after a run; every admin action is written to a log (last 40 shown at the bottom of the page).
 Members can download their data from the menu. See `DATA-PROTECTION.md` for the data protection code and the safety to-do list.
 Admin profile list is paged and searched on the server, so it stays quick with thousands of profiles.
+
+## Member safety and privacy (added in the latest version)
+- Sign-in cookies expire (90 days with "remember me", otherwise 1 day) and are cancelled on sign-out, new password and when the team pauses someone.
+- Each phone number can ask for at most `OTP_DAILY` (5) sign-in codes a day.
+- Visitors who are not signed in see only first name, age and headline.
+- Members can block someone from a chat, pause their profile, download their data and delete their account.
+- Accounts unused for 12 months get a warning text and are deleted 30 days later.
+- Photos are encrypted before saving when `PHOTO_KEY` is set (old photos are encrypted the next time matching runs).
+- A yearly privacy reminder shows in the app. Safety tips and a no-screenshot reminder show in chats and on the match page.
+- The chat filter also blocks airtime, MoMo, mobile money, gift card, MoneyGram, crypto, forex, customs fee and recharge card words. Add new scam words to the `MONEY` pattern in `server.js`.
