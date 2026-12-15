@@ -32,3 +32,6 @@ Admin profile list is paged and searched on the server, so it stays quick with t
 - Photos are encrypted before saving when `PHOTO_KEY` is set (old photos are encrypted the next time matching runs).
 - A yearly privacy reminder shows in the app. Safety tips and a no-screenshot reminder show in chats and on the match page.
 - The chat filter also blocks airtime, MoMo, mobile money, gift card, MoneyGram, crypto, forex, customs fee and recharge card words. Add new scam words to the `MONEY` pattern in `server.js`.
+- Reports do not pause anyone by themselves: the admin reads each one and picks Pause or Dismiss.
+- Photos show clean in chats; the copy a member saves is stamped with their name.
+- Members can send a Ghana Card photo and a selfie for the Confirmed badge. The admin page has an "ID checks" list; images are encrypted, opened only by the admin, and deleted when the admin decides (or after 30 days).

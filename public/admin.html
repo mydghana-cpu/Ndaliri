@@ -61,6 +61,7 @@ details.mwrap>summary::after{content:"";margin-left:auto;width:9px;height:9px;bo
 <p id="msg" role="alert"></p>
 <div id="warn"></div>
 <div id="stats"></div>
+<h2 id="idc-h">ID checks</h2><p class="muted" style="margin:0 0 8px">Compare the Ghana Card with the member's name and age, and the selfie with the card and profile photo. The photos are deleted when you decide.</p><div class="list" id="idchecks"></div>
 <h2 id="rep-h">Reported profiles</h2><div class="list" id="reports"></div>
 <h2 id="req-h">Requests for paid help</h2><div class="list" id="requests"></div>
 <h2 id="cpl-h">Couples to call</h2><div class="list" id="couples"></div>
@@ -98,7 +99,7 @@ function render(){
   cards.forEach(([label,n,sub,go,hot])=>{const x=el("button",null,"stat"+(hot&&n?" alert":""));x.type="button";x.append(el("span",label,"sl"),el("b",(n||0).toLocaleString()),el("small",sub||"","muted"));if(go)x.onclick=go;else x.disabled=true;if(label==="Men"||label==="Women"){const sp=el("span",null,"split"),m=C.men,f=C.women,t=Math.max(1,m+f);const i1=el("i"),i2=el("i");i1.style.width=(100*m/t)+"%";i2.style.width=(100*f/t)+"%";sp.append(i1,i2);if(label==="Men")x.append(sp)}g.append(x)});st.append(g)};
  group("People",[["People",C.total,"+"+C.new_week+" in the last 7 days",filt("","")],["Men",C.men,pct(C.men,C.total)+" of people",filt("man","")],["Women",C.women,pct(C.women,C.total)+" of people",filt("woman","")],["Profile written",C.profiles,(C.total-C.profiles)+" still to write",filt("","noprofile")],["Visible to others",C.visible,"shown on Browse",filt("","public")],["Have a photo",C.photos,(C.total-C.photos)+" without",filt("","nophoto")],["Confirmed",C.confirmed,"badge given",filt("","confirmed")]]);
  group("Matching",[["Matching on",C.matching_on,"want matches",filt("","matching")],["Picked, waiting",C.suggested,"AI picks not sent yet"],["Awaiting answers",C.awaiting,"sent, no reply yet",mf("proposed")],["Both said yes",C.connected,"chats opened",mf("yes")],["Liked each other",C.mutual,"mutual interest"],["Couples to call",C.to_call,C.couples+" agreed to meet",jump("#cpl-h"),1]]);
- group("Needs your attention",[["Profile reports",C.profile_reports,"open",jump("#rep-h"),1],["Help requests",C.requests,"open",jump("#req-h"),1],["Reported matches",C.reported_matches,"from a chat",mf("reported"),1],["Paused accounts",C.paused,"",filt("","flagged")]]);
+ group("Needs your attention",[["ID checks",C.id_pending,"waiting for review",jump("#idc-h"),1],["Profile reports",C.profile_reports,"open",jump("#rep-h"),1],["Help requests",C.requests,"open",jump("#req-h"),1],["Reported chats",C.reported_matches,"waiting for your decision",mf("reported"),1],["Paused accounts",C.paused,"",filt("","flagged")]]);
  const rb=$("#reports");rb.textContent="";const reps=data.reports.filter(r=>by.has(r.to_id));if(!reps.length)rb.append(el("p","No reports.","muted"));
  reps.forEach(r=>{const u=by.get(r.to_id),c=el("div",null,"card");c.append(person(u),el("p",r.bio||""),el("p","Reported by "+(by.get(r.from_id)||{}).name+": "+(r.reason||"no reason given")));
   const row=el("div",null,"act"),p=el("button","Pause account","main"),x=el("button","Dismiss");p.type=x.type="button";p.onclick=()=>act("user",{id:u.id,action:"pause"});x.onclick=()=>act("user",{id:u.id,action:"dismiss"});row.append(p,x);c.append(row);rb.append(c)});
@@ -117,12 +118,12 @@ function render(){
   const row=el("div",null,"act");row.style.alignItems="center";row.append(l,b);c.append(n,row);host.append(c)};
  joined.filter(m=>!m.called).forEach(m=>mk(m,cb));
  const dn=joined.filter(m=>m.called);if(dn.length){const d=el("details");d.append(el("summary","Already called ("+dn.length+")"));dn.forEach(m=>mk(m,d));cb.append(d)}
- renderMatches();
+ renderMatches();loadIdChecks();
  const au=$("#audit");au.textContent="";if(!(data.audit||[]).length)au.append(el("p","Nothing yet.","muted"));data.audit.forEach(a=>au.append(el("p",new Date(a.at).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+" \u00b7 "+a.action+(a.target?" \u00b7 #"+a.target:"")+(a.detail?" \u00b7 "+a.detail:""))));
  people()}
 let mfilter="all",mshown=12;
 const MST={proposed:"Awaiting",yes:"Both said yes",closed:"Closed",reported:"Reported"},MF=[["all","All"],["proposed","Awaiting"],["yes","Both said yes"],["closed","Closed"],["reported","Reported"]];
-const mstate=m=>m.reported_at?"reported":m.status==="proposed"?"proposed":m.connected_at?"yes":"closed";
+const mstate=m=>m.reported_at&&!m.report_done?"reported":m.status==="proposed"?"proposed":m.connected_at?"yes":"closed";
 const FB={going_well:"going well",not_for_them:"not for them",not_for_me:"not for them",not_met:"not met yet"};
 // one short line per match; tap it to open the details. The whole list folds away after a run.
 function renderMatches(){
@@ -146,7 +147,11 @@ function mrow(m,by){
   if(m.concern)c.append(el("p","AI says check: "+m.concern,"sub"));
   if(m.chat_flag)c.append(el("p","A message asking about money was blocked.","tag hot"));
   if(m.shared&&m.shared.length)c.append(el("p","Number shared by "+m.shared.map(i=>(by.get(i)||{}).name).join(" and "),"tag"));
-  if(m.reported_at)c.append(el("p","Reported by "+(by.get(m.reported_by)||{}).name+": "+(m.report||"no reason given"),"sub"));
+  if(m.reported_at){const rp=by.get(m.reported_by),acc=by.get(m.reported_by===m.a?m.b:m.a);c.append(el("p","Reported by "+(rp||{}).name+": "+(m.report||"no reason given"),"sub"));
+   if(m.report_done)c.append(el("p","You have decided on this report.","tag"));
+   else{const row=el("div",null,"act");const pb=el("button","Pause "+(acc||{}).name),db=el("button","Dismiss report");pb.type=db.type="button";pb.className="danger";
+    pb.onclick=async()=>{if(!confirm("Pause "+acc.name+"? They are hidden and signed out."))return;try{await api("report",{id:m.id,action:"pause"});await load()}catch(x){alert(x.message)}};
+    db.onclick=async()=>{try{await api("report",{id:m.id,action:"dismiss"});await load()}catch(x){alert(x.message)}};row.append(pb,db);c.append(row)}}
   d.append(c)});
  return d}
 function showRun(r){
@@ -160,6 +165,22 @@ function showRun(r){
  if(r.optedout)t.push(r.optedout+" finished profile(s) have matching switched off.");
  if(r.errors&&r.errors.length)t.push("Problem: "+r.errors[0]);
  t.forEach(x=>box.append(el("p",x,"sub muted")))}
+async function idImg(user,which){const r=await fetch("/api/admin/idimage?user="+user+"&which="+which,{headers:{"x-admin-key":key}});if(!r.ok)throw new Error("Could not open the photo.");return URL.createObjectURL(await r.blob())}
+async function loadIdChecks(){const box=$("#idchecks");box.textContent="";let list=[];try{list=(await api("idchecks")).list}catch(e){}
+ if(!list.length){box.append(el("p","No ID checks waiting.","muted"));return}
+ list.forEach(c=>{const d=el("details",null,"prow mrow"),sm=el("summary"),mid=el("span",null,"pmain");mid.append(el("strong",c.name+", "+c.age),el("small","Sent "+new Date(c.submitted_at).toLocaleDateString("en-GB",{day:"numeric",month:"short"})));
+  sm.append(mid,el("span",null,"chev"));d.append(sm);let urls=[];
+  const free=()=>{urls.forEach(u=>URL.revokeObjectURL(u));urls=[]};
+  d.addEventListener("toggle",async()=>{if(!d.open){free();d.querySelector(".pbody")&&d.querySelector(".pbody").remove();return}
+   const body=el("div",null,"pbody");d.append(body);body.append(el("p","Loading photos\u2026","muted"));
+   try{const [a,b]=await Promise.all([idImg(c.user_id,"id"),idImg(c.user_id,"selfie")]);urls=[a,b];body.textContent="";
+    const g=el("div");g.style.cssText="display:grid;grid-template-columns:1fr 1fr;gap:8px";[["Ghana Card",a],["Selfie",b]].forEach(([t,u])=>{const f=el("figure");f.style.margin="0";const i=new Image();i.src=u;i.alt=t;i.style.cssText="width:100%;border-radius:8px";f.append(i,el("figcaption",t,"muted"));g.append(f)});
+    body.append(g,el("p","Name and age on the profile: "+c.name+", "+c.age+". Do not copy or share these photos.","sub"));
+    const row=el("div",null,"act"),ok=el("button","Approve"),no=el("button","Reject");ok.type=no.type="button";ok.className="main";
+    const done=async(decision,note)=>{try{await api("idcheck",{user:c.user_id,decision,note});free();await load()}catch(x){alert(x.message)}};
+    ok.onclick=()=>done("approve");no.onclick=()=>{const n=prompt("Why? The member will see this.","The photos were not clear enough, or the name on the card did not match your profile.");if(n!==null)done("reject",n)};
+    row.append(ok,no);body.append(row)}catch(x){body.textContent="";body.append(el("p",x.message,"muted"))}});
+  box.append(d)})}
 let page=1,busy=0;
 async function people(){
  const box=$("#people"),mine=++busy,qs=new URLSearchParams({q:$("#find").value.trim(),gender:$("#who").value,status:$("#status").value,sort:$("#sort").value,size:$("#size").value,page});

@@ -26,7 +26,7 @@ const readTok=req=>{const m=(req.headers.cookie||'').match(/(?:^|;\s*)nd=(\d+)\.
 const sessionCheck=async(q,s,next)=>{const t=readTok(q);
   if(t){try{const r=await pool.query('select sess from users where id=$1',[t.id]);if(r.rows[0]&&r.rows[0].sess===t.sv)q._uid=t.id}catch(e){console.error('session check',e.message)}}
   next()};
-const app=express();app.set('trust proxy',1);app.disable('x-powered-by');app.use(secure);app.use('/api/photo',express.json({limit:'600kb'}));app.use(express.json({limit:'50kb'}));app.use(express.static('public',{extensions:['html']}));app.use('/api',sessionCheck);
+const app=express();app.set('trust proxy',1);app.disable('x-powered-by');app.use(secure);app.use('/api/photo',express.json({limit:'600kb'}));app.use('/api/idcheck',express.json({limit:'2500kb'}));app.use(express.json({limit:'50kb'}));app.use(express.static('public',{extensions:['html']}));app.use('/api',sessionCheck);
 const sign=v=>crypto.createHmac('sha256',E.SESSION_SECRET||'dev').update(v).digest('hex');
 const phoneOf=p=>{p=String(p||'').replace(/\D/g,'');if(p.startsWith('0'))p='233'+p.slice(1);return /^233\d{9}$/.test(p)?p:null};
 const uid=req=>req._uid||null;
@@ -142,7 +142,7 @@ app.post('/api/login',lim(20),wrap(async(q,s)=>{
 }));
 app.get('/api/me',wrap(async(q,s)=>{const id=uid(q);if(!id)return s.json({});
   await pool.query("update users set last_seen=now(),inactive_warned=null where id=$1 and (last_seen is null or last_seen<now()-interval '1 day' or inactive_warned is not null)",[id]);
-  s.json((await pool.query("select name,age,lang,bio,public,gender,matching,town,religion,work,setup,paused,exported_at,(coalesce(privacy_ack,consent_at,created_at)<now()-interval '365 days') as remind from users where id=$1",[id])).rows[0]||{})}));
+  s.json((await pool.query("select name,age,lang,bio,public,gender,matching,town,religion,work,setup,paused,exported_at,confirmed,(select status from id_checks where user_id=users.id) as id_status,(select note from id_checks where user_id=users.id and status='rejected') as id_note,(coalesce(privacy_ack,consent_at,created_at)<now()-interval '365 days') as remind from users where id=$1",[id])).rows[0]||{})}));
 app.post('/api/privacy/ack',signedIn0,wrap(async(q,s)=>{await pool.query('update users set privacy_ack=now() where id=$1',[q.me]);s.json({ok:true})}));
 // Pause my profile: hidden and no new matches, with one tap to go back to how things were
 app.post('/api/pause',lim(20),signedIn0,wrap(async(q,s)=>{
@@ -274,9 +274,9 @@ app.get('/api/admin/overview',admin,wrap(async(q,s)=>{
     count(*) filter (where photo is not null)::int photos,count(*) filter (where confirmed)::int confirmed,count(*) filter (where public and not flagged and bio is not null)::int visible,count(*) filter (where flagged)::int paused,
     count(*) filter (where matching)::int matching_on,count(*) filter (where created_at>now()-interval '7 days')::int new_week from users`)).rows[0];
   const pipe=(await pool.query(`select count(*) filter (where status='proposed')::int awaiting,count(*) filter (where connected_at is not null)::int connected,count(*) filter (where status='ready' and rating in ('strong','possible'))::int suggested,
-    count(*) filter (where meet_at is not null and reported_at is null)::int couples,count(*) filter (where meet_at is not null and reported_at is null and not called)::int to_call,count(*) filter (where reported_at is not null)::int reported_matches from matches`)).rows[0];
+    count(*) filter (where meet_at is not null and reported_at is null)::int couples,count(*) filter (where meet_at is not null and reported_at is null and not called)::int to_call,count(*) filter (where reported_at is not null and not report_done)::int reported_matches from matches`)).rows[0];
   const mutual=(await pool.query('select count(*)::int n from interests a join interests b on a.from_id=b.to_id and a.to_id=b.from_id where a.from_id<a.to_id')).rows[0].n;
-  const open=(await pool.query('select (select count(*)::int from requests where not done) requests,(select count(distinct to_id)::int from reports) profile_reports')).rows[0];
+  const open=(await pool.query('select (select count(*)::int from requests where not done) requests,(select count(*)::int from id_checks where status=\'pending\' and id_img is not null) id_pending,(select count(distinct to_id)::int from reports) profile_reports')).rows[0];
   const trail=(await pool.query('select at,action,target,detail from audit order by id desc limit 40')).rows;
   s.json({users,matches,waiting,reports,requests,fees:fees(),counts:{...counts,...pipe,mutual,...open},security:secWarnings(),audit:trail});
 }));
@@ -300,6 +300,17 @@ app.get('/api/admin/people',admin,wrap(async(q,s)=>{
   const rows=(await pool.query(`select u.id,u.name,u.age,u.gender,u.phone,u.bio,u.public,u.matching,u.flagged,u.confirmed,u.town,u.religion,u.work,u.created_at,u.photo is not null as has_photo from users u ${where} order by ${order},u.id desc limit ${size} offset ${(page-1)*size}`,a)).rows;
   s.json({rows,total,page,pages,size});
 }));
+// The team's decision on a reported match: pause the reported person, or dismiss the report
+app.post('/api/admin/report',admin,wrap(async(q,s)=>{
+  const id=+q.body.id,m=(await pool.query('select * from matches where id=$1 and reported_at is not null',[id])).rows[0];
+  if(!m)return s.status(400).json({error:'No such report.'});
+  const other=m.a===m.reported_by?m.b:m.a;
+  if(q.body.action==='pause'){
+    await pool.query('update users set flagged=true,matching=false,public=false,sess=sess+1 where id=$1',[other]);
+    await pool.query("update matches set status='closed' where status in ('proposed','ready','connected') and (a=$1 or b=$1)",[other]);
+  }else if(q.body.action!=='dismiss')return s.status(400).json({error:'Unknown action.'});
+  await pool.query('update matches set report_done=true where id=$1',[id]);
+  audit('report:'+q.body.action,other,'match '+id);s.json({ok:true})}));
 app.post('/api/admin/user',admin,wrap(async(q,s)=>{
   const id=+q.body.id,act=q.body.action;if(!Number.isInteger(id))return s.status(400).json({error:'No such person.'});
   if(act==='hide')await pool.query('update users set public=false where id=$1',[id]);
@@ -398,6 +409,7 @@ async function retention(){
   await pool.query("delete from otp_log where at<now()-interval '2 days'");
   await pool.query("delete from otps where expires<now()-interval '1 day'");
   await sealOldPhotos();
+  await pool.query("update id_checks set id_img=null,selfie=null,status='expired',decided_at=now() where status='pending' and submitted_at<now()-interval '30 days'");
   const gone=(await pool.query("select id,phone,flagged from users where last_seen<now()-interval '12 months' and inactive_warned is not null and inactive_warned<now()-interval '30 days'")).rows;
   for(const u of gone){
     if(u.flagged)await pool.query('insert into blocked(phone) values($1) on conflict do nothing',[sign('blocked'+u.phone)]);
@@ -547,9 +559,10 @@ app.post('/api/match/report',lim(10),signedIn,wrap(async(q,s)=>{
   const m=await mineMatch(q);if(!m||!m.proposed_at||m.reported_at||!['connected','proposed','closed','declined'].includes(m.status))return s.status(400).json({error:'This match is no longer open.'});
   const other=m.a===q.me?m.b:m.a;
   await pool.query("update matches set status='closed',reported_by=$1,reported_at=now(),report=$2 where id=$3",[q.me,String(q.body.reason||'').slice(0,500),m.id]);
-  await pool.query('update users set flagged=true,matching=false,public=false where id=$1',[other]);
-  await pool.query("update matches set status='closed' where status in ('proposed','ready') and (a=$1 or b=$1)",[other]);
-  if(E.ADMIN_PHONE)await text({id:0,phone:phoneOf(E.ADMIN_PHONE)},'A member was reported and has been paused. See the admin page.');
+  // The chat ends and the two never meet again, but the reported person is NOT paused: the team reads the report and decides.
+  await pool.query('insert into blocks(from_id,to_id) values($1,$2) on conflict do nothing',[q.me,other]);
+  await pool.query('delete from interests where (from_id=$1 and to_id=$2) or (from_id=$2 and to_id=$1)',[q.me,other]);
+  if(E.ADMIN_PHONE)await text({id:0,phone:phoneOf(E.ADMIN_PHONE)},'A member was reported. Please read the report on the admin page and decide.');
   s.json({ok:true});
 }));
 // Block: the chat ends, and the two never see each other again in Browse or matching. The other person is not told.
@@ -605,12 +618,41 @@ app.post('/api/photo',lim(12),signedIn,wrap(async(q,s)=>{
   if(r.ok!==true)return s.status(400).json({error:String(r.reason||'Please choose a different photo.').slice(0,200)});
   await pool.query('update users set photo=$1 where id=$2',[sealPhoto(buf),q.me]);await forgetShares(q.me);s.json({ok:true});
 }));
+// ---- Get the Confirmed badge: a photo of the Ghana Card and a selfie. Only the team can see them, they are saved encrypted,
+// and they are deleted the moment the team decides (or after 30 days). We never read or keep the card number.
+const idJpeg=d=>{const data=String(d||'').replace(/^data:image\/jpeg;base64,/,'');const b=/^[A-Za-z0-9+/]+=*$/.test(data)?Buffer.from(data,'base64'):null;
+  return b&&b.length>=5000&&b.length<=900000&&b[0]===0xFF&&b[1]===0xD8&&(z=>z&&z.w<=2000&&z.h<=2000)(jpegSize(b))?b:null};
+app.post('/api/idcheck',lim(5),signedIn,wrap(async(q,s)=>{
+  const me=await person(q.me);if(!me||!me.bio)return s.status(400).json({error:'Finish your profile first.'});
+  const cur=(await pool.query('select status from id_checks where user_id=$1',[q.me])).rows[0];
+  if(cur&&cur.status==='approved')return s.status(400).json({error:'You already have the Confirmed badge.'});
+  const a=idJpeg(q.body.id),b=idJpeg(q.body.selfie);
+  if(!a||!b)return s.status(400).json({error:'Please add a clear photo of your Ghana Card and a clear selfie.'});
+  await pool.query("insert into id_checks(user_id,id_img,selfie,status,submitted_at,decided_at,note) values($1,$2,$3,'pending',now(),null,null) on conflict(user_id) do update set id_img=$2,selfie=$3,status='pending',submitted_at=now(),decided_at=null,note=null",[q.me,sealPhoto(a),sealPhoto(b)]);
+  if(E.ADMIN_PHONE)await text({id:0,phone:phoneOf(E.ADMIN_PHONE)},'A member sent an ID check. Please review it on the admin page.');
+  s.json({ok:true})}));
+app.get('/api/admin/idchecks',admin,wrap(async(q,s)=>{s.json({list:(await pool.query("select c.user_id,u.name,u.age,u.gender,c.submitted_at from id_checks c join users u on u.id=c.user_id where c.status='pending' and c.id_img is not null order by c.submitted_at")).rows})}));
+app.get('/api/admin/idimage',admin,wrap(async(q,s)=>{
+  const r=(await pool.query('select id_img,selfie from id_checks where user_id=$1 and status=\'pending\'',[parseInt(q.query.user,10)||0])).rows[0];
+  const b=r&&(q.query.which==='selfie'?r.selfie:r.id_img);if(!b)return s.status(404).end();
+  audit('idcheck:viewed',q.query.user,q.query.which);s.set({'Cache-Control':'no-store','Content-Type':'image/jpeg'});s.send(openPhoto(b))}));
+app.post('/api/admin/idcheck',admin,wrap(async(q,s)=>{
+  const id=+q.body.user,ok=q.body.decision==='approve';if(!Number.isInteger(id)||(!ok&&q.body.decision!=='reject'))return s.status(400).json({error:'Unknown action.'});
+  const note=ok?null:String(q.body.note||'The photos were not clear enough, or the name on the card did not match your profile.').slice(0,200);
+  const r=await pool.query("update id_checks set status=$2,decided_at=now(),note=$3,id_img=null,selfie=null where user_id=$1 and status='pending'",[id,ok?'approved':'rejected',note]);
+  if(!r.rowCount)return s.status(400).json({error:'Nothing to decide.'});
+  if(ok)await pool.query('update users set confirmed=true where id=$1',[id]);
+  const u=(await pool.query('select id,phone from users where id=$1',[id])).rows[0];
+  if(u)await text(u,ok?'Your ID check is done. Your profile now shows the Confirmed badge.':'We could not confirm your ID this time. Open the menu to see why and try again.');
+  audit('idcheck:'+(ok?'approved':'rejected'),id);s.json({ok:true})}));
 app.post('/api/photo/remove',lim(10),signedIn,wrap(async(q,s)=>{await pool.query('update users set photo=null where id=$1',[q.me]);await forgetShares(q.me);s.json({ok:true})}));
 app.get('/api/photo/mine',signedIn,wrap(async(q,s)=>{const u=(await pool.query('select photo from users where id=$1',[q.me])).rows[0];if(!u||!u.photo)return s.status(404).end();sendPhoto(s,openPhoto(u.photo))}));
 app.get('/api/talk/photo',signedIn,wrap(async(q,s)=>{
   if(q.get('x-nd-view')!=='1')return s.status(404).end(); // only the app can load it, not a link in the address bar
   const m=await openChat(q.query.id,q.me);if(!m||!m.a_photo||!m.b_photo)return s.status(404).end();
   const u=(await pool.query('select photo from users where id=$1',[m.a===q.me?m.b:m.a])).rows[0];if(!u||!u.photo)return s.status(404).end();
+  // Viewing shows the photo clean. Only the copy saved to a device (?save=1) carries the viewer's name.
+  if(q.query.save!=='1')return sendPhoto(s,openPhoto(u.photo));
   const me=await person(q.me),name=String(me.name).normalize('NFKD').replace(/[^ -~]/g,'').trim().slice(0,16);
   sendPhoto(s,await stamp(openPhoto(u.photo),`For ${name||'member'} #${me.id} only`));
 }));
@@ -713,6 +755,8 @@ app.post('/api/admin/run',admin,wrap(async(q,s)=>{const r=await runMatching(true
   create table if not exists otp_log(h text not null,at timestamptz not null default now());
   create index if not exists otp_log_h on otp_log(h,at);
   create table if not exists blocks(from_id int not null references users(id) on delete cascade,to_id int not null references users(id) on delete cascade,at timestamptz not null default now(),primary key(from_id,to_id));
+  alter table matches add column if not exists report_done boolean not null default false;
+  create table if not exists id_checks(user_id int primary key references users(id) on delete cascade,id_img bytea,selfie bytea,status text not null default 'pending',submitted_at timestamptz not null default now(),decided_at timestamptz,note text);
   create table if not exists audit(id serial primary key,at timestamptz not null default now(),action text not null,target text,detail text);
   update users set lang='English' where lang<>'English';
   update matches set ended_at=now() where ended_at is null and (a_feedback='not_for_me' or b_feedback='not_for_me')`);

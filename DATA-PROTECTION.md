@@ -36,12 +36,18 @@ Scrambled passwords with lockout after 5 wrong tries; sign-in codes that expire 
 ## Added in this version
 Safe browser headers; writes from other websites refused; red admin warning for weak secrets or a missing photo key; admin activity log; consent date and notice version saved; "Download my data" (with a "last downloaded" note); texts with no links and no names; sessions that expire and are cancelled on sign-out, new password and pause; a daily limit of 5 sign-in codes per number; visitors see only first name, age and headline; "Block" in chats; "Pause my profile"; 12-month unused-account warning and deletion; photos encrypted before saving; a yearly privacy reminder; safety tips and a no-screenshot reminder in chats and on the match page; extra scam words (airtime, MoMo, mobile money, gift card, MoneyGram, crypto, forex, customs fee, recharge card).
 
+## Also added since
+- **Reports no longer pause anyone automatically.** The chat ends, the two are blocked from each other, and the team reads the report on the admin page and chooses "Pause" or "Dismiss".
+- **Photos in chats show clean.** Only the copy a member saves ("Save a copy", or long-press on the photo) is stamped with their name. Screenshots no longer carry a name.
+- **ID check (Ghana Card + selfie).** Optional, gives the Confirmed badge. Photos are stored encrypted, only the admin can open them, they are deleted the moment the team decides (or after 30 days), and the card number is never read or kept.
+- **Breach plan:** written as a separate document (N'Daliri Breach Response Plan). Fill in the names and phone numbers, print it, and review it once a year.
+
 ## Still to do (needs you, not code)
 1. **Set `PHOTO_KEY` in Render** (24+ random characters) and save a copy in a safe place. Do not change it later, or saved photos cannot be opened.
 2. **Check backups are private** in the Render dashboard: open your Postgres database, look at Backups, confirm they exist, and that only people you trust have access to your Render account (turn on two-step sign-in for it). Never download a backup to a personal phone or laptop. Use the "Internal" database address for the site.
 3. Register with the Data Protection Commission, name a person responsible, write the one-page breach plan (see above).
 4. Give each admin their own key, and add a lock-out after wrong keys (code change, next).
-5. Ask for a second check before confirming someone (ID or video call).
+5. Fill in the names and numbers in the breach plan.
 6. Read the texts members receive and the new Privacy, Safety and Terms pages once, and tell a lawyer about anything you want changed.
 
 ## Other ways to protect members
