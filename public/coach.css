@@ -1,0 +1,25 @@
+/* photo viewer: a thin bar that drains while a partner's photo is open (no numbers, no warning text) */
+.drain{height:4px;border-radius:99px;background:var(--line);overflow:hidden;margin:12px 0 4px}
+.drain[hidden]{display:none}
+.drain i{display:block;height:100%;width:100%;background:var(--accent);border-radius:99px}
+#viewer p:empty{display:none}
+/* plans and AI coach */
+#plans,#coach,#cc{width:min(520px,94vw);max-height:90dvh;border-radius:20px;padding:12px 20px 20px}
+#plans>.ic,#coach>.ic,#cc>.ic{display:flex;margin-left:auto}
+.plan{border:1.5px solid var(--line);border-radius:16px;padding:14px 16px;margin:0 0 12px;background:var(--surface)}
+.plan.now{border-color:var(--accent)}
+.plan h4{margin:0 0 2px;font:700 1.1rem/1.3 Literata,Georgia,serif;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.plan .price{font:600 .95rem Figtree,system-ui,sans-serif;color:var(--accent)}
+.plan ul{margin:8px 0 12px;padding-left:20px}.plan li{margin:2px 0}
+.paybox{background:var(--bg);border:1.5px dashed var(--accent);border-radius:12px;padding:10px 14px;margin:8px 0 0}
+.paybox p{margin:4px 0}
+.coachlog{display:flex;flex-direction:column;gap:10px;margin:10px 0;max-height:46vh;overflow:auto}
+.coachrow{display:flex;gap:8px}.coachrow input{flex:1;min-width:0}
+.cs{display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--line);padding:10px 0}
+.cs input{margin-top:5px;flex:none;width:20px;height:20px}
+.cs b{display:block}
+.cs small{color:var(--muted)}
+.note{margin:0 0 12px}
+.notes h5{margin:10px 0 4px;font-size:.95rem}.notes ul{margin:0 0 8px;padding-left:20px}
+.coachbar{padding:6px 12px;font-size:.8rem;line-height:1.35;text-align:center;background:var(--surface);color:var(--text);border-bottom:1px solid var(--line)}
+.coachbar[hidden]{display:none}

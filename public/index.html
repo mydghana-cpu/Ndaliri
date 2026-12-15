@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="manifest" href="/manifest.webmanifest">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/coach.css">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#140C26" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="N'Daliri"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" type="image/png" href="/icons/icon-192.png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -288,6 +288,8 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 <a class="mi" href="how-it-works.html">How it works</a>
 <label class="mi member sw">Find me matches<input id="auto" type="checkbox"></label>
 <label class="mi member sw">Show my profile<input id="pub" type="checkbox"></label>
+<button type="button" class="mi member" id="plansbtn">Plans</button>
+<button type="button" class="mi member" id="coachbtn">AI coach</button>
 <button type="button" class="mi member" data-help="meet">Arrange a meeting</button>
 <button type="button" class="mi member" data-help="counsel">Counselling</button>
 <hr>
@@ -356,13 +358,6 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 <div id="match" class="bio" hidden></div>
 <div id="chats" hidden></div>
 <div id="done" class="bio" hidden>
-<div id="finish" class="fcard" hidden>
-<h3>One last thing</h3>
-<p>Your profile is live so you can be seen and matched. You can pause it or change anything from the menu and your profile page.</p>
-<label for="religion">Religion (optional)</label><select id="religion"><option value="">Prefer not to say</option><option>Muslim</option><option>Christian</option><option>Traditional</option><option>Other</option></select>
-<p class="muted" style="font-size:.85rem;margin:6px 0 12px">Signed-in members see this on your card and it helps us match you. Leave it as it is if you would rather not say.</p>
-<button class="btn" id="fsave" type="button">Continue</button><p class="err" id="fmsg" role="alert"></p>
-</div>
 <h3 id="pn"></h3>
 <p class="muted" id="pa"></p>
 <p id="pb" class="clamp"></p><button class="more small" id="pbmore" type="button" aria-expanded="false" hidden>Read more</button>
@@ -372,7 +367,7 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 <div id="settings" hidden>
 <p style="margin:8px 0">Your photo. Only a chat partner sees it, when you both swap.</p>
 <div id="setphoto" style="margin-bottom:24px"></div>
-<p style="margin:8px 0">The tags people see on your card. Religion is sensitive, so add it only if you are happy for others to see it.</p>
+<p style="margin:8px 0">The tags people see on your card. All of them are optional. Religion is sensitive personal information: add it only if you are happy for other members to see it. We never ask for it when you join.</p>
 <div class="row">
 <div><label for="dtown">Town (optional)</label><input id="dtown" maxlength="30" placeholder="Tamale"></div>
 <div><label for="dreligion">Religion (optional)</label><select id="dreligion"><option value="">Prefer not to say</option><option>Muslim</option><option>Christian</option><option>Traditional</option><option>Other</option></select></div>
@@ -400,7 +395,7 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 <h3 id="byet">Delete your account?</h3><p>Your profile, photo and chats are removed for good. This cannot be undone.</p>
 <label for="byepw">Your password</label><input id="byepw" type="password" autocomplete="current-password">
 <div class="actions" style="margin-top:12px"><button class="btn" id="byego" type="button">Delete for good</button><button class="btn alt" type="button" data-close>Keep my account</button></div><p class="err" id="byemsg" role="alert"></p></dialog>
-<dialog id="viewer" aria-label="Photo"><button type="button" class="ic" data-close aria-label="Close">&times;</button><div class="shot" role="img"></div><p>Photos here are private and disappear after one minute.</p><button type="button" class="btn alt" id="savephoto" hidden>Save a copy</button></dialog>
+<dialog id="viewer" aria-label="Photo"><button type="button" class="ic" data-close aria-label="Close">&times;</button><div class="shot" role="img"></div><div class="drain" hidden><i></i></div><p></p><button type="button" class="btn alt" id="savephoto" hidden>Save a copy</button></dialog>
 <dialog id="notices" aria-label="Notice"><button type="button" class="ic" data-close aria-label="Close">&times;</button>
 <details id="n0" class="fcard2 ncard"><summary>Privacy</summary>
 <p><strong>What we keep.</strong> Your first name, age, whether you are a man or a woman, your phone number, a password (stored in scrambled form, never as readable text) and the profile written from your interview. Town, religion and work are optional. Religion is sensitive personal information: we keep it only if you add it, it shows as a tag on your card, and you can remove it any time under Profile settings. A photo is optional.</p>
@@ -409,11 +404,12 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 <p><strong>The N'Daliri team.</strong> We can see your details, who you say you are interested in, and your requests for help. We are told when two people agree to meet or both share their numbers, so we can follow up. Our team cannot read your chats on the admin page. Everything the team does to a member on the admin page is written in a log.</p>
 <p><strong>ID check (optional).</strong> To get the Confirmed badge you can send a photo of your Ghana Card and a selfie. Only our team sees them, they are saved encrypted, and we delete them as soon as we decide (or after 30 days if nobody has looked). We never read or keep your card number, and you may cover it. We keep only the result: confirmed or not.</p>
 <p><strong>AI and other services.</strong> Your interview answers are sent to an AI service (Anthropic, a company outside Ghana) to write your profile; we do not keep the conversation, only the finished profile. Matching is on by default (you can turn it off in the menu). While it is on, the same service compares your profile, town, religion and work with others to pick profiles for you, and it checks each photo you add. Nobody is introduced unless you both say yes. Texts are sent through Arkesel and the site is hosted on Render. We use your number only to send sign-in codes and updates about your matches and chats.</p>
+<p><strong>AI coach (Plus and Premium).</strong> If you choose the private AI interview, your answers are sent to the same AI service. The exact words are deleted a few days after you finish and we keep only a short summary. Nobody else sees a line of your summary unless you tick it as shareable, and then only the AI coach of someone you are chatting with can use it. If you are on Premium you can switch on the AI coach inside a chat. It reads new messages in that chat (only those sent after you switch it on) and writes private notes for you. The other person does not have to agree, but they are told in the chat the moment it is switched on and see a banner while it is on, and you can switch it off at any time. The coach gives themes and questions, never scores. If you do not want an AI coach reading a chat, you can end it or block the person.</p>
 <p><strong>Texts and links.</strong> Our texts carry no links. When you open N'Daliri after a text, it takes you straight to what the text was about.</p>
 <p><strong>How long we keep it.</strong> Messages between matched members are deleted after 30 days. Sign-in codes expire in 10 minutes, and you stay signed in for at most 90 days. Accounts not used for 12 months are deleted after a warning text. Photos are saved encrypted. A chat stays open until one of you ends or reports it, and the other person can see when you have read their messages. An automatic check blocks requests for money. If you delete your account, your profile, photo, interests, requests and chats are removed. If an account was paused after a report, we keep only a scrambled copy of the number so it cannot join again.</p>
 <p><strong>Your rights.</strong> You can download a copy of your data, pause your profile and delete your account from the menu, block anyone from a chat, and correct your details under Profile settings. You can also email harrunalansah@gmail.com to see, correct or delete your data, or to ask us to stop using it. If you think we have not handled your data properly, you can complain to Ghana's Data Protection Commission.</p></details>
 <details id="n1" class="fcard2 ncard"><summary>Safety</summary><p>Meet in a busy public place such as a restaurant or Jubilee Park, in daytime. Tell a friend or family member where you are going and who you are meeting. Share your number only when you trust the person. Never send money or share your bank or mobile money details with someone you met here. If anyone makes you uncomfortable, leave and tell us.</p> Never screenshot or share another person's profile or chat, and never send their details to anyone. If someone asks you for airtime, mobile money or a gift card, stop and report them. You can block someone from the chat menu, or pause your profile from the main menu.</details>
-<details id="n2" class="fcard2 ncard"><summary>Terms</summary><p>N'Daliri is for single adults aged 22 to 45 in the Northern Region who are looking to marry. Be honest in your profile. Do not use the site to harass, scam or pretend to be someone else. We may remove a profile that breaks these rules. Introductions are suggestions only: N'Daliri cannot guarantee a match or vouch for anyone you meet. Joining is free. Arranging a meeting and counselling are optional paid services: we agree the fee with you before anything is charged.</p> You must not screenshot, copy or share other members' profiles, photos or chats.</details>
+<details id="n2" class="fcard2 ncard"><summary>Terms</summary><p>N'Daliri is for single adults aged 22 to 45 in the Northern Region who are looking to marry. Be honest in your profile. Do not use the site to harass, scam or pretend to be someone else. We may remove a profile that breaks these rules. Introductions are suggestions only: N'Daliri cannot guarantee a match or vouch for anyone you meet. Joining is free. Plus and Premium plans, the Confirmed badge fee, arranging a meeting and counselling are optional paid services: the price is shown before you ask, and nothing is charged until you pay us yourself. Plans last 30 days and do not renew by themselves.</p> You must not screenshot, copy or share other members' profiles, photos or chats.</details>
 </dialog>
 </main>
 <script>
@@ -458,7 +454,7 @@ const dayName=d=>{const t=new Date(),y=new Date(Date.now()-864e5);return d.toDat
 function chatView(box,m){
  viewChat=m.id;
  const w=document.createElement("div");w.className="wa";
- w.innerHTML='<div class="wahead"><button type="button" class="ic back" aria-label="Back to chats"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><span class="av" aria-hidden="true"></span><button type="button" class="wname" aria-expanded="false"><b></b><small>Tap to see bio</small></button><button type="button" class="meet">Let\'s meet</button><button type="button" class="ic dots" aria-label="More options" aria-expanded="false"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div><div class="wmenu" hidden></div><div class="wbio" hidden><p></p></div><div class="pbar" hidden></div><div class="chat" aria-live="polite"></div><p class="err" role="alert"></p><form class="send"><input maxlength="500" placeholder="Message" aria-label="Message" autocomplete="off" enterkeyhint="send"><button type="submit" aria-label="Send"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3 20l19-8L3 4v6l12 2-12 2z"/></svg></button></form>';
+ w.innerHTML='<div class="wahead"><button type="button" class="ic back" aria-label="Back to chats"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><span class="av" aria-hidden="true"></span><button type="button" class="wname" aria-expanded="false"><b></b><small>Tap to see bio</small></button><button type="button" class="meet">Let\'s meet</button><button type="button" class="ic dots" aria-label="More options" aria-expanded="false"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div><div class="wmenu" hidden></div><div class="wbio" hidden><p></p></div><div class="pbar" hidden></div><div class="coachbar" hidden></div><div class="chat" aria-live="polite"></div><p class="err" role="alert"></p><form class="send"><input maxlength="500" placeholder="Message" aria-label="Message" autocomplete="off" enterkeyhint="send"><button type="submit" aria-label="Send"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3 20l19-8L3 4v6l12 2-12 2z"/></svg></button></form>';
  const q=s=>w.querySelector(s),list=q(".chat"),err=q(".err"),inp=q("input"),menu=q(".wmenu"),meet=q(".meet"),dots=q(".dots"),row=q("form");
  q(".av").textContent=m.name[0];q(".wname b").textContent=m.name+", "+m.age+(m.confirmed?" \u2713":"");q(".wbio p").textContent=m.bio||"";{const lc=listenCard(q(".wbio"),m.name,m.bio);if(lc)q(".wbio").prepend(lc)}
  q(".wname").onclick=()=>{const p=q(".wbio");p.hidden=!p.hidden;if(p.hidden)stopSpeech();q(".wname").setAttribute("aria-expanded",!p.hidden);q(".wname small").textContent=p.hidden?"Tap to see bio":"Tap to hide bio"};
@@ -472,6 +468,7 @@ function chatView(box,m){
  const shr=lk("Share my number",async()=>{if(!confirm("Share your phone number with "+m.name+"?"))return;try{await api("/api/talk/number",{id:m.id});await poll()}catch(x){err.textContent=x.message}});
  lk("Swap photos",async()=>{try{sessionStorage.removeItem("nd_later_"+m.id)}catch(e){}q(".pbar").dataset.state="";await poll()});
  const hide=lk("Hide my photo",async()=>{try{await api("/api/talk/photo",{id:m.id,show:false});await poll()}catch(x){err.textContent=x.message}});hide.hidden=true;
+ lk("AI coach",()=>window.ndChatCoach&&ndChatCoach(m));
  lk("Arrange our meeting",()=>openHelp("meet",m));
  lk("End chat",async()=>{if(!confirm("End this chat for good? Neither of you can send more messages."))return;try{await api("/api/match/feedback",{id:m.id,result:"not_for_me"});await leave()}catch(x){err.textContent=x.message}});
  lk("Block",async()=>{if(!confirm("Block "+m.name+"? The chat ends and you will not see each other again. They are not told."))return;try{await api("/api/talk/block",{id:m.id});await leave()}catch(x){err.textContent=x.message}});
@@ -521,7 +518,7 @@ function chatView(box,m){
   if(near)list.scrollTop=list.scrollHeight};
  const ticks=read=>{if(!read)return;list.querySelectorAll(".tick").forEach(k=>{if(new Date(read)>=new Date(k.dataset.at)){k.textContent=" ✓✓";k.setAttribute("aria-label","Read")}})};
  async function poll(wait){if(dead||!document.body.contains(list)){dead=true;return false}
-  try{const r=await fetch("/api/talk?id="+m.id+"&since="+last+(wait?"&wait=1":""));if(!r.ok)return false;const d=await r.json();draw(d.messages);ticks(d.read);if(d.photo&&!d.closed){paintPhotos(d.photo);photoBar(q(".pbar"),m,d.photo,poll,err,{mine:!!photoMsg.mine,theirs:!!photoMsg.theirs});hide.hidden=!d.photo.mine}
+  try{const r=await fetch("/api/talk?id="+m.id+"&since="+last+(wait?"&wait=1":""));if(!r.ok)return false;const d=await r.json();draw(d.messages);ticks(d.read);if(d.coach&&window.ndCoachBar)ndCoachBar(q(".coachbar"),d.coach,m.name);if(d.photo&&!d.closed){paintPhotos(d.photo);photoBar(q(".pbar"),m,d.photo,poll,err,{mine:!!photoMsg.mine,theirs:!!photoMsg.theirs});hide.hidden=!d.photo.mine}
    if(d.closed){dead=true;row.hidden=true;q(".pbar").hidden=true;err.textContent="This chat has ended.";meet.hidden=true;return false}
    if(d.meet_at&&!m.phone){dead=true;box.dataset.open="";loadMatch();return false}
    if(!m.phone){meet.textContent=d.iMeet?"Waiting…":"Let's meet";meet.disabled=d.iMeet}return true}catch(e){return false}}
@@ -553,7 +550,7 @@ function route(){const x=location.hash.slice(1),inn=document.body.classList.cont
  if(x==="signin"&&!inn){$("#intro").hidden=true;$("#sil").hidden=true;$("#signin").hidden=false}
  else if(x==="start"&&!inn){$("#intro").hidden=!$("#otp").hidden;$("#sil").hidden=false;$("#signin").hidden=true}
  paint();scrollTo(0,0);
- if(tab==="me"){fold();fillTags();myPhoto();finishCard()}
+ if(tab==="me"){fold();fillTags();myPhoto()}
  if(tab==="home")loadPeople();else if(inn&&!interviewing)loadMatch()}
 addEventListener("hashchange",route);
 const make=(box,tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;box.append(e);return e};
@@ -609,14 +606,14 @@ setInterval(()=>{if(document.body.classList.contains("in")&&!document.hidden&&!i
 async function unreadOnly(){try{const d=await (await fetch("/api/match")).json(),n=(d.chats||[]).reduce((a,c)=>a+c.unread,0);$("#badge").textContent=n;$("#badge").hidden=!n;setAuto(d.matching)}catch(e){}}
 const setAuto=on=>{autoOn=!!on;$("#auto").checked=autoOn};
 const signedIn=()=>{document.body.classList.add("in");$("#try").textContent="Your profile";$("#signin").hidden=true;$("#sil").hidden=true;$("#intro").hidden=true;$("#pub").checked=pubFlag;try{localStorage.setItem("nd_in","1")}catch(e){}unreadOnly();loadMeta()};
-let paused=false,idStatus=null,idNote=null,idImgs={};
+let paused=false,idStatus=null,idNote=null,idImgs={},badgeOk=true;
 const shrinkMax=(file,max)=>new Promise((ok,no)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext("2d").drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);let q=.8,d=c.toDataURL("image/jpeg",q);while(d.length*.75>800000&&q>.4){q-=.1;d=c.toDataURL("image/jpeg",q)}ok(d)};i.onerror=()=>{URL.revokeObjectURL(u);no(new Error("That file could not be opened. Try a JPG or PNG photo."))};i.src=u});
-$("#idbtn").onclick=()=>{idImgs={};const box=$("#idpick");box.textContent="";$("#idmsg").textContent=idNote?"Last time: "+idNote:"";$("#idsend").disabled=true;
+$("#idbtn").onclick=()=>{if(!badgeOk&&idStatus!=="approved"&&window.ndPlans){ndPlans();return}idImgs={};const box=$("#idpick");box.textContent="";$("#idmsg").textContent=idNote?"Last time: "+idNote:"";$("#idsend").disabled=true;
  [["id","1. Photo of the front of your Ghana Card"],["selfie","2. A selfie of your face"]].forEach(([k,t])=>{const l=document.createElement("label"),f=document.createElement("input");l.className="btn alt pick";l.append(t);f.type="file";f.accept="image/*";f.className="sr";l.append(f);
   f.onchange=async()=>{if(!f.files[0])return;try{idImgs[k]=await shrinkMax(f.files[0],1400);l.firstChild.textContent="\u2713 "+t.slice(3);$("#idsend").disabled=!(idImgs.id&&idImgs.selfie)}catch(x){$("#idmsg").textContent=x.message}};box.append(l)});
  $("#idd").showModal()};
 $("#idsend").onclick=async()=>{const b=$("#idsend");b.disabled=true;$("#idmsg").textContent="Sending\u2026";try{await api("/api/idcheck",idImgs);idImgs={};$("#idd").close();alert("Thank you. Our team will check and text you.");loadMeta()}catch(x){$("#idmsg").textContent=x.message;b.disabled=false}};
-async function loadMeta(){try{const u=await (await fetch("/api/me")).json();paused=!!u.paused;idStatus=u.confirmed?"approved":u.id_status;idNote=u.id_note;showPause();const ib=$("#idbtn");ib.textContent=idStatus==="approved"?"Confirmed \u2713":idStatus==="pending"?"ID check in review":idStatus==="rejected"?"Try the ID check again":"Get the Confirmed badge";ib.disabled=idStatus==="approved"||idStatus==="pending";
+async function loadMeta(){try{const u=await (await fetch("/api/me")).json();paused=!!u.paused;badgeOk=u.tier!=="free"||!!u.badge_paid;idStatus=u.confirmed?"approved":u.id_status;idNote=u.id_note;showPause();const ib=$("#idbtn");ib.textContent=idStatus==="approved"?"Confirmed \u2713":idStatus==="pending"?"ID check in review":idStatus==="rejected"?"Try the ID check again":badgeOk?"Get the Confirmed badge":"Get the Confirmed badge (plan or fee)";ib.disabled=idStatus==="approved"||idStatus==="pending";
  $("#dlnote").textContent=(u.exported_at?"You last downloaded your data on "+new Date(u.exported_at).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})+". ":"You have not downloaded your data yet. ")+"Deleting your account removes your profile, photo and chats for good.";
  $("#privrem").hidden=!u.remind}catch(e){}}
 function showPause(){$("#pausebtn").textContent=paused?"Resume my profile":"Pause my profile";$("#auto").disabled=paused;$("#pub").disabled=paused}
@@ -756,13 +753,14 @@ function myPhoto(){const box=$("#setphoto");box.textContent="";const img=new Ima
  img.onload=()=>{box.prepend(img);draw(true)};img.onerror=()=>draw(false);box.append(act);img.src="/api/photo/mine?"+Date.now()}
 // shown as a background picture, so there is no "save image" menu to long-press
 let vtimer=null;
-function viewPhoto(src,ratio,own,left){const d=$("#viewer"),p=d.querySelector(".shot"),note=d.querySelector("p");clearInterval(vtimer);
- note.textContent=own?"This is the photo you sent.":"Photos here are private and disappear after one minute. Please never screenshot or share them.";$("#savephoto").hidden=true;
+function viewPhoto(src,ratio,own,left){const d=$("#viewer"),p=d.querySelector(".shot"),note=d.querySelector("p"),bar=d.querySelector(".drain"),fill=bar.firstElementChild;clearTimeout(vtimer);
+ note.textContent=own?"This is the photo you sent.":"";$("#savephoto").hidden=true;bar.hidden=true;
  p.style.backgroundImage="url("+src+")";p.style.aspectRatio=ratio;p.setAttribute("aria-label","Photo");d.showModal();
- if(!own&&left){let n=left;const tick=()=>{note.textContent="Disappears in "+n+" seconds. Please never screenshot or share it.";if(n--<=0){clearInterval(vtimer);hidePhoto()}};tick();vtimer=setInterval(tick,1000)}}
+ // a thin bar drains while the photo is open; no numbers and no warning text
+ if(!own&&left){bar.hidden=false;fill.style.transition="none";fill.style.width=Math.max(0,Math.min(100,left/60*100))+"%";fill.offsetWidth;fill.style.transition="width "+left+"s linear";fill.style.width="0%";vtimer=setTimeout(hidePhoto,left*1000)}}
 async function partnerPhoto(id){const r=await fetch("/api/talk/photo?id="+id,{headers:{"x-nd-view":"1"},cache:"no-store"});if(r.status===410)throw new Error("This photo has expired. Ask them to send it again.");if(!r.ok)throw new Error("The photo could not be loaded. Try again.");const left=+r.headers.get("X-Nd-Left")||60;
  const src=URL.createObjectURL(await r.blob()),i=new Image();i.src=src;await i.decode();return{src,ratio:i.naturalWidth+"/"+i.naturalHeight,left}}
-const hidePhoto=()=>{clearInterval(vtimer);const d=$("#viewer");if(d.open)d.close();d.querySelector(".shot").style.backgroundImage=""};
+const hidePhoto=()=>{clearTimeout(vtimer);const d=$("#viewer");if(d.open)d.close();d.querySelector(".shot").style.backgroundImage=""};
 addEventListener("blur",hidePhoto);document.addEventListener("visibilitychange",()=>{if(document.hidden)hidePhoto()});
 $("#viewer").addEventListener("close",()=>{$("#viewer .shot").style.backgroundImage=""});
 // the chat shows the photo clean; a copy saved to the device is stamped with the saver's name
@@ -809,10 +807,6 @@ async function showContact(kind){const box=$("#hcontact"),row=box.querySelector(
 $("#hsend").onclick=async()=>{$("#hsend").disabled=true;try{const r=await api("/api/request",{kind:helpFor.kind,id:helpFor.id,note:$("#hnote").value});$("#hmsg").textContent=r.again?"We already have your request. We will call you.":"Thank you. We will call you on your phone."}catch(x){$("#hmsg").textContent=x.message;$("#hsend").disabled=false}};
 document.querySelectorAll("[data-help]").forEach(b=>b.onclick=()=>openHelp(b.dataset.help));
 // ---- after the profile is written: who sees it, and the tags ----
-async function finishCard(){try{const u=await (await fetch("/api/me")).json();$("#finish").hidden=u.setup!==false;
- if(u.setup===false&&!$("#religion").value)$("#religion").value=u.religion||""}catch(e){}}
-$("#fsave").onclick=async()=>{$("#fsave").disabled=true;$("#fmsg").textContent="";
- try{await api("/api/setup",{religion:$("#religion").value});$("#finish").hidden=true;location.hash="#match"}catch(x){$("#fmsg").textContent=x.message}$("#fsave").disabled=false};
 // ---- delete my account ----
 document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>{if($("#menu").open)$("#menu").close();$("#byepw").value="";$("#byemsg").textContent="";$("#bye").showModal()});
 $("#byego").onclick=async()=>{$("#byego").disabled=true;$("#byemsg").textContent="";
@@ -840,6 +834,6 @@ $("#dl").onclick=async()=>{try{const r=await fetch("/api/account/export");if(!r.
 $("#so").onclick=async()=>{await api("/api/logout");try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done");localStorage.removeItem("nd_in")}catch(e){}location.href="/"};
 </script>
 <script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}))</script>
-<script src="/install.js" defer></script>
+<script src="/install.js" defer></script><script src="/coach.js" defer></script>
 </body>
 </html>

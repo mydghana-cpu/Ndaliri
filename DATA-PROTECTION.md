@@ -57,3 +57,10 @@ Safe browser headers; writes from other websites refused; red admin warning for 
 - Warn members that profiles and chats are never to be screenshotted or shared.
 - Train anyone with admin access: never share numbers by WhatsApp or screenshot, and lock the admin page when done.
 - Review this code once a year and after any incident.
+
+
+## AI coach and plans (added December 2026)
+- The AI coach interview and chat reading are processed by the same AI provider outside Ghana. Update the privacy notice and consent wording with your lawyer before launch.
+- Chat reading is switched on by one member without the other member's agreement. The other member is told in the chat and sees a banner. Your lawyer should confirm this notice is enough under Act 843, or whether you should require both members to agree.
+- Religion is no longer collected at sign-up. It is an optional tag.
+- Coach interview transcripts are deleted `COACH_RAW_DAYS` days after the interview is finished. Summaries stay until the member deletes them or their account.

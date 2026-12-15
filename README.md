@@ -35,3 +35,14 @@ Admin profile list is paged and searched on the server, so it stays quick with t
 - Reports do not pause anyone by themselves: the admin reads each one and picks Pause or Dismiss.
 - Photos show clean in chats; the copy a member saves is stamped with their name.
 - Members can send a Ghana Card photo and a selfie for the Confirmed badge. The admin page has an "ID checks" list; images are encrypted, opened only by the admin, and deleted when the admin decides (or after 30 days).
+
+## Latest changes: safety, scaling, plans and AI coach
+- **Rate limits** are counted per phone number (sign-up and sign-in) and per account (everything else), stored in Postgres so every server shares them. A wide per-IP backstop (`IP_BACKSTOP`, 300 per 10 minutes) stays for abuse.
+- **More than one server** is safe: rate limits, chat wake-ups (Postgres LISTEN/NOTIFY), the hourly matcher and the table setup all coordinate through Postgres.
+- **Start-up check:** on Render the app will not start if a secret is missing or weak (see `.env.example`).
+- **Steering the AI:** names must be letters; messages that read like orders to an AI are removed before the AI sees them; every profile (interview, edit, AI match lines, tags) is checked for instructions, links and contact details, and written profiles get a second AI safety check before going live.
+- **Religion** is no longer asked at sign-up. It stays an optional tag under Profile settings.
+- **Plans (menu > Plans):** Free (3 AI matches a month), Plus (8, badge check included, private AI interview and answer comparison), Premium (unlimited, plus the AI chat coach). Paid members' matches are picked first. The Confirmed badge needs Plus/Premium or a one-time fee.
+  Payment is manual: the member asks, sees your `PAY_INFO` and a reference (ND + their id), you receive the MoMo, then open the admin page and press "Payment received: switch on" (or use the Plan menu on a person). Plans last `TIER_DAYS` days and do not renew by themselves.
+- **AI coach:** (1) private interview (Plus/Premium): the AI talks to one person; the words are deleted `COACH_RAW_DAYS` days after finishing, a summary stays, each line is private unless the owner ticks Share. (2) Chat reading (Premium): switched on by one person for their own side; the other person is told in the chat and sees a banner, and cannot stop it (they can end the chat or block). The coach only reads messages sent after it is switched on, gives themes and questions (never scores), writes private notes for the person who switched it on after 30 messages or 3 days, and is never given the other person's private lines. It stops the moment it is switched off or the plan ends.
+- Photo viewing now shows a thin draining bar instead of a seconds counter.

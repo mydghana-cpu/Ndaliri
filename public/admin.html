@@ -104,9 +104,9 @@ function render(){
  reps.forEach(r=>{const u=by.get(r.to_id),c=el("div",null,"card");c.append(person(u),el("p",r.bio||""),el("p","Reported by "+(by.get(r.from_id)||{}).name+": "+(r.reason||"no reason given")));
   const row=el("div",null,"act"),p=el("button","Pause account","main"),x=el("button","Dismiss");p.type=x.type="button";p.onclick=()=>act("user",{id:u.id,action:"pause"});x.onclick=()=>act("user",{id:u.id,action:"dismiss"});row.append(p,x);c.append(row);rb.append(c)});
  const qb=$("#requests");qb.textContent="";const rq=(data.requests||[]).filter(r=>by.has(r.user_id));
- const rk=(r,host)=>{const c=el("div",null,"card");c.append(el("span",r.kind==="meet"?"Arrange a meeting":"Counselling",r.done?"tag":"tag hot"),el("span",new Date(r.at).toLocaleDateString("en-GB"),"tag"),person(by.get(r.user_id)));
+ const rk=(r,host)=>{const c=el("div",null,"card");c.append(el("span",KIND[r.kind]||r.kind,r.done?"tag":"tag hot"),el("span",new Date(r.at).toLocaleDateString("en-GB"),"tag"),person(by.get(r.user_id)));
   if(r.with_id&&by.has(r.with_id))c.append(el("p","With:"),person(by.get(r.with_id)));if(r.note)c.append(el("p",r.note));
-  const row=el("div",null,"act"),b=el("button",r.done?"Reopen":"Mark done",r.done?"":"main");b.type="button";b.onclick=()=>act("request",{id:r.id,done:!r.done});row.append(b);c.append(row);host.append(c)};
+  const row=el("div",null,"act"),b=el("button",r.done?"Reopen":"Mark done",r.done?"":"main");b.type="button";b.onclick=()=>act("request",{id:r.id,done:!r.done});row.append(b);if(!r.done&&(r.kind==="badge"||r.kind.startsWith("plan:"))){const g=el("button","Payment received: switch on","main");g.type="button";g.onclick=()=>{if(confirm("Switch this on for "+(by.get(r.user_id)||{}).name+"? Only do this once the payment has arrived."))act("grant",{id:r.user_id,what:r.kind==="badge"?"badge":r.kind.slice(5)})};row.prepend(g)}c.append(row);host.append(c)};
  rq.filter(r=>!r.done).forEach(r=>rk(r,qb));if(!rq.some(r=>!r.done))qb.append(el("p","No open requests.","muted"));
  const old=rq.filter(r=>r.done);if(old.length){const d=el("details");d.append(el("summary","Done ("+old.length+")"));old.forEach(r=>rk(r,d));qb.append(d)}
  const cb=$("#couples");cb.textContent="";const joined=matches.filter(m=>m.meet_at&&!m.reported_at).sort((x,y)=>x.called-y.called);if(!joined.length)cb.append(el("p","No couples yet.","muted"));else if(!joined.some(m=>!m.called))cb.append(el("p","Everyone has been called.","muted"));
@@ -121,6 +121,8 @@ function render(){
  renderMatches();loadIdChecks();
  const au=$("#audit");au.textContent="";if(!(data.audit||[]).length)au.append(el("p","Nothing yet.","muted"));data.audit.forEach(a=>au.append(el("p",new Date(a.at).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+" \u00b7 "+a.action+(a.target?" \u00b7 #"+a.target:"")+(a.detail?" \u00b7 "+a.detail:""))));
  people()}
+const KIND={meet:"Arrange a meeting",counsel:"Counselling",badge:"Confirmed badge payment","plan:plus":"Plus plan payment","plan:premium":"Premium plan payment"};
+const planOf=u=>u.tier&&u.tier!=="free"&&u.tier_until&&new Date(u.tier_until)>new Date()?u.tier:"free";
 let mfilter="all",mshown=12;
 const MST={proposed:"Awaiting",yes:"Both said yes",closed:"Closed",reported:"Reported"},MF=[["all","All"],["proposed","Awaiting"],["yes","Both said yes"],["closed","Closed"],["reported","Reported"]];
 const mstate=m=>m.reported_at&&!m.report_done?"reported":m.status==="proposed"?"proposed":m.connected_at?"yes":"closed";
@@ -209,12 +211,14 @@ function row(u){
  if(!u.bio)pills.append(el("span","No profile","tag"));
  pills.append(el("span",u.public?"Visible":"Hidden","tag opt"));
  if(u.confirmed)pills.append(el("span","\u2713 Confirmed","tag opt"));
+ if(planOf(u)!=="free")pills.append(el("span",planOf(u)==="plus"?"Plus":"Premium","tag opt"));
  sm.append(pills,el("span",new Date(u.created_at).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"2-digit"}),"pdate"),el("span",null,"chev"));d.append(sm);
  let built=false;
  d.addEventListener("toggle",()=>{if(!d.open||built)return;built=true;const c=el("div",null,"pbody");
-  const tags=el("p");[u.matching?"Matching on":"Matching off",u.has_photo?"Has photo":"No photo",u.public?"Visible":"Hidden",u.confirmed?"\u2713 Confirmed":"Not confirmed",u.religion,u.work].filter(Boolean).forEach(t=>tags.append(el("span",t,"tag")));
+  const tags=el("p");[u.matching?"Matching on":"Matching off",u.has_photo?"Has photo":"No photo",u.public?"Visible":"Hidden",u.confirmed?"\u2713 Confirmed":"Not confirmed",planOf(u)==="free"?"Free plan":(planOf(u)==="plus"?"Plus":"Premium")+" until "+new Date(u.tier_until).toLocaleDateString("en-GB"),u.badge_paid?"Badge fee paid":null,u.religion,u.work].filter(Boolean).forEach(t=>tags.append(el("span",t,"tag")));
   c.append(tags,person(u),el("p",u.bio||"No profile written yet.",u.bio?"":"muted"));
   const act1=el("div",null,"act"),g=el("select");g.setAttribute("aria-label","Man or woman");[["","Set man or woman"],["man","Man"],["woman","Woman"]].forEach(([v,t])=>g.append(new Option(t,v)));g.value=u.gender||"";g.onchange=()=>g.value&&act("user",{id:u.id,action:"gender",gender:g.value});act1.append(g);
+  const pl=el("select");pl.setAttribute("aria-label","Plan");[["","Plan (payment received)"],["plus","Plus, 30 days"],["premium","Premium, 30 days"],["badge","Badge fee paid"],["free","Back to Free"]].forEach(([v,t])=>pl.append(new Option(t,v)));pl.onchange=()=>{if(pl.value&&confirm("Apply \""+pl.options[pl.selectedIndex].text+"\" to "+u.name+"?"))act("grant",{id:u.id,what:pl.value});else pl.value=""};act1.append(pl);
   const cf=el("button",u.confirmed?"Remove badge":"Mark confirmed");cf.type="button";cf.onclick=()=>act("user",{id:u.id,action:u.confirmed?"unconfirm":"confirm"});act1.append(cf);
   if(u.flagged){const r=el("button","Unpause");r.type="button";r.onclick=()=>act("user",{id:u.id,action:"unpause"});act1.append(r)}
   if(u.public){const h=el("button","Hide");h.type="button";h.onclick=()=>act("user",{id:u.id,action:"hide"});act1.append(h)}
