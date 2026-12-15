@@ -497,8 +497,8 @@ app.get('/api/talk',signedIn,wrap(async(q,s)=>{
       const fin=()=>{if(done)return;done=true;clearTimeout(t);set.delete(fin);res()};const t=setTimeout(fin,20000);set.add(fin);q.on('close',fin)});
     ms=await load();
   }
-  const f=(await pool.query('select a_photo,b_photo,a_meet,b_meet,a_seen,b_seen,meet_at,ended_at,reported_at from matches where id=$1',[m.id])).rows[0];if(!f)return s.status(404).json({error:'No chat here.'}); // deleted while we waited
-  s.json({messages:ms.map(x=>({id:x.id,body:x.body,kind:x.kind||'text',mine:x.from_id===q.me,med:x.from_id==null,at:x.at})),read:mine?f.b_seen:f.a_seen,photo:{have:(await pool.query('select 1 from users where id=$1 and photo is not null',[q.me])).rowCount>0,mine:mine?f.a_photo:f.b_photo,theirs:mine?f.b_photo:f.a_photo},iMeet:mine?f.a_meet:f.b_meet,meet_at:f.meet_at,closed:!!(f.ended_at||f.reported_at)});
+  const f=(await pool.query('select a_photo,b_photo,a_view_at,b_view_at,a_meet,b_meet,a_seen,b_seen,meet_at,ended_at,reported_at from matches where id=$1',[m.id])).rows[0];if(!f)return s.status(404).json({error:'No chat here.'}); // deleted while we waited
+  s.json({messages:ms.map(x=>({id:x.id,body:x.body,kind:x.kind||'text',mine:x.from_id===q.me,med:x.from_id==null,at:x.at})),read:mine?f.b_seen:f.a_seen,photo:{have:(await pool.query('select 1 from users where id=$1 and photo is not null',[q.me])).rowCount>0,mine:mine?f.a_photo:f.b_photo,theirs:mine?f.b_photo:f.a_photo,...(w=>({expired:w.left<=0&&w.on,left:Math.max(0,w.left)}))((vv=>vv?{on:true,left:Math.ceil(PHOTO_SECS+5-(Date.now()-new Date(vv))/1000)}:{on:false,left:0})(mine?f.a_view_at:f.b_view_at))},iMeet:mine?f.a_meet:f.b_meet,meet_at:f.meet_at,closed:!!(f.ended_at||f.reported_at)});
 }));
 const MONEY=/\b(send|lend|give|transfer|borrow)\s+(me|us)\b[^.?!]{0,30}\b(money|cash|airtime|credit|momo|cedis|ghs|loan)\b|\b(send|lend|transfer)\s+(me\s+|us\s+)?(ghs\s*|gh₵\s*)?\d+\s*(cedis|ghs)?\b|\b(can|could|may)\s+i\s+borrow\b|\bmomo\s+me\b|\bi\s+need\b[^.?!]{0,20}\b(money|cash|loan|airtime)\b|\b(western\s*union|bitcoin|gift\s*card)\b|\b(airtime|momo|mobile\s*money|gift\s*cards?|moneygram|crypto|forex|customs\s*fee|recharge\s*cards?)\b/i;
 app.post('/api/talk',lim(60),signedIn,wrap(async(q,s)=>{
@@ -609,7 +609,8 @@ const sealPhoto=b=>{if(!PK)return b;const iv=crypto.randomBytes(12),c=crypto.cre
 const openPhoto=b=>{if(!b||b.subarray(0,4).toString()!=='ENC1')return b;if(!PK)throw new Error('photos are encrypted but PHOTO_KEY is not set');const d=crypto.createDecipheriv('aes-256-gcm',PK,b.subarray(4,16));d.setAuthTag(b.subarray(16,32));return Buffer.concat([d.update(b.subarray(32)),d.final()])};
 async function sealOldPhotos(){if(!PK)return;for(const r of (await pool.query("select id,photo from users where photo is not null and substring(photo from 1 for 4)<>'ENC1'::bytea limit 50")).rows)await pool.query('update users set photo=$1 where id=$2',[sealPhoto(r.photo),r.id])}
 const sendPhoto=(s,buf)=>{s.set({'Content-Type':'image/jpeg','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'});s.end(buf)};
-const forgetShares=id=>pool.query('update matches set a_photo=case when a=$1 then false else a_photo end,b_photo=case when b=$1 then false else b_photo end where a=$1 or b=$1',[id]);
+const PHOTO_SECS=60; // a shared photo can be looked at for one minute after it is first opened, then it is gone until it is sent again
+const forgetShares=id=>pool.query('update matches set a_photo=case when a=$1 then false else a_photo end,b_photo=case when b=$1 then false else b_photo end,b_view_at=case when a=$1 then null else b_view_at end,a_view_at=case when b=$1 then null else a_view_at end where a=$1 or b=$1',[id]);
 app.post('/api/photo',lim(12),signedIn,wrap(async(q,s)=>{
   const data=String(q.body.data||'').replace(/^data:image\/jpeg;base64,/,'');
   const buf=/^[A-Za-z0-9+/]+=*$/.test(data)?Buffer.from(data,'base64'):null;
@@ -651,10 +652,14 @@ app.get('/api/talk/photo',signedIn,wrap(async(q,s)=>{
   if(q.get('x-nd-view')!=='1')return s.status(404).end(); // only the app can load it, not a link in the address bar
   const m=await openChat(q.query.id,q.me);if(!m||!m.a_photo||!m.b_photo)return s.status(404).end();
   const u=(await pool.query('select photo from users where id=$1',[m.a===q.me?m.b:m.a])).rows[0];if(!u||!u.photo)return s.status(404).end();
-  // Viewing shows the photo clean. Only the copy saved to a device (?save=1) carries the viewer's name.
-  if(q.query.save!=='1')return sendPhoto(s,openPhoto(u.photo));
-  const me=await person(q.me),name=String(me.name).normalize('NFKD').replace(/[^ -~]/g,'').trim().slice(0,16);
-  sendPhoto(s,await stamp(openPhoto(u.photo),`For ${name||'member'} #${me.id} only`));
+  // View once, like WhatsApp: the minute starts when the viewer first opens it. After that it is not served again until the sender sends it again.
+  if(q.query.save==='1')return s.status(404).end();
+  const vc=m.a===q.me?'a_view_at':'b_view_at';
+  const v=(await pool.query(`update matches set ${vc}=coalesce(${vc},now()) where id=$1 returning extract(epoch from now()-${vc}) as used`,[m.id])).rows[0];
+  const left=PHOTO_SECS-Number(v.used);
+  if(left<=-5)return s.status(410).end();
+  s.set('X-Nd-Left',String(Math.max(1,Math.min(PHOTO_SECS,Math.ceil(left)))));
+  sendPhoto(s,openPhoto(u.photo));
 }));
 app.post('/api/talk/photo',lim(20),signedIn,wrap(async(q,s)=>{
   const m=await openChat(q.body.id,q.me);if(!m)return s.status(400).json({error:'This chat is closed.'});
@@ -664,6 +669,7 @@ app.post('/api/talk/photo',lim(20),signedIn,wrap(async(q,s)=>{
   const r=await pool.query(`update matches set ${col}=true where id=$1 and not ${col} returning a_photo and b_photo as both`,[m.id]);
   if(r.rowCount){
     // one photo message per person: sharing again replaces the old one
+    await pool.query(`update matches set ${m.a===q.me?'b_view_at':'a_view_at'}=null where id=$1`,[m.id]);
     await pool.query("delete from messages where match_id=$1 and from_id=$2 and kind='photo'",[m.id,q.me]);
     await pool.query("insert into messages(match_id,from_id,body,kind) values($1,$2,'Photo','photo')",[m.id,q.me]);
     const nm=(await person(q.me)).name;
@@ -744,6 +750,8 @@ app.post('/api/admin/run',admin,wrap(async(q,s)=>{const r=await runMatching(true
   alter table users add column if not exists consent_v text;
   alter table matches add column if not exists a_told boolean not null default false;
   alter table matches add column if not exists b_told boolean not null default false;
+  alter table matches add column if not exists a_view_at timestamptz;
+  alter table matches add column if not exists b_view_at timestamptz;
   alter table users add column if not exists sess int not null default 0;
   alter table users add column if not exists paused boolean not null default false;
   alter table users add column if not exists pause_pub boolean;

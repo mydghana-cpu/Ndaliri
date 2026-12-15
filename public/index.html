@@ -226,6 +226,7 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 #help,#viewer{width:min(440px,92vw);border-radius:20px;padding:12px 20px 20px}#help>.ic,#viewer>.ic{display:flex;margin-left:auto}#help textarea{width:100%}
 #viewer .shot{width:100%;max-height:70dvh;background:center/contain no-repeat;border-radius:12px}#viewer p{font-size:.85rem;color:var(--muted);text-align:center}
 /* cards */
+.fcard2.collapsing{max-height:0!important;opacity:0;padding-top:0;padding-bottom:0;margin-bottom:0;border-width:0;transition:max-height .3s ease,opacity .2s ease,padding .3s ease,margin .3s ease}
 .fcard2{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 16px;overflow-wrap:anywhere}
 .fcard2 h4{margin:0 0 6px;font:700 1.15rem/1.3 Literata,Georgia,serif}.fcard2 p{margin:0 0 10px}
 .fcard2 .who{margin-bottom:8px}.fcard2 .tags{margin:0 0 14px}
@@ -266,7 +267,7 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 .cm.photo .pcap{padding:2px 6px 0;font-size:.9rem;line-height:1.3}.cm.photo .pcap small{display:block;opacity:.85;font-size:.8rem;margin-top:2px}
 .ph{position:relative;display:flex;align-items:center;justify-content:center;width:min(220px,58vw);aspect-ratio:3/4;border:0;border-radius:12px;padding:0;overflow:hidden;color:#fff;font:inherit;cursor:pointer;background:var(--line) center/cover no-repeat;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .ph.locked{background:linear-gradient(135deg,var(--accent),var(--heart));cursor:default;flex-direction:column;gap:6px;font-weight:600;font-size:.85rem}
-.ph.locked svg{width:34px;height:34px}
+.ph.locked svg,.ph.veil svg{width:34px;height:34px}.ph.veil{background:linear-gradient(135deg,var(--accent),var(--heart));flex-direction:column;gap:6px;font-weight:600;font-size:.85rem;padding:0 14px;text-align:center}
 .ph .chip{position:absolute;left:8px;bottom:8px;background:rgba(20,12,38,.7);color:#fff;border-radius:99px;padding:2px 10px;font-size:.75rem;font-weight:600}
 .pcta{min-height:44px;border:0;border-radius:22px;background:var(--accent);color:var(--on-accent);font:700 .9rem Figtree,system-ui,sans-serif;padding:0 16px;cursor:pointer}
 .cm.photo .btn{min-height:44px;margin:0;font-size:.9rem;padding:9px 16px}
@@ -399,7 +400,7 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 <h3 id="byet">Delete your account?</h3><p>Your profile, photo and chats are removed for good. This cannot be undone.</p>
 <label for="byepw">Your password</label><input id="byepw" type="password" autocomplete="current-password">
 <div class="actions" style="margin-top:12px"><button class="btn" id="byego" type="button">Delete for good</button><button class="btn alt" type="button" data-close>Keep my account</button></div><p class="err" id="byemsg" role="alert"></p></dialog>
-<dialog id="viewer" aria-label="Photo"><button type="button" class="ic" data-close aria-label="Close">&times;</button><div class="shot" role="img"></div><p>Photos here are private. If you save one, the copy carries your name. Saving or sharing it can get your account paused.</p><button type="button" class="btn alt" id="savephoto">Save a copy</button></dialog>
+<dialog id="viewer" aria-label="Photo"><button type="button" class="ic" data-close aria-label="Close">&times;</button><div class="shot" role="img"></div><p>Photos here are private and disappear after one minute.</p><button type="button" class="btn alt" id="savephoto" hidden>Save a copy</button></dialog>
 <dialog id="notices" aria-label="Notice"><button type="button" class="ic" data-close aria-label="Close">&times;</button>
 <details id="n0" class="fcard2 ncard"><summary>Privacy</summary>
 <p><strong>What we keep.</strong> Your first name, age, whether you are a man or a woman, your phone number, a password (stored in scrambled form, never as readable text) and the profile written from your interview. Town, religion and work are optional. Religion is sensitive personal information: we keep it only if you add it, it shows as a tag on your card, and you can remove it any time under Profile settings. A photo is optional.</p>
@@ -489,28 +490,32 @@ function chatView(box,m){
    if(!x.med){const s=document.createElement("span");s.className="meta";s.textContent=hm(at);if(x.mine){const k=document.createElement("span");k.className="tick";k.dataset.at=x.at;k.textContent=" ✓";k.setAttribute("aria-label","Sent");s.append(k)}b.append(s)}
    list.append(b)});
   if(added&&(first||near||mine))list.scrollTop=list.scrollHeight};
- const getTheirs=()=>theirImg||(theirImg=partnerPhoto(m.id).catch(e=>{theirImg=null;throw e}));
+ const getTheirs=()=>partnerPhoto(m.id);
  const getMine=()=>myImg||(myImg=(async()=>{const r=await fetch("/api/photo/mine",{cache:"no-store"});if(!r.ok)throw new Error("no photo");const src=URL.createObjectURL(await r.blob()),i=new Image();i.src=src;await i.decode();return{src,ratio:i.naturalWidth+"/"+i.naturalHeight}})().catch(e=>{myImg=null;throw e}));
  const sendMine=(box,have)=>{const go=async()=>{err.textContent="";try{await api("/api/talk/photo",{id:m.id});await poll()}catch(x){err.textContent=x.message}};
   if(have){const b=document.createElement("button");b.type="button";b.className="pcta";b.textContent="Send my photo and see theirs";b.onclick=go;box.append(b)}else picker(box,"Add my photo and see theirs",go)};
- const tile=(pb,locked,label,load,own)=>{const t=document.createElement("button");t.type="button";t.className="ph"+(locked?" locked":"");
-  if(locked){t.disabled=true;t.innerHTML=ico.lock;const s=document.createElement("span");s.textContent="Hidden until you both send";t.append(s);t.setAttribute("aria-label","Hidden photo")}
-  else{const c=document.createElement("span");c.className="chip";c.textContent=label;t.append(c);t.setAttribute("aria-label",label);let got=null;
-   const fill=()=>load().then(g=>{got=g;t.style.backgroundImage="url("+g.src+")"});fill().catch(()=>{});
-   t.onclick=async()=>{try{if(!got)await fill();viewPhoto(got.src,got.ratio,own)}catch(x){err.textContent="The photo could not be loaded. Try again."}}}
+ const tile=(pb,locked,label,load,own,lockText)=>{const t=document.createElement("button");t.type="button";t.className="ph"+(locked?" locked":"");
+  if(locked){t.disabled=true;t.innerHTML=ico.lock;const s=document.createElement("span");s.textContent=lockText||"Hidden until you both send";t.append(s);t.setAttribute("aria-label","Hidden photo")}
+  else if(own){const c=document.createElement("span");c.className="chip";c.textContent=label;t.append(c);t.setAttribute("aria-label",label);let got=null;
+   load().then(g=>{got=g;t.style.backgroundImage="url("+g.src+")"}).catch(()=>{});
+   t.onclick=async()=>{try{if(!got)got=await load();viewPhoto(got.src,got.ratio,true)}catch(x){err.textContent="The photo could not be loaded. Try again."}}}
+  else{t.classList.add("veil");t.innerHTML=ico.lock;const s=document.createElement("span");s.textContent="Tap to view. It disappears after one minute.";t.append(s);t.setAttribute("aria-label","View photo once");
+   t.onclick=async()=>{try{const g=await load();viewPhoto(g.src,g.ratio,false,g.left);$("#viewer").addEventListener("close",()=>{URL.revokeObjectURL(g.src);setTimeout(poll,1200)},{once:true})}catch(x){err.textContent=x.message||"The photo could not be loaded. Try again.";poll()}}}
   pb.append(t)};
  const cap=(pb,title,sub)=>{const d=document.createElement("div");d.className="pcap";d.textContent=title;if(sub){const s=document.createElement("small");s.textContent=sub;d.append(s)}pb.append(d);return d};
- const paintBubble=(b,side,p)=>{const key=[side,p.have,p.mine,p.theirs].join();if(b.dataset.st===key)return;b.dataset.st=key;
+ const paintBubble=(b,side,p)=>{const key=[side,p.have,p.mine,p.theirs,p.expired].join();if(b.dataset.st===key)return;b.dataset.st=key;
   const pb=b.querySelector(".pbody");pb.textContent="";const both=p.mine&&p.theirs;
   if(side==="mine"){
    if(both){tile(pb,false,"Your photo",getMine,true);cap(pb,"You sent your photo.")}
    else if(p.mine){tile(pb,true);cap(pb,"You sent your photo.",m.name+" can see it once they send theirs too.")}
    else cap(pb,"You took your photo back.")}
   else{
-   if(both){tile(pb,false,m.name+"'s photo",getTheirs,false);cap(pb,m.name+" sent you their photo.")}
+   if(both&&p.expired){tile(pb,true,"","",false,"Photo expired");cap(pb,m.name+"'s photo has expired.","You can see a photo for one minute. Ask "+m.name+" to send it again.")}
+   else if(both){tile(pb,false,m.name+"'s photo",getTheirs,false);cap(pb,m.name+" sent you their photo.","Tap it to view. It disappears after one minute.")}
    else if(p.theirs){tile(pb,true);cap(pb,m.name+" sent you their photo.","Send yours to see it. Neither shows until you both send.");sendMine(pb,p.have)}
    else cap(pb,m.name+" took their photo back.")}};
- const paintPhotos=p=>{curP=p;if(!(p.mine&&p.theirs))theirImg=null;if(!p.mine)myImg=null;
+ let expTimer=null;
+ const paintPhotos=p=>{curP=p;if(p.left>0&&!expTimer)expTimer=setTimeout(()=>{expTimer=null;poll()},(p.left+1)*1000);if(!(p.mine&&p.theirs))theirImg=null;if(!p.mine)myImg=null;
   const near=list.scrollHeight-list.scrollTop-list.clientHeight<220;
   ["mine","theirs"].forEach(k=>{if(photoMsg[k])paintBubble(photoMsg[k],k,p)});
   if(near)list.scrollTop=list.scrollHeight};
@@ -576,12 +581,15 @@ async function loadMatch(){try{const r=await fetch("/api/match");if(!r.ok)return
  ["Profile","Matching","Match","Both yes","Feedback"].forEach((t,i)=>{const done=well||(i===0?d.written:i===1?(d.matching||!!m):m?(i===2||(i===3&&m.status==="connected")||(i===4&&met)):false);const li=make(bar,"li",t,done?"ok":i===step?"now":"");if(done)li.setAttribute("aria-label",t+", done");else if(i===step)li.setAttribute("aria-current","step")});
  const row=c=>make(c,"div","","actions yn");
  const card=()=>make(box,"article","","fcard2");
- const answer=(to,label,cls,path,body)=>button(to,label,cls,async()=>{await api(path,{id:m.id,...body});await loadMatch()});
+ const collapse=el=>new Promise(ok=>{const c=el.closest(".fcard2");if(!c)return ok();c.style.maxHeight=c.offsetHeight+"px";c.style.overflow="hidden";c.offsetHeight;c.classList.add("collapsing");setTimeout(ok,320)});
+ const answer=(to,label,cls,path,body)=>button(to,label,cls,async()=>{await api(path,{id:m.id,...body});await collapse(to);await loadMatch()});
  const problem=c=>button(c,"Report a problem","more small muted",()=>report(m));
  const openChat=to=>button(to,"Open chat","btn",async()=>{location.hash="#chat-"+m.id});
  const someoneNew=to=>button(to,"Meet someone new","btn alt",async()=>{if(!confirm("Look for a new match? This chat stays in Chats."))return;await api("/api/match/next",{id:m.id});await loadMatch()});
  if(!m){const c=card();make(c,"p",d.flagged?"Your account is paused. Email harrunalansah@gmail.com.":!d.written?"Finish your profile to start.":d.matching?"We are looking for your match. We will text you.":last&&last.feedback==="going_well"?"Glad it is going well. New matches are paused.":"Matching is off. Turn it on in the menu.");
   if(d.written){const a=make(c,"a","Browse profiles","btn");a.href="#home"}}
+ else if(m.status==="proposed"&&m.answered){const c=card();make(c,"p","Your match","kicker");head(c,m,false);make(c,"p","You said yes. Waiting for their answer. We will text you.","muted");
+  const w=row(c);answer(w,"\u2715 No thanks","btn alt","/api/match/answer",{yes:false})}
  else if(m.status==="proposed"){const c=card();make(c,"p","Your match","kicker");head(c,m,false);
   if(m.common){make(c,"p","What you have in common","kicker");make(c,"p",m.common)}bioToggle(c,m.name,m.bio);
   make(c,"p",m.answered?"You said yes. Waiting for their answer.":(m.theyAnswered?"They said yes. ":"")+"Say yes to chat here.","muted");
@@ -747,10 +755,14 @@ function myPhoto(){const box=$("#setphoto");box.textContent="";const img=new Ima
   if(has){const r=document.createElement("button");r.type="button";r.className="btn alt";r.textContent="Remove";r.onclick=async()=>{if(!confirm("Remove your photo?"))return;await api("/api/photo/remove",{});myPhoto()};act.append(r)}};
  img.onload=()=>{box.prepend(img);draw(true)};img.onerror=()=>draw(false);box.append(act);img.src="/api/photo/mine?"+Date.now()}
 // shown as a background picture, so there is no "save image" menu to long-press
-function viewPhoto(src,ratio,own){const d=$("#viewer"),p=d.querySelector(".shot");d.querySelector("p").textContent=own?"This is the photo you sent.":"Photos here are private. If you save one, the copy carries your name. Saving or sharing it can get your account paused.";$("#savephoto").hidden=!!own;p.style.backgroundImage="url("+src+")";p.style.aspectRatio=ratio;p.setAttribute("aria-label","Photo");d.showModal()}
-async function partnerPhoto(id){const r=await fetch("/api/talk/photo?id="+id,{headers:{"x-nd-view":"1"},cache:"no-store"});if(!r.ok)throw new Error("no photo");
- const src=URL.createObjectURL(await r.blob()),i=new Image();i.src=src;await i.decode();return{src,ratio:i.naturalWidth+"/"+i.naturalHeight}}
-const hidePhoto=()=>{const d=$("#viewer");if(d.open)d.close();d.querySelector(".shot").style.backgroundImage=""};
+let vtimer=null;
+function viewPhoto(src,ratio,own,left){const d=$("#viewer"),p=d.querySelector(".shot"),note=d.querySelector("p");clearInterval(vtimer);
+ note.textContent=own?"This is the photo you sent.":"Photos here are private and disappear after one minute. Please never screenshot or share them.";$("#savephoto").hidden=true;
+ p.style.backgroundImage="url("+src+")";p.style.aspectRatio=ratio;p.setAttribute("aria-label","Photo");d.showModal();
+ if(!own&&left){let n=left;const tick=()=>{note.textContent="Disappears in "+n+" seconds. Please never screenshot or share it.";if(n--<=0){clearInterval(vtimer);hidePhoto()}};tick();vtimer=setInterval(tick,1000)}}
+async function partnerPhoto(id){const r=await fetch("/api/talk/photo?id="+id,{headers:{"x-nd-view":"1"},cache:"no-store"});if(r.status===410)throw new Error("This photo has expired. Ask them to send it again.");if(!r.ok)throw new Error("The photo could not be loaded. Try again.");const left=+r.headers.get("X-Nd-Left")||60;
+ const src=URL.createObjectURL(await r.blob()),i=new Image();i.src=src;await i.decode();return{src,ratio:i.naturalWidth+"/"+i.naturalHeight,left}}
+const hidePhoto=()=>{clearInterval(vtimer);const d=$("#viewer");if(d.open)d.close();d.querySelector(".shot").style.backgroundImage=""};
 addEventListener("blur",hidePhoto);document.addEventListener("visibilitychange",()=>{if(document.hidden)hidePhoto()});
 $("#viewer").addEventListener("close",()=>{$("#viewer .shot").style.backgroundImage=""});
 // the chat shows the photo clean; a copy saved to the device is stamped with the saver's name
@@ -775,7 +787,7 @@ function photoBar(bar,m,p,refresh,err,have){
  const btn=(t,cls,f)=>{const x=document.createElement("button");x.type="button";x.className=cls;x.textContent=t;x.onclick=f;acts.append(x)};
  if(p.mine&&p.theirs){h.textContent="You both sent photos";sm.textContent="Tap to see "+m.name+"'s photo.";
   const b2=document.createElement("button");b2.type="button";b2.className="btn";b2.textContent="See "+m.name+"'s photo";acts.append(b2);
-  b2.onclick=async()=>{try{const g=await partnerPhoto(m.id);viewPhoto(g.src,g.ratio)}catch(x){err.textContent="The photo could not be loaded. Try again."}};return}
+  b2.onclick=async()=>{try{const g=await partnerPhoto(m.id);viewPhoto(g.src,g.ratio,false,g.left)}catch(x){err.textContent=x.message}};return}
  if(p.mine){h.textContent="You sent your photo";sm.textContent=m.name+" will see it once they send theirs too.";return}
  if(p.theirs){h.textContent=m.name+" sent you their photo";sm.textContent="Send yours to see it. Neither shows until you both send."}
  else{h.textContent="Swap photos before you meet?";sm.textContent="You each send a photo. Neither shows until you both have sent one, and then each appears in your chat."}
