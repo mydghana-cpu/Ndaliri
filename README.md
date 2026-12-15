@@ -46,3 +46,6 @@ Admin profile list is paged and searched on the server, so it stays quick with t
   Payment is manual: the member asks, sees your `PAY_INFO` and a reference (ND + their id), you receive the MoMo, then open the admin page and press "Payment received: switch on" (or use the Plan menu on a person). Plans last `TIER_DAYS` days and do not renew by themselves.
 - **AI coach:** (1) private interview (Plus/Premium): the AI talks to one person; the words are deleted `COACH_RAW_DAYS` days after finishing, a summary stays, each line is private unless the owner ticks Share. (2) Chat reading (Premium): switched on by one person for their own side; the other person is told in the chat and sees a banner, and cannot stop it (they can end the chat or block). The coach only reads messages sent after it is switched on, gives themes and questions (never scores), writes private notes for the person who switched it on after 30 messages or 3 days, and is never given the other person's private lines. It stops the moment it is switched off or the plan ends.
 - Photo viewing now shows a thin draining bar instead of a seconds counter.
+
+## Plans are switched off
+All features are free for everyone: no match cap, badge check free, AI coach and chat reading open. The plan code is still there. To bring Free/Plus/Premium back later, set `PLANS_ON=1` in Render.

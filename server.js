@@ -188,7 +188,7 @@ app.post('/api/login',limPhone(10),wrap(async(q,s)=>{
 }));
 app.get('/api/me',wrap(async(q,s)=>{const id=uid(q);if(!id)return s.json({});
   await pool.query("update users set last_seen=now(),inactive_warned=null where id=$1 and (last_seen is null or last_seen<now()-interval '1 day' or inactive_warned is not null)",[id]);
-  s.json((await pool.query("select name,age,lang,bio,public,gender,matching,town,religion,work,setup,paused,exported_at,confirmed,(select status from id_checks where user_id=users.id) as id_status,(select note from id_checks where user_id=users.id and status='rejected') as id_note,(coalesce(privacy_ack,consent_at,created_at)<now()-interval '365 days') as remind,case when tier_until>now() then tier else 'free' end as tier,badge_paid from users where id=$1",[id])).rows[0]||{})}));
+  s.json({plans:PLANS_ON,...(await pool.query("select name,age,lang,bio,public,gender,matching,town,religion,work,setup,paused,exported_at,confirmed,(select status from id_checks where user_id=users.id) as id_status,(select note from id_checks where user_id=users.id and status='rejected') as id_note,(coalesce(privacy_ack,consent_at,created_at)<now()-interval '365 days') as remind,case when tier_until>now() then tier else 'free' end as tier,badge_paid from users where id=$1",[id])).rows[0]||{}})}));
 app.post('/api/privacy/ack',signedIn0,wrap(async(q,s)=>{await pool.query('update users set privacy_ack=now() where id=$1',[q.me]);s.json({ok:true})}));
 // Pause my profile: hidden and no new matches, with one tap to go back to how things were
 app.post('/api/pause',lim(20),signedIn0,wrap(async(q,s)=>{
@@ -438,7 +438,7 @@ async function propose(){
   // mutual interest first, then paid tiers, then strong before possible. One open match per person.
   // Free and Plus members have a monthly number of AI proposals; Premium has none.
   let ready=(await pool.query(`select m.*,(select count(*) from interests i where (i.from_id=m.a and i.to_id=m.b) or (i.from_id=m.b and i.to_id=m.a)) liked from matches m where status='ready'`)).rows;
-  const info=new Map((await pool.query(`select u.id,case when u.tier_until>now() then u.tier else 'free' end as tier,(select count(*)::int from matches x where (x.a=u.id or x.b=u.id) and x.proposed_at>now()-interval '30 days') used from users u where u.id in (select a from matches where status='ready' union select b from matches where status='ready')`)).rows.map(r=>[r.id,r]));
+  const info=new Map((await pool.query(`select u.id,case when $1::boolean and u.tier_until>now() then u.tier when $1::boolean then 'free' else 'premium' end as tier,(select count(*)::int from matches x where (x.a=u.id or x.b=u.id) and x.proposed_at>now()-interval '30 days') used from users u where u.id in (select a from matches where status='ready' union select b from matches where status='ready')`,[E.PLANS_ON==='1'])).rows.map(r=>[r.id,r]));
   const rk=id=>(TIERS[(info.get(id)||{}).tier]||TIERS.free).rank;
   ready.sort((x,y)=>(+y.liked)-(+x.liked)||Math.max(rk(y.a),rk(y.b))-Math.max(rk(x.a),rk(x.b))||(y.rating==='strong')-(x.rating==='strong')||new Date(x.created_at)-new Date(y.created_at));
   const room=id=>{const i=info.get(id);if(!i)return true;const cap=(TIERS[i.tier]||TIERS.free).matches;return i.used<cap};
@@ -789,7 +789,9 @@ const TIERS={
   plus:{label:'Plus',matches:+E.PLUS_MATCHES||8,badge:true,interview:true,chatCoach:false,rank:1},
   premium:{label:'Premium',matches:Infinity,badge:true,interview:true,chatCoach:true,rank:2}};
 const PRICES={plus:E.PLUS_PRICE||'GHS 30 a month',premium:E.PREMIUM_PRICE||'GHS 80 a month',badge:E.BADGE_FEE||'GHS 20, once'};
-const tierOf=u=>u&&u.tier&&u.tier!=='free'&&TIERS[u.tier]&&u.tier_until&&new Date(u.tier_until)>new Date()?u.tier:'free';
+// Plans are switched OFF: every member gets every feature for free. Set PLANS_ON=1 in Render to bring Free/Plus/Premium back.
+const PLANS_ON=E.PLANS_ON==='1';
+const tierOf=u=>!PLANS_ON?'premium':u&&u.tier&&u.tier!=='free'&&TIERS[u.tier]&&u.tier_until&&new Date(u.tier_until)>new Date()?u.tier:'free';
 const finite=n=>isFinite(n)?n:null;
 app.get('/api/plans',signedIn,wrap(async(q,s)=>{
   const me=await person(q.me),t=tierOf(me);
