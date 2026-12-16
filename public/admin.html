@@ -186,7 +186,7 @@ function showRun(r){
  if(r.busy){note.textContent="A matching run is already in progress. Try again in a minute.";return}
  note.textContent="Last run at "+new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})+". Results are folded below.";
  const g=el("div",null,"runstats");
- [["Pairs rated",r.made,"New comparisons made by the AI"],["Matches proposed",r.proposed,"Both people were texted"],["People texted",r.told,"Told about profiles picked for them"],["Skipped",r.settled,"Already connected or waiting for an answer"],["Next run",r.later,"Run handles 10 people at a time"],["Nothing new",r.nothingNew,"Everyone suitable already rated"]].forEach(([l,n,t])=>{const c=el("div");c.append(el("b",n||0),el("span",l+": "+t));g.append(c)});
+ [["Pairs rated",r.made,"New comparisons made by the AI"],["Matches proposed",r.proposed,"Both people were texted"],["People texted",r.told,"Told about profiles picked for them"],["Skipped",r.settled,"Already connected or waiting for an answer"],["Next run",r.later,"Over this run\u2019s AI call limit; first in line next time"],["Nothing new",r.nothingNew,"Everyone suitable already rated"],["Waiting",r.waiting,"Only a few new candidates, so no AI call yet"]].forEach(([l,n,t])=>{const c=el("div");c.append(el("b",n||0),el("span",l+": "+t));g.append(c)});
  box.append(g);
  const t=[];if(!r.men||!r.women)t.push("Matching needs at least one man and one woman who finished a profile and turned on \"Find matches for me\" ("+(r.men||0)+" men, "+(r.women||0)+" women ready now).");
  if(r.optedout)t.push(r.optedout+" finished profile(s) have matching switched off.");

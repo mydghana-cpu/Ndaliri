@@ -28,8 +28,8 @@ after(async()=>{if(!H.enabled)return;await app.stop(srv);smsSrv.close();aiSrv.cl
 
 const q=(text,params)=>app.pool.query(text,params);
 async function seedUser(o){
-  return (await q(`insert into users(phone,name,age,lang,gender,bio,town,religion,public,matching,flagged,setup,consent_at,consent_v) values($1,$2,$3,'English',$4,$5,$6,$7,true,$8,$9,true,now(),'2026-12') returning id`,
-    [o.phone||H.newPhone().replace(/^0/,'233'),o.name,o.age||30,o.gender,o.bio===undefined?'I am a seeded person who loves family and faith.':o.bio,o.town||null,o.religion||null,o.matching!==false,!!o.flagged])).rows[0].id}
+  return (await q(`insert into users(phone,name,age,lang,gender,bio,town,religion,public,matching,flagged,setup,consent_at,consent_v,want_children,marry_when) values($1,$2,$3,'English',$4,$5,$6,$7,true,$8,$9,true,now(),'2026-12',$10,$11) returning id`,
+    [o.phone||H.newPhone().replace(/^0/,'233'),o.name,o.age||30,o.gender,o.bio===undefined?'I am a seeded person who loves family and faith.':o.bio,o.town||null,o.religion||null,o.matching!==false,!!o.flagged,o.kids||null,o.when||null])).rows[0].id}
 async function seedChat(a,b,{messages=[],flaggedOther=false}={}){
   const [x,y]=a<b?[a,b]:[b,a];
   const m=(await q(`insert into matches(a,b,rating,status,a_yes,b_yes,proposed_at,connected_at,common_a,common_b) values($1,$2,'strong','connected',true,true,now(),now(),'You share faith.','You share faith.') returning id`,[x,y])).rows[0].id;
@@ -342,7 +342,7 @@ describe('candidate shortlist in the database',opts,()=>{
     assert.ok(!ids.includes(blocked),'a blocked person was offered');assert.ok(!ids.includes(settled),'someone already waiting on an answer was offered');
     assert.ok(c.candidates.every(x=>x.gender==='man'))});
   test('no candidate ever carries a phone number, and profiles go to the AI as data',async()=>{
-    const c=aiCalls.filter(x=>x.kind==='matching')[0];const allowed=['age','gender','id','profile','religion','town','work'];
+    const c=aiCalls.filter(x=>x.kind==='matching')[0];const allowed=['age','gender','id','profile','religion','town','work','wants_children','marriage_timing'];
     for(const x of [c.person,...c.candidates])for(const k of Object.keys(x))assert.ok(allowed.includes(k),'unexpected field sent to the AI: '+k)});
   test('the ratings are saved once per pair, and a second pass picks different people',async()=>{
     const first=(await q('select count(*)::int n from matches where a=$1 or b=$1',[zed])).rows[0].n;assert.equal(first,15);
@@ -354,6 +354,94 @@ describe('candidate shortlist in the database',opts,()=>{
     await q('update users set eval_at=null where id=$1',[zed]);const before=(await q('select count(*)::int n from matches')).rows[0].n;
     H.setAi({fail:true});let r;try{r=await app.runMatching(true)}finally{H.setAi({})}
     assert.ok(r.errors.length>0);assert.equal((await q('select count(*)::int n from matches')).rows[0].n,before)})});
+
+describe('cheaper matching, optional answers and the faith nudge',opts,()=>{
+  const {conflictSql,conflict}=require('../../lib/matching');
+  const KIDS=[null,'yes','no','open'],WHEN=[null,'this_year','soon','later'];
+  const setEnv=o=>{const old={};for(const k in o){old[k]=process.env[k];if(o[k]===undefined)delete process.env[k];else process.env[k]=o[k]}return()=>{for(const k in old){if(old[k]===undefined)delete process.env[k];else process.env[k]=old[k]}}};
+  const matchingCalls=who=>aiCalls.filter(x=>x.kind==='matching'&&(who===undefined||x.person.id===who));
+  const reset=async()=>{await q('truncate users cascade');aiCalls.length=0};
+  test('the SQL rule and the code rule agree on every combination',async()=>{
+    for(const ak of KIDS)for(const aw of WHEN)for(const bk of KIDS)for(const bw of WHEN){
+      const r=(await q(`select ${conflictSql('a','b')} as c from (select $1::text want_children,$2::text marry_when) a,(select $3::text want_children,$4::text marry_when) b`,[ak,aw,bk,bw])).rows[0].c;
+      assert.equal(r,conflict({want_children:ak,marry_when:aw},{want_children:bk,marry_when:bw}),[ak,aw,bk,bw].join('/'))}
+    assert.equal(conflict({want_children:'yes'},{want_children:'no'}),true);assert.equal(conflict({want_children:'yes'},{want_children:'open'}),false);
+    assert.equal(conflict({marry_when:'this_year'},{marry_when:'soon'}),false);assert.equal(conflict({marry_when:'this_year'},{marry_when:'later'}),true)});
+  test('the details route keeps only valid answers, leaves them alone when not sent, and shows them to their owner',async()=>{
+    await reset();const u=await signUp({name:'Ama',gender:'woman'});
+    await api('POST','/api/details',{cookie:u.cookie,body:{town:'Tamale',want_children:'yes',marry_when:'soon'}});
+    const row=()=>q('select want_children k,marry_when w from users where phone=$1',[u.e164]).then(r=>r.rows[0]);
+    assert.deepEqual(await row(),{k:'yes',w:'soon'});
+    await api('POST','/api/details',{cookie:u.cookie,body:{town:'Yendi'}});assert.deepEqual(await row(),{k:'yes',w:'soon'},'an old page that does not send the answers must not wipe them');
+    await api('POST','/api/details',{cookie:u.cookie,body:{want_children:'constructor',marry_when:'tomorrow'}});assert.deepEqual(await row(),{k:null,w:null});
+    await api('POST','/api/details',{cookie:u.cookie,body:{want_children:'open',marry_when:'later'}});
+    const me=(await api('GET','/api/me',{cookie:u.cookie})).json;assert.equal(me.want_children,'open');assert.equal(me.marry_when,'later');
+    const ex=JSON.parse((await api('GET','/api/account/export',{cookie:u.cookie})).text);assert.equal(ex.account.want_children,'open');assert.equal(ex.account.marry_when,'later')});
+  test('these two answers are never shown to other members',async()=>{
+    const a=await signUp({name:'Kofi',gender:'man'});await api('POST','/api/details',{cookie:a.cookie,body:{want_children:'no',marry_when:'later'}});
+    await q("update users set bio='I am a kind man who loves quiet evenings and faith.',public=true,matching=true where phone=$1",[a.e164]);
+    const viewer=await signUp({name:'Viewer',gender:'woman'});
+    for(const path of ['/api/profiles','/api/profile?id='+(await q('select id from users where phone=$1',[a.e164])).rows[0].id]){
+      const r=await api('GET',path,{cookie:viewer.cookie});assert.ok(!/want_children|marry_when|wants_children|marriage_timing/.test(r.text),path)}});
+  test('people who clearly clash are never sent to the AI together; unanswered and "open" are never excluded',async()=>{
+    await reset();const restore=setEnv({MATCH_CALLS:'1',MATCH_TOP:undefined,MATCH_EXPLORE:undefined,MATCH_MIN_NEW:undefined,MATCH_FAITH:undefined});
+    try{
+      const w=await seedUser({name:'Wanda',gender:'woman',kids:'yes',when:'this_year'});
+      const no=await seedUser({name:'NoKids',gender:'man',kids:'no'}),late=await seedUser({name:'Later',gender:'man',when:'later'});
+      const ok=[await seedUser({name:'Open',gender:'man',kids:'open'}),await seedUser({name:'Soon',gender:'man',when:'soon'}),await seedUser({name:'Blank',gender:'man'}),await seedUser({name:'Same',gender:'man',kids:'yes',when:'this_year'})];
+      await q("update users set eval_at=now() where gender='man'");
+      await app.evaluate();
+      const c=matchingCalls(w)[0];assert.ok(c,'Wanda was not evaluated');const ids=c.candidates.map(x=>x.id);
+      assert.ok(!ids.includes(no)&&!ids.includes(late),'a clashing person was sent');
+      for(const id of ok)assert.ok(ids.includes(id),'a compatible person '+id+' was left out');
+      assert.equal(c.person.wants_children,'yes');assert.equal(c.person.marriage_timing,'this_year');
+      assert.equal((await q('select count(*)::int n from matches where a=$1 or b=$1',[w])).rows[0].n,4)}finally{restore()}});
+  test('changing an answer drops suggestions that now clash, and keeps the rest',async()=>{
+    await reset();const u=await signUp({name:'Zuwera',gender:'woman'});const me=await idOf(u.phone);
+    const clash=await seedUser({name:'Clash',gender:'man',kids:'no'}),fine=await seedUser({name:'Fine',gender:'man',kids:'yes'}),blank=await seedUser({name:'Blank',gender:'man'});
+    for(const o of [clash,fine,blank])await q("insert into matches(a,b,rating,status) values($1,$2,'strong','ready')",[Math.min(me,o),Math.max(me,o)]);
+    await api('POST','/api/details',{cookie:u.cookie,body:{want_children:'yes'}});
+    const left=(await q('select case when a=$1 then b else a end o from matches where a=$1 or b=$1',[me])).rows.map(r=>r.o).sort();assert.deepEqual(left,[fine,blank].sort())});
+  test('a person who already had an AI call waits for a few new candidates; a never-rated one goes at once',async()=>{
+    await reset();const restore=setEnv({MATCH_CALLS:'10',MATCH_MIN_NEW:'3',MATCH_WAIT_DAYS:'3',MATCH_TOP:undefined,MATCH_EXPLORE:undefined});
+    try{
+      const veteran=await seedUser({name:'Veteran',gender:'woman'}),newbie=await seedUser({name:'Newbie',gender:'woman'});
+      await q("update users set ai_at=now()-interval '1 day' where id=$1",[veteran]);
+      const m1=await seedUser({name:'M1',gender:'man'}),m2=await seedUser({name:'M2',gender:'man'});
+      await q("update users set eval_at=now() where gender='man'");
+      // only two men exist, so the veteran has 2 new candidates (waits) and the newbie has 2 too (goes at once: never rated)
+      const r=await app.runMatching(true);
+      assert.equal(matchingCalls(veteran).length,0,'the veteran was sent with only 2 new candidates');assert.equal(matchingCalls(newbie).length,1);
+      assert.ok(r.waiting>=1,'waiting was '+r.waiting);
+      const ev=(await q('select eval_at from users where id=$1',[veteran])).rows[0].eval_at;assert.ok(Date.now()-new Date(ev)<60000,'the waiting person should still go to the back of the queue');
+      // after 5 days the same two candidates are enough, but the veteran already shares a pair with the newbie's raters only: reset to prove the wait ends
+      await q("delete from matches");await q("update users set ai_at=now()-interval '5 days',eval_at=null where id=$1",[veteran]);aiCalls.length=0;
+      await app.runMatching(true);assert.equal(matchingCalls(veteran).length,1,'after the waiting period the call should go ahead');
+      void m1;void m2}finally{restore()}});
+  test('people with nothing to rate are handled even when the AI call limit is used up, and use no call',async()=>{
+    await reset();const restore=setEnv({MATCH_CALLS:'1',MATCH_MIN_NEW:'1',MATCH_TOP:undefined,MATCH_EXPLORE:undefined});
+    try{
+      // five women who each have candidates would need five calls; one more woman clashes with every man and so has nothing to rate
+      const busy=[];for(let i=0;i<4;i++)busy.push(await seedUser({name:'Busy'+i,gender:'woman'}));
+      const lonely=await seedUser({name:'Lonely',gender:'woman',kids:'yes'});
+      for(let i=0;i<3;i++)await seedUser({name:'NoKids'+i,gender:'man',kids:'no'});
+      await q("update users set eval_at=now()-interval '1 day' where gender='man'");
+      // the lonely woman is the longest-waiting person: she goes first, finds nobody, and must not use the one call
+      await q("update users set eval_at=null where id=$1",[lonely]);
+      // the busy women clash with nobody only if they answered nothing: they did not, so the men are candidates for them
+      const r=await app.runMatching(true);
+      assert.equal(matchingCalls().length,1,'exactly one AI call was allowed');assert.equal(matchingCalls(lonely).length,0);
+      assert.ok(r.nothingNew>=1);assert.ok(r.later>=1,'people over the limit should be counted for the next run');
+      const eval_at=(await q('select eval_at from users where id=$1',[lonely])).rows[0].eval_at;assert.ok(eval_at&&Date.now()-new Date(eval_at)<60000)}finally{restore()}});
+  test('faith adds nothing to the score by default (MATCH_FAITH=0), and only does when set',async()=>{
+    const run=async faith=>{await reset();const restore=setEnv({MATCH_CALLS:'1',MATCH_TOP:'1',MATCH_EXPLORE:'1',MATCH_MIN_NEW:'1',MATCH_FAITH:faith});
+      try{
+        const z=await seedUser({name:'Zed',gender:'woman',religion:'Muslim'});
+        const other=await seedUser({name:'Christian',gender:'man',religion:'Christian'}),same=await seedUser({name:'Muslim',gender:'man',religion:'Muslim'});
+        await q("update users set eval_at=now() where gender='man'");await app.evaluate();
+        const c=matchingCalls(z)[0];assert.ok(c);return c.candidates[0].id===same?'faith-first':c.candidates[0].id===other?'id-first':'?'}finally{restore()}};
+    assert.equal(await run(undefined),'id-first','with no setting, the same faith must not be ranked higher');
+    assert.equal(await run('5'),'faith-first','with MATCH_FAITH set, the same faith should rank higher')})});
 
 describe('process roles',opts,()=>{
   const run=(role,port)=>spawn(process.execPath,['server.js'],{cwd:path.join(__dirname,'..','..'),env:{...process.env,ROLE:role,PORT:String(port),DATABASE_URL:H.URL_},stdio:['ignore','pipe','pipe']});

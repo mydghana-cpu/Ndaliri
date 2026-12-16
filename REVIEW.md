@@ -88,9 +88,9 @@ Built after your instruction: S3, S6, D1, D2, D3, D4, D6, T5, T6, T7. Not change
 | A1 | **Candidates were chosen by age closeness only**, 10 at a time, so a better fit a few years older was never seen. | Medium | **Fixed:** candidates are scored (showed interest, same town, same faith as a small nudge, close age, newcomer). The AI sees the best 10 plus 5 picked at random from the next 50. Settings: `MATCH_TOP`, `MATCH_EXPLORE`. Tested: all six same-town candidates reached the AI even with a 10-year age gap. |
 | A2 | **The AI's token use was thrown away**, so cost per member was invisible. | Medium | **Fixed:** every AI call now records its purpose and token counts (no text). Admin page, "AI quality and cost", shows the last 7 days by purpose and tokens per member. Kept 90 days. |
 | A3 | **Nobody could tell if the ratings help.** | Medium | **Fixed:** the same panel shows, for strong / possible / weak, how many were proposed, became chats, agreed to meet and were "going well". If "strong" does not beat "possible", the ratings add nothing. Wait for dozens of proposals before judging. |
-| A4 | **Throughput:** about 10 AI calls an hour in the daytime is about 120 people a day, so with 1,000 members one full round takes over a week. | Medium | Open, and a cost decision. `MATCH_CALLS` raises the cap; use the new cost panel to decide. A cheaper first step: score and shortlist in code, and only call the AI for people with new candidates. |
-| A5 | **Children and marriage timeline** are not stored as fields, only inside free-text bios, so they cannot be used in the shortlist. | Medium | Open: add two optional profile questions (want children: yes / no / open; ready to marry: this year / 1-2 years / later), then use them as a hard filter. |
-| A6 | Faith is used as a small scoring nudge only when both members entered it. It is special data. | Low | **Lawyer:** confirm, or set the nudge to 0. |
+| A4 | **Throughput:** about 10 AI calls an hour in the daytime is about 120 people a day, so with 1,000 members one full round takes over a week. | Medium | **Cheaper first step done in Round 4** (see below). Raising `MATCH_CALLS` is still a cost decision: use the cost panel. |
+| A5 | **Children and marriage timeline** are not stored as fields, only inside free-text bios, so they cannot be used in the shortlist. | Medium | **Fixed in Round 4** (see below). |
+| A6 | Faith is used as a small scoring nudge only when both members entered it. It is special data. | Low | **Fixed in Round 4:** the nudge is now 0 (`MATCH_FAITH`). The AI still sees religion when it compares two profiles (D5, lawyer). |
 | A7 | **English only** by design (differs from the earlier Hausa-capable version). | Low | Open, later round (Language). |
 
 **Tested** with a mock AI server and real PostgreSQL: batch size, same-town inclusion, pairings saved, usage recorded, admin numbers. Not tested with the real AI provider.
@@ -121,7 +121,7 @@ Method: I read the filter code, `/api/match`, the admin overview, the hourly mat
 | # | Finding | Sev | Status |
 |---|---|---|---|
 | Q1 | **There were no tests.** | High | **Fixed:** `npm test` runs 151 tests (88 quick ones, 63 against a database). Without a database set up it runs the 88 and skips the rest. |
-| Q2 | **One file that starts the server when loaded, so nothing could be tested in pieces.** | High | **Partly fixed.** The rules that decide things now live in `lib/filters.js` (links, phone numbers, money talk, names, report categories) and `lib/matching.js` (shortlist, reading the AI's reply, order of proposals). `server.js` now only starts when run directly and can be started by a test. The routes are still in `server.js`: moving them is a bigger change that I would do one area at a time, with these tests as the safety net. |
+| Q2 | **One file that starts the server when loaded, so nothing could be tested in pieces.** | High | **Partly fixed.** The rules that decide things now live in `lib/filters.js` (links, phone numbers, money talk, names, report categories) and `lib/matching.js` (shortlist, reading the AI's reply, order of proposals). `server.js` now only starts when run directly and can be started by a test. The routes are still in `server.js`: moving them is a bigger change that I would do one area at a time, with these tests as the safety net. **Parked for a later round on purpose.** |
 | Q3 | **Nothing runs the tests for you.** | Medium | **Added** `.github/workflows/test.yml`: on every push to GitHub it starts a database and runs `npm test`. It works only once the code is on GitHub. |
 | Q4 | **Not covered yet:** photos and ID checks, the AI coach, plans and grants, pause and un-pause by the member, account deletion by the member, the screens in a browser. | Medium | Open: next test round. |
 
@@ -134,3 +134,23 @@ I also checked that the tests can fail: I put the old category bug, a weaker mon
 
 ### One small behaviour change
 The "explore" picks in AI matching used a shuffle that is slightly uneven; it is now a fair shuffle (tested over 6,000 runs).
+
+
+---
+
+## Round 4. Matching cost, two new profile answers, faith nudge (A4, A5, A6)
+
+Done on your instruction. **Tested** against a real PostgreSQL 16 with the pretend AI and text service: `npm test` runs 166 tests (was 151), all passing, three runs in a row. **Not tested:** the real AI provider, a real browser (the two new drop-downs in Profile settings), Render, Node 20.
+
+| # | What changed |
+|---|---|
+| A4 | **Fewer AI calls.** (1) Choosing and scoring candidates is plain database work, done for up to `MATCH_SCAN` (300) people per hourly run; only an AI call is capped by `MATCH_CALLS` (10). Before, a person with nobody new to rate could sit behind the cap. (2) A person who has already had an AI call, and has fewer than `MATCH_MIN_NEW` (3) new candidates, waits until enough gather or `MATCH_WAIT_DAYS` (3) pass. Someone never rated goes straight away. (3) People over the cap keep their place at the front of the next run. (4) The hard filter below removes clashing pairs before the AI sees them, so those tokens are never spent. The admin run summary shows a new "Waiting" count. **How much this saves depends on your member numbers; I could not measure it with real traffic. Check the cost panel after a week.** |
+| A5 | **Two optional questions** in Profile settings: want children (yes / no / open to it) and ready to marry (this year / 1 to 2 years / later). Used as a **hard filter**: two people are never put together only when both answered and clearly clash (children yes vs no; marriage this year vs later). "Open", "1 to 2 years" and blank never exclude anyone. They are **not shown on cards or profiles**; they are sent to the AI with the profile, included in "Download my data", and shown to their owner. When someone changes an answer, saved suggestions that now clash are dropped. A page left open from before the update does not wipe the answers. |
+| A6 | Faith adds **0** to the score. `MATCH_FAITH=2` would bring the old nudge back. |
+| Q2 | Moving the routes out of `server.js` is **parked for a later round**, one area at a time, with these tests as the safety net. |
+
+**Known limits:** (a) The filter only works on people who answered; with few answers it excludes few pairs. (b) Pairs rated before this update are not re-checked except when someone saves new answers. (c) `MATCH_EXPLORE=0` does not switch exploring off (a zero falls back to 5); this was already so. (d) With the wait rule, a person with one new candidate may wait up to 3 days; lower `MATCH_MIN_NEW` to 1 to turn the rule off.
+
+**Lawyer:** the two new answers are personal data about plans for family life. They are optional, hidden from other members and the privacy notice paragraph now says so (text changed, so you may want to bump the notice version). Please include them in the review of D5 (data going to the AI provider).
+
+**Changed:** `server.js`, `lib/filters.js`, `lib/matching.js`, `public/index.html`, `public/admin.html`, tests, `.env.example`, `README.md`, `DATA-PROTECTION.md`. New settings (all optional): `MATCH_SCAN`, `MATCH_MIN_NEW`, `MATCH_WAIT_DAYS`, `MATCH_FAITH`. New database columns (added automatically): `users.want_children`, `users.marry_when`, `users.ai_at`.

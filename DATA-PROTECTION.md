@@ -75,3 +75,7 @@ Safe browser headers; writes from other websites refused; red admin warning for 
 - **Confirmed badge:** the reviewer must tick that the profile photo and the selfie show the same person. Changing the profile photo removes the badge until the ID is sent again.
 - **Profile list:** 30 per page, and town and work are shown only on the open profile.
 - **Honest photo wording:** "we make it hard, we cannot make it impossible".
+
+## Added in review round 4
+- **Two optional answers**: whether the member wants children (yes / no / open) and when they hope to marry (this year / 1 to 2 years / later). Used only to avoid matching people who clearly clash. Not shown to other members. Included in "Download my data". Sent to the AI provider with the profile when matching (same transfer as D5, lawyer to confirm). Deleted with the account.
+- **Faith is not used in scoring** (`MATCH_FAITH=0`). The AI still sees religion, if the member added it, when it compares two profiles.

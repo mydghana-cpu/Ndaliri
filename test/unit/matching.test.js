@@ -50,3 +50,11 @@ describe('proposalOrder / hasRoom',()=>{
   test('room: free members stop at their monthly number, premium never does',()=>{
     const i=new Map([[1,{tier:'free',used:2}],[2,{tier:'free',used:3}],[3,{tier:'premium',used:500}]]);
     assert.equal(M.hasRoom(i,TIERS,1),true);assert.equal(M.hasRoom(i,TIERS,2),false);assert.equal(M.hasRoom(i,TIERS,3),true);assert.equal(M.hasRoom(i,TIERS,99),true)})});
+
+describe('worthACall',()=>{
+  const day=86400000,now=Date.UTC(2026,11,16);
+  test('enough new candidates always go',()=>assert.equal(M.worthACall(3,new Date(now-day),{now}),true));
+  test('someone never rated goes even with one candidate',()=>assert.equal(M.worthACall(1,null,{now}),true));
+  test('a recent call plus only a few candidates waits',()=>{assert.equal(M.worthACall(2,new Date(now-day),{now}),false);assert.equal(M.worthACall(1,new Date(now-2*day),{now}),false)});
+  test('the wait ends after the set number of days',()=>{assert.equal(M.worthACall(1,new Date(now-3*day),{now}),true);assert.equal(M.worthACall(1,new Date(now-3*day+1),{now}),false);assert.equal(M.worthACall(2,new Date(now-10*day),{now,days:14}),false)});
+  test('the limits can be changed',()=>{assert.equal(M.worthACall(5,new Date(now-day),{now,min:6}),false);assert.equal(M.worthACall(1,new Date(now-day),{now,min:1}),true)})});

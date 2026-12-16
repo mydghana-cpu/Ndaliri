@@ -61,3 +61,8 @@ describe('catOf',()=>{
     for(const k of Object.keys(F.REPORT_CATS))assert.equal(F.catOf(k),k);
     for(const bad of ['', 'nope', null, undefined, '__proto__', 'constructor', 'toString'])assert.equal(F.catOf(bad),'other',String(bad))});
   test('urgent categories are real categories',()=>{for(const c of F.URGENT_CATS)assert.ok(F.REPORT_CATS[c])})});
+
+describe('optional profile answers',()=>{
+  const F=require('../../lib/filters');
+  test('children answer keeps only yes, no or open',()=>{for(const v of ['yes','no','open'])assert.equal(F.kids(v),v);for(const v of ['maybe','YES','constructor','__proto__','',null,undefined,5,['yes']])assert.equal(F.kids(v),null)});
+  test('marriage answer keeps only this_year, soon or later',()=>{for(const v of ['this_year','soon','later'])assert.equal(F.when(v),v);for(const v of ['now','1-2 years','constructor','',null,undefined,{},['soon']])assert.equal(F.when(v),null)})});

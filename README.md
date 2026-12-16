@@ -74,3 +74,8 @@ See `REVIEW.md` for the findings. Code changes in this round:
 ## Review round 3 (reliability and tests)
 See `REVIEW.md`. In short: `/api/match` is one database query; the admin overview is bounded; database calls have time limits (`PG_STATEMENT_MS`, `PG_WAIT_MS`);
 `ROLE=web|worker|all` lets the hourly matcher run as its own Render Background Worker (default `all`, the old behaviour); admin log lines are written before the reply.
+
+## Review round 4 (matching cost, two new answers, faith nudge)
+- Matching: candidates are chosen and scored in the database for many people per run; the AI is called only for people with enough new candidates (`MATCH_MIN_NEW`, `MATCH_WAIT_DAYS`), capped by `MATCH_CALLS`. Faith adds nothing to the score unless you set `MATCH_FAITH`.
+- Two optional answers in Profile settings (want children; ready to marry) are a hard filter in matching and are never shown to other members.
+- `npm test` now runs 166 tests.
