@@ -54,8 +54,11 @@ All features are free for everyone: no match cap, badge check free, AI coach and
 See `REVIEW.md` for the findings. Code changes in this round:
 - Sign-in code tries are counted atomically (parallel guesses can no longer slip past the 5-try limit).
 - Text-bill protection: `OTP_IP_HOURLY` (20 codes per IP per hour) and `SMS_DAILY_CAP` (1500 codes a day for the whole site).
-- `/api/profiles` is rate limited; visitors who are not signed in see at most `GUEST_CARDS` (60) cards.
+- `/api/profiles` is rate limited; visitors who are not signed in see at most `GUEST_CARDS` (30) cards. The list is paged: `PROFILE_PAGE` (30) per page, and town and work are shown only when a member opens one profile (`/api/profile`).
 - `INTEREST_DAILY` (25) new interests per member per day.
 - Someone with a pending report who deletes their account is blocked from re-joining; admin delete of a paused member keeps the block; report reasons are written to the admin log when someone is paused.
 - Chat filter catches phone numbers written as words ("zero two four ...") and spaced or leetspeak "MoMo".
 - Reliability: database pool error handler, `/healthz` for Render's health check, safe JSON error replies, clean shutdown on restart, start-up failure is logged, extra database indexes, no recipient numbers in the SMS log.
+- Review round 1 fixes: report categories and an age-sorted admin queue; "Contact us about my account" (`REPLY_TIME`); AI coach reads a chat only when both agree; no names in texts except the meeting text; admin texts carry no names or numbers; AI ratings and notes in the data export; retention `REPORT_MONTHS` (12), `BLOCK_MONTHS` (24), `AUDIT_MONTHS` (12); ID check compares the profile photo with the selfie and a changed photo removes the badge.
+- New database columns are added automatically when the site starts (`coach_ok_a/b`, `report_cat`, `category`, `photo_match`, `blocked.at`). Nothing to run by hand.
+- Render health check: Settings, Health & Alerts, Health Check Path = `/healthz`.

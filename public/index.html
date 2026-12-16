@@ -221,7 +221,7 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 .seephoto span{flex:none;width:52px;height:52px;border-radius:50%;background:var(--surface) center/cover}
 .seephoto,#viewer{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 @media print{#viewer,.pbar{display:none!important}}
-#help,#viewer{width:min(440px,92vw);border-radius:20px;padding:12px 20px 20px}#help>.ic,#viewer>.ic{display:flex;margin-left:auto}#help textarea{width:100%}
+#help,#viewer,#rep{width:min(440px,92vw);border-radius:20px;padding:12px 20px 20px}#help>.ic,#viewer>.ic,#rep>.ic{display:flex;margin-left:auto}#help textarea,#rep textarea{width:100%}#repcats button[aria-pressed="true"]{background:var(--text);border-color:var(--text);color:var(--bg)}
 #viewer .shot{width:100%;max-height:70dvh;background:center/contain no-repeat;border-radius:12px}#viewer p{font-size:.85rem;color:var(--muted);text-align:center}
 /* cards */
 .fcard2.collapsing{max-height:0!important;opacity:0;padding-top:0;padding-bottom:0;margin-bottom:0;border-width:0;transition:max-height .3s ease,opacity .2s ease,padding .3s ease,margin .3s ease}
@@ -299,6 +299,7 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 <button type="button" class="mi member" id="plansbtn" hidden>Plans</button>
 <button type="button" class="mi member" data-help="meet">Arrange a meeting</button>
 <button type="button" class="mi member" data-help="counsel">Counselling</button>
+<button type="button" class="mi member" data-help="contact">Contact us about my account</button>
 <p class="msec member">Account</p>
 <button type="button" class="mi member" id="idbtn">Get the Confirmed badge</button>
 <button type="button" class="mi member" id="pausebtn">Pause my profile</button>
@@ -406,6 +407,10 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 <label for="hnote">Anything we should know? (optional)</label><textarea id="hnote" rows="3" maxlength="500"></textarea>
 <div class="actions" style="margin-top:12px"><button class="btn" id="hsend" type="button">Ask for a call</button></div><p id="hmsg" role="status"></p>
 <div id="hcontact" hidden><p>Or contact us directly, outside your chats:</p><div class="actions"></div><p class="hint"></p></div></dialog>
+<dialog id="rep" aria-labelledby="rept"><button type="button" class="ic" data-close aria-label="Close">&times;</button>
+<h3 id="rept">Report a problem</h3><p id="repq"></p><p><strong>What kind of problem is it?</strong></p><div id="repcats" class="actions" style="flex-wrap:wrap"></div>
+<label for="reptext">Tell us more (optional)</label><textarea id="reptext" rows="3" maxlength="500"></textarea>
+<div class="actions" style="margin-top:12px"><button class="btn" id="repgo" type="button" disabled>Send report</button></div><p class="err" id="repmsg" role="alert"></p></dialog>
 <dialog id="bye" aria-labelledby="byet"><button type="button" class="ic" data-close aria-label="Close">&times;</button>
 <h3 id="byet">Delete your account?</h3><p>Your profile, photo and chats are removed for good. This cannot be undone.</p>
 <label for="byepw">Your password</label><input id="byepw" type="password" autocomplete="current-password">
@@ -415,16 +420,16 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 <dialog id="notices" aria-label="Notice"><button type="button" class="ic" data-close aria-label="Close">&times;</button>
 <details id="n0" class="fcard2 ncard"><summary>Privacy</summary>
 <p><strong>What we keep.</strong> Your first name, age, whether you are a man or a woman, your phone number, a password (stored in scrambled form, never as readable text) and the profile written from your interview. Town, religion and work are optional. Religion is sensitive personal information: we keep it only if you add it, it shows as a tag on your card, and you can remove it any time under Profile settings. A photo is optional.</p>
-<p><strong>Who sees what.</strong> Your profile is shown to others by default so that you can be seen and matched. You can hide it, or pause it, from the menu at any time. Visitors see only your first name, age, man or woman and headline. Signed-in members also see your town, religion and work tags. Signed-in members also see your bio. Your phone number is never shown to visitors. A match gets it only if you both tap "Let's meet", or if you choose "Share my number" in your chat, which sends it straight away, even if they have not shared theirs. Your photo is never on your profile: a person you are chatting with sees it only after you both choose to share, and either of you can hide it again. The chat shows the photo clean, and a copy saved to a device is stamped with the saver's name, but we cannot stop a screenshot.</p>
-<p><strong>Reports.</strong> If you report someone, the chat ends and you will not see each other again. Our team reads the report and decides what to do. Nobody is paused automatically.</p>
-<p><strong>The N'Daliri team.</strong> We can see your details, who you say you are interested in, and your requests for help. We are told when two people agree to meet or both share their numbers, so we can follow up. Our team cannot read your chats on the admin page. Everything the team does to a member on the admin page is written in a log.</p>
-<p><strong>ID check (optional).</strong> To get the Confirmed badge you can send a photo of your Ghana Card and a selfie. Only our team sees them, they are saved encrypted, and we delete them as soon as we decide (or after 30 days if nobody has looked). We never read or keep your card number, and you may cover it. We keep only the result: confirmed or not.</p>
-<p><strong>AI and other services.</strong> Your interview answers are sent to an AI service (Anthropic, a company outside Ghana) to write your profile; we do not keep the conversation, only the finished profile. Matching is on by default (you can turn it off in the menu). While it is on, the same service compares your profile, town, religion and work with others to pick profiles for you, and it checks each photo you add. Nobody is introduced unless you both say yes. Texts are sent through Arkesel and the site is hosted on Render. We use your number only to send sign-in codes and updates about your matches and chats.</p>
-<p><strong>AI coach.</strong> If you choose the private AI interview, your answers are sent to the same AI service. The exact words are deleted a few days after you finish and we keep only a short summary. Nobody else sees a line of your summary unless you tick it as shareable, and then only the AI coach of someone you are chatting with can use it. You can switch on the AI coach inside a chat. It reads new messages in that chat (only those sent after you switch it on) and writes private notes for you. The other person does not have to agree, but they are told in the chat the moment it is switched on and see a banner while it is on, and you can switch it off at any time. The coach gives themes and questions, never scores. If you do not want an AI coach reading a chat, you can end it or block the person.</p>
-<p><strong>Texts and links.</strong> Our texts carry no links. When you open N'Daliri after a text, it takes you straight to what the text was about.</p>
-<p><strong>How long we keep it.</strong> Messages between matched members are deleted after 30 days. Sign-in codes expire in 10 minutes, and you stay signed in for at most 90 days. Accounts not used for 12 months are deleted after a warning text. Photos are saved encrypted. A chat stays open until one of you ends or reports it, and the other person can see when you have read their messages. An automatic check blocks requests for money. If you delete your account, your profile, photo, interests, requests and chats are removed. If an account was paused after a report, we keep only a scrambled copy of the number so it cannot join again.</p>
+<p><strong>Who sees what.</strong> Your profile is shown to others by default so that you can be seen and matched. You can hide it, or pause it, from the menu at any time. Visitors see only your first name, age, man or woman and headline. Signed-in members also see your town, religion and work tags. Signed-in members also see your bio. Your phone number is never shown to visitors. A match gets it only if you both tap "Let's meet", or if you choose "Share my number" in your chat, which sends it straight away, even if they have not shared theirs. Your photo is never on your profile: a person you are chatting with sees it only after you both choose to share, and either of you can hide it again. The chat shows the photo clean, and a copy saved to a device is stamped with the saver's name. We make it hard to keep a photo, but we cannot make it impossible: no website can stop a screenshot, or a picture of the screen taken with another phone. Only share a photo with someone you trust.</p>
+<p><strong>Reports.</strong> If you report someone, you choose what kind of problem it is (asked for money, fake profile, rude or threatening, married, or something else) and can add words. The chat ends and you will not see each other again. Our team reads the report, urgent ones first, and decides what to do. Nobody is paused automatically.</p>
+<p><strong>The N'Daliri team.</strong> We can see your details, who you say you are interested in, and your requests for help. We are told when two people agree to meet or both share their numbers, so we can follow up. Our team cannot read your chats on the admin page. Everything the team does to a member on the admin page is written in a log. If your account is paused, or you think we got something wrong, use "Contact us about my account" in the menu. We reply within 2 working days.</p>
+<p><strong>ID check (optional).</strong> To get the Confirmed badge you can send a photo of your Ghana Card and a selfie. Only our team sees them, they are saved encrypted, and we delete them as soon as we decide (or after 30 days if nobody has looked). We never read or keep your card number, and you may cover it. We keep only the result: confirmed or not. Our team also checks that your profile photo shows the same person as your selfie. If you change your profile photo later, the badge is removed until you send your ID again.</p>
+<p><strong>AI and other services.</strong> Your interview answers are sent to an AI service (Anthropic, a company outside Ghana) to write your profile; we do not keep the conversation, only the finished profile. Matching is on by default (you can turn it off in the menu). While it is on, the same service compares your profile, town, religion and work with others to pick profiles for you, and it checks each photo you add. The AI's rating of each pairing and its short notes about you are saved while your account exists and are included in "Download my data". Nobody is introduced unless you both say yes. Texts are sent through Arkesel and the site is hosted on Render. We use your number only to send sign-in codes and updates about your matches and chats.</p>
+<p><strong>AI coach.</strong> If you choose the private AI interview, your answers are sent to the same AI service. The exact words are deleted a few days after you finish and we keep only a short summary. Nobody else sees a line of your summary unless you tick it as shareable, and then only the AI coach of someone you are chatting with can use it. You can ask for the AI coach inside a chat. It reads a chat only when both of you have agreed, and only messages sent after the second of you agreed. It then writes private notes for each person who asked for it. Both of you see a banner while it is on, and either of you can stop it at any time from the chat menu: the reading stops straight away. The coach gives themes and questions, never scores. If you do not want an AI coach reading a chat, you can end it or block the person.</p>
+<p><strong>Texts and links.</strong> Our texts carry no links and no names, except the one text that gives you a match's name and number when you both agree to meet. When you open N'Daliri after a text, it takes you straight to what the text was about.</p>
+<p><strong>How long we keep it.</strong> Messages between matched members are deleted after 30 days. Sign-in codes expire in 10 minutes, and you stay signed in for at most 90 days. Accounts not used for 12 months are deleted after a warning text. Photos are saved encrypted. A chat stays open until one of you ends or reports it, and the other person can see when you have read their messages. An automatic check blocks requests for money. If you delete your account, your profile, photo, interests, requests and chats are removed. Reports and the team's activity log are kept for 12 months and then deleted. If an account was paused after a report, we keep only a scrambled copy of the number for up to 24 months so it cannot join again; use "Contact us about my account" if you think this was a mistake.</p>
 <p><strong>Your rights.</strong> You can download a copy of your data, pause your profile and delete your account from the menu, block anyone from a chat, and correct your details under Profile settings. You can also email harrunalansah@gmail.com to see, correct or delete your data, or to ask us to stop using it. If you think we have not handled your data properly, you can complain to Ghana's Data Protection Commission.</p></details>
-<details id="n1" class="fcard2 ncard"><summary>Safety</summary><p>Meet in a busy public place such as a restaurant or Jubilee Park, in daytime. Tell a friend or family member where you are going and who you are meeting. Share your number only when you trust the person. Never send money or share your bank or mobile money details with someone you met here. If anyone makes you uncomfortable, leave and tell us.</p> Never screenshot or share another person's profile or chat, and never send their details to anyone. If someone asks you for airtime, mobile money or a gift card, stop and report them. You can block someone from the chat menu, or pause your profile from the main menu.</details>
+<details id="n1" class="fcard2 ncard"><summary>Safety</summary><p>Meet in a busy public place such as a restaurant or Jubilee Park, in daytime. Tell a friend or family member where you are going and who you are meeting. Share your number only when you trust the person. Never send money or share your bank or mobile money details with someone you met here. If anyone makes you uncomfortable, leave and tell us. We work hard to keep this a safe place and we make misuse difficult, but we cannot make it impossible, so please take care with what you share.</p> Never screenshot or share another person's profile or chat, and never send their details to anyone. If someone asks you for airtime, mobile money or a gift card, stop and report them. You can block someone from the chat menu, or pause your profile from the main menu.</details>
 <details id="n2" class="fcard2 ncard"><summary>Terms</summary><p>N'Daliri is for single adults aged 22 to 45 in the Northern Region who are looking to marry. Be honest in your profile. Do not use the site to harass, scam or pretend to be someone else. We may remove a profile that breaks these rules. Introductions are suggestions only: N'Daliri cannot guarantee a match or vouch for anyone you meet. Joining and all app features are free. Arranging a meeting and counselling are optional paid services: the price is shown before you ask, and nothing is charged until you pay us yourself.</p> You must not screenshot, copy or share other members' profiles, photos or chats.</details>
 </dialog>
 </main>
@@ -496,7 +501,7 @@ function chatView(box,m){
  lk("Arrange our meeting",()=>openHelp("meet",m));
  lk("End chat",async()=>{if(!confirm("End this chat for good? Neither of you can send more messages."))return;try{await api("/api/match/feedback",{id:m.id,result:"not_for_me"});await leave()}catch(x){err.textContent=x.message}});
  lk("Block",async()=>{if(!confirm("Block "+m.name+"? The chat ends and you will not see each other again. They are not told."))return;try{await api("/api/talk/block",{id:m.id});await leave()}catch(x){err.textContent=x.message}});
- lk("Report",async()=>{const t=prompt("What happened? Our team will read it and decide what to do.");if(t===null)return;try{await api("/api/match/report",{id:m.id,reason:t});await leave()}catch(x){err.textContent=x.message}});
+ lk("Report",()=>askReport("What happened? Our team will read it and decide what to do.",async b=>{await api("/api/match/report",{id:m.id,...b});await leave()}));
  if(m.phone){shr.hidden=true;const a=document.createElement("a");a.className="meet";a.href="tel:"+m.phone;a.textContent="Call";a.setAttribute("aria-label","Call "+m.phone);meet.after(a);meet.hidden=true}
  meet.onclick=async()=>{if(!confirm("Ask to meet? If you both agree, you will see each other's phone number."))return;meet.disabled=true;try{await api("/api/talk/meet",{id:m.id});await poll()}catch(x){err.textContent=x.message;meet.disabled=false}};
  {const sf=document.createElement("p");sf.className="safe";const txt="Meet in daytime, in a public place, and tell someone. Never send money. Never screenshot or share profiles or chats.";let seen=false;try{seen=localStorage.getItem("nd_safe")}catch(e){}
@@ -580,7 +585,7 @@ function route(){const x=location.hash.slice(1),inn=document.body.classList.cont
 addEventListener("hashchange",route);
 const make=(box,tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;box.append(e);return e};
 const button=(box,label,cls,run)=>{const b=make(box,"button",label,cls);b.type="button";b.onclick=async()=>{b.disabled=true;try{await run()}catch(x){alert(x.message)}b.disabled=false};return b};
-const report=async m=>{const t=prompt("What happened? Our team will read it and decide what to do.");if(t===null)return;await api("/api/match/report",{id:m.id,reason:t});await loadMatch()};
+const report=m=>askReport("What happened? Our team will read it and decide what to do.",async b=>{await api("/api/match/report",{id:m.id,...b});await loadMatch()});
 function chatList(list){const box=$("#chats");
  if(tab!=="chats")return;
  const c=list.find(x=>x.id===openId);
@@ -608,7 +613,7 @@ async function loadMatch(){try{const r=await fetch("/api/match");if(!r.ok)return
  const problem=c=>button(c,"Report a problem","more small muted",()=>report(m));
  const openChat=to=>button(to,"Open chat","btn",async()=>{location.hash="#chat-"+m.id});
  const someoneNew=to=>button(to,"Meet someone new","btn alt",async()=>{if(!confirm("Look for a new match? This chat stays in Chats."))return;await api("/api/match/next",{id:m.id});await loadMatch()});
- if(!m){const c=card();make(c,"p",d.flagged?"Your account is paused. Email harrunalansah@gmail.com.":!d.written?"Finish your profile to start.":d.matching?"We are looking for your match. We will text you.":last&&last.feedback==="going_well"?"Glad it is going well. New matches are paused.":"Matching is off. Turn it on in the menu.");
+ if(!m){const c=card();make(c,"p",d.flagged?"Your account is paused. Use \"Contact us about my account\" in the menu, or email harrunalansah@gmail.com.":!d.written?"Finish your profile to start.":d.matching?"We are looking for your match. We will text you.":last&&last.feedback==="going_well"?"Glad it is going well. New matches are paused.":"Matching is off. Turn it on in the menu.");
   if(d.written){const a=make(c,"a","Browse profiles","btn");a.href="#home"}}
  else if(m.status==="proposed"&&m.answered){const c=card();make(c,"p","Your match","kicker");head(c,m,false);make(c,"p","You said yes. Waiting for their answer. We will text you.","muted");
   const w=row(c);answer(w,"\u2715 No thanks","btn alt","/api/match/answer",{yes:false})}
@@ -721,6 +726,11 @@ const svg={cross:'<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24
 const el=(box,tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;box.append(e);return e};
 const act=(box,icon,label,cls,run)=>{const b=el(box,"button",cls);b.type="button";b.innerHTML=svg[icon];el(b,"span","",label);b.onclick=run;return b};
 // name, age, gender, headline and tags: the same on the card and the full profile
+// Report form with buttons. "Asked for money" and "Rude or threatening" go to the top of our queue.
+const REPCATS=[["money","Asked for money"],["fake","Fake profile"],["rude","Rude or threatening"],["married","Married or not single"],["other","Something else"]];
+function askReport(question,send){const d=$("#rep"),box=$("#repcats");let cat="";box.textContent="";$("#reptext").value="";$("#repmsg").textContent="";$("#repq").textContent=question;$("#repgo").disabled=true;
+ REPCATS.forEach(([k,t])=>{const b=el(box,"button","btn alt",t);b.type="button";b.setAttribute("aria-pressed","false");b.onclick=()=>{cat=k;box.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));$("#repgo").disabled=false}});
+ $("#repgo").onclick=async()=>{$("#repgo").disabled=true;try{await send({category:cat,reason:$("#reptext").value});d.close()}catch(x){$("#repmsg").textContent=x.message;$("#repgo").disabled=false}};d.showModal()}
 function head(box,p,full){
  const who=el(box,"div",full?"phead":"who");el(who,"span","av"+(p.gender==="woman"?" woman":""),p.name[0]).setAttribute("aria-hidden","true");
  const t=el(who,"div","wtext"),line=el(t,"div","nline");el(line,"span","",p.name+", "+p.age);
@@ -731,7 +741,8 @@ function head(box,p,full){
  const tags=[p.town,p.religion,p.work].filter(Boolean);
  if(tags.length){const r=el(full?t:box,"div","tags");tags.forEach(x=>el(r,"span","",x))}}
 async function like(p,msg){try{const r=await api("/api/interest",{id:p.id,on:!p.liked});p.liked=!p.liked;if(r.chat)p.chat=r.chat;await loadPeople();return true}catch(x){msg.textContent=x.message;return false}}
-function openPerson(p){const d=$("#person");d.textContent="";
+async function openPerson(p){try{if(p.town===undefined&&p.work===undefined){const x=await (await fetch("/api/profile?id="+p.id)).json();if(!x.error){p.town=x.town;p.work=x.work}}}catch(e){}
+ const d=$("#person");d.textContent="";
  const top=el(d,"div","ptop"),back=el(top,"button","ic");back.type="button";back.innerHTML=svg.back;back.setAttribute("aria-label","Back");back.onclick=()=>history.back();
  const flag=el(top,"button","ic");flag.type="button";flag.innerHTML=svg.flag;flag.setAttribute("aria-label","Report this profile");
  head(d,p,true);if(p.fit)el(d,"p","fit",(p.fit==="strong"?"\u2605 Picked for you":"\u2606 May suit you")+(p.why?": "+p.why:""));if(p.confirmed)el(d,"p","hint","\u2713 Confirmed: our team has spoken with this person.");listenCard(d,p.name,p.bio);el(d,"p","full",p.bio);
@@ -741,7 +752,7 @@ function openPerson(p){const d=$("#person");d.textContent="";
   if(p.chat)act(foot,"bubble","Message","btn big",()=>{d.close();history.replaceState(null,"","#chat-"+p.chat);route()});
   const k=act(foot,"heart",p.liked?"Interested":"I'm interested","btn big"+(p.liked||p.chat?" alt":"")+(p.liked?" on":""),async()=>{k.disabled=true;if(await like(p,msg))draw();else k.disabled=false});k.setAttribute("aria-pressed",!!p.liked)};
  draw();
- flag.onclick=async()=>{const t=prompt("What is wrong with this profile?");if(t===null)return;try{await api("/api/report",{id:p.id,reason:t});msg.textContent="Thank you. Our team will look at it.";flag.disabled=true}catch(x){msg.textContent=x.message}};
+ flag.onclick=()=>askReport("What is wrong with this profile?",async b=>{await api("/api/report",{id:p.id,...b});msg.textContent="Thank you. Our team will look at it.";flag.disabled=true});
  history.pushState({person:p.id},"");d.showModal();d.scrollTop=0}
 addEventListener("popstate",()=>{const d=$("#person");if(d.open)d.close()});
 $("#person").addEventListener("cancel",e=>{e.preventDefault();history.back()});$("#person").addEventListener("close",stopSpeech);
@@ -758,14 +769,17 @@ function card(box,p,me){
  act(row,"eye","Read more","",()=>openPerson(p));
  act(row,p.chat?"bubble":"lock","Message",p.chat?"open":"locked",()=>{if(p.chat)location.hash="#chat-"+p.chat;else msg.textContent="You can message once you are both interested."});
  const k=act(row,"heart","Interested",p.liked?"on":"",async()=>{k.disabled=true;if(!(await like(p,msg)))k.disabled=false});k.setAttribute("aria-pressed",!!p.liked)}
-async function loadPeople(){const b=$("#plist");try{const R=await (await fetch("/api/profiles")).json(),l=R.list,me=document.body.classList.contains("in");
+let shownPages=1; // profiles come 30 at a time
+async function loadPeople(more){const b=$("#plist");if(more===true)shownPages++;else if(more===false)shownPages=1;
+try{let R,l=[];for(let n=1;n<=shownPages;n++){R=await (await fetch("/api/profiles?page="+n)).json();if(!R.list)throw new Error("none");l=l.concat(R.list);if(!R.more)break}
+ const me=document.body.classList.contains("in");
  $("#private").hidden=!l.length;$("#filter").hidden=!l.length;b.textContent="";
  const none=t=>{make(b,"p",t,"muted");if(me)invitePrompt(b)};
  if(!l.length){none(R.note==="none-women"?"No women have chosen to show their profile yet.":R.note==="none-men"?"No men have chosen to show their profile yet.":me?"No one else has chosen to show their profile yet.":"No profiles yet. Be one of the first.");return}
  const shown=l.filter(p=>me||!only||p.gender===only);
  if(!shown.length){none(only==="woman"?"No women to show yet.":"No men to show yet.");return}
- shown.forEach((p,i)=>{card(b,p,me);if(!me&&(i===2||(i===shown.length-1&&shown.length<3))){const j=el(b,"a","btn block","Join N'Daliri. It is free.");j.href="#start"}});if(me&&shown.length<4)invitePrompt(b)}catch(e){b.textContent="Could not load profiles. Please refresh the page."}}
-document.querySelectorAll("#filter button").forEach(x=>x.onclick=()=>{only=x.dataset.f;document.querySelectorAll("#filter button").forEach(y=>y.setAttribute("aria-pressed",y===x));loadPeople()});
+ shown.forEach((p,i)=>{card(b,p,me);if(!me&&(i===2||(i===shown.length-1&&shown.length<3))){const j=el(b,"a","btn block","Join N'Daliri. It is free.");j.href="#start"}});if(R.more){const mb=el(b,"button","btn alt block","Show more people");mb.type="button";mb.onclick=()=>loadPeople(true)}if(me&&shown.length<4)invitePrompt(b)}catch(e){b.textContent="Could not load profiles. Please refresh the page."}}
+document.querySelectorAll("#filter button").forEach(x=>x.onclick=()=>{only=x.dataset.f;document.querySelectorAll("#filter button").forEach(y=>y.setAttribute("aria-pressed",y===x));loadPeople(false)});
 async function fillTags(){try{const u=await (await fetch("/api/me")).json();["town","religion","work"].forEach(k=>$("#d"+k).value=u[k]||"");$("#dmsg").textContent=""}catch(e){}}
 $("#dsave").onclick=async()=>{try{await api("/api/details",{town:$("#dtown").value,religion:$("#dreligion").value,work:$("#dwork").value});$("#dmsg").textContent="Saved."}catch(x){$("#dmsg").textContent=x.message}};
 // ---- photos ----
@@ -775,7 +789,7 @@ function picker(box,label,done){
  const l=document.createElement("label"),f=document.createElement("input"),msg=document.createElement("p");
  l.className="btn pick";l.append(label);f.type="file";f.accept="image/*";f.className="sr";l.append(f);msg.setAttribute("role","status");
  f.onchange=async()=>{if(!f.files[0])return;msg.textContent="Checking your photo…";f.disabled=true;
-  try{await api("/api/photo",{data:await shrink(f.files[0])});msg.textContent="";await done()}catch(x){msg.textContent=x.message}f.disabled=false;f.value=""};
+  try{const pr=await api("/api/photo",{data:await shrink(f.files[0])});msg.textContent="";if(pr&&pr.badgeRemoved)alert("Your photo was saved. Because the photo changed, your Confirmed badge was removed. Send your ID again from the menu to get it back.");await done()}catch(x){msg.textContent=x.message}f.disabled=false;f.value=""};
  box.append(l,msg)}
 function photoStep(){interviewing=true;tab="start";signedIn();$("#otp").hidden=true;$("#photostep").hidden=false;paint();
  const box=$("#stepbox");box.textContent="";const next=()=>{$("#photostep").hidden=true;chat();scrollTo(0,0)};
@@ -828,17 +842,19 @@ function photoBar(bar,m,p,refresh,err,have){
 // ---- paid help ----
 let helpFor=null;
 async function openHelp(kind,match){helpFor={kind,id:match&&match.id};
- $("#htitle").textContent=kind==="meet"?"Arrange a meeting":"Counselling";
- $("#htext").textContent=kind==="meet"?"Our team helps you meet safely: we speak to you both, agree a time and a public place, and can be there.":"Talk privately with our team about relationships, marriage plans or a worry you have.";
+ const tt={meet:"Arrange a meeting",counsel:"Counselling",contact:"Contact us about my account"},tx={meet:"Our team helps you meet safely: we speak to you both, agree a time and a public place, and can be there.",counsel:"Talk privately with our team about relationships, marriage plans or a worry you have.",contact:"Ask a question, report a mistake, or ask us to look again at a paused account. A real person reads every message."};
+ $("#htitle").textContent=tt[kind];$("#htext").textContent=tx[kind];
+ document.querySelector('label[for="hnote"]').textContent=kind==="contact"?"Your message":"Anything we should know? (optional)";$("#hsend").textContent=kind==="contact"?"Send message":"Ask for a call";
  $("#hfee strong").textContent="This is a paid service.";$("#hnote").value="";$("#hmsg").textContent="";$("#hsend").disabled=false;
  if($("#menu").open)$("#menu").close();$("#help").showModal();showContact(kind);
+ if(kind==="contact"){try{const c=await (await fetch("/api/contact")).json();$("#hfee strong").textContent="No charge. We reply within "+(c.reply||"2 working days")+"."}catch(e){$("#hfee strong").textContent="No charge."}return}
  try{const f=await (await fetch("/api/fees")).json();$("#hfee strong").textContent=f[kind]?"Fee: "+f[kind]+". Nothing is charged until we agree it with you.":"This is a paid service. We tell you the fee on the phone, before anything is charged."}catch(e){}}
 async function showContact(kind){const box=$("#hcontact"),row=box.querySelector(".actions");box.hidden=true;row.textContent="";
- try{const c=await (await fetch("/api/contact")).json(),subject=kind==="meet"?"Arrange a meeting":"Counselling";
+ try{const c=await (await fetch("/api/contact")).json(),subject=kind==="meet"?"Arrange a meeting":kind==="contact"?"My N'Daliri account":"Counselling";
   const link=(label,href)=>{const a=document.createElement("a");a.className="btn alt";a.href=href;a.textContent=label;row.append(a)};
   if(c.phone)link("Text us","sms:"+c.phone);if(c.email)link("Email us","mailto:"+c.email+"?subject="+encodeURIComponent(subject));
   box.querySelector(".hint").textContent=[c.phone,c.email].filter(Boolean).join(" \u00b7 ");box.hidden=!row.children.length}catch(e){}}
-$("#hsend").onclick=async()=>{$("#hsend").disabled=true;try{const r=await api("/api/request",{kind:helpFor.kind,id:helpFor.id,note:$("#hnote").value});$("#hmsg").textContent=r.again?"We already have your request. We will call you.":"Thank you. We will call you on your phone."}catch(x){$("#hmsg").textContent=x.message;$("#hsend").disabled=false}};
+$("#hsend").onclick=async()=>{$("#hsend").disabled=true;try{const r=await api("/api/request",{kind:helpFor.kind,id:helpFor.id,note:$("#hnote").value});$("#hmsg").textContent=helpFor.kind==="contact"?"Thank you. "+(r.again?"We added this to your earlier message. ":"")+"We will reply within "+(r.reply||"2 working days")+", by phone or text.":r.again?"We already have your request. We will call you.":"Thank you. We will call you on your phone."}catch(x){$("#hmsg").textContent=x.message;$("#hsend").disabled=false}};
 document.querySelectorAll("[data-help]").forEach(b=>b.onclick=()=>openHelp(b.dataset.help));
 // ---- after the profile is written: who sees it, and the tags ----
 // ---- delete my account ----

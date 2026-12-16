@@ -88,7 +88,10 @@ function interview(body,tr){
 
 // ---------- Inside a chat ----------
 function bar(box,c,name){
-  if(!box)return;const t=c.mine&&c.theirs?"AI coaches are on for both of you in this chat.":c.mine?"Your AI coach is on in this chat. "+name+" can see that it is on.":c.theirs?name+" has an AI coach on in this chat. It reads new messages here to give them private notes.":"";
+  if(!box)return;let t="";
+  if(c.okMine&&c.okTheirs&&(c.mine||c.theirs))t=c.mine&&c.theirs?"AI coaches are on for both of you in this chat. You both agreed.":c.mine?"Your AI coach is on in this chat. "+name+" agreed.":name+"'s AI coach is on in this chat, and you agreed. It reads new messages here to give them private notes.";
+  else if(!c.okMine)t=c.theirs?name+" would like an AI coach on this chat. It reads nothing unless you agree (chat menu, AI coach).":c.mine?"No AI coach is reading this chat, because you stopped agreeing.":"";
+  else if(c.mine)t="Your AI coach starts only when "+name+" agrees. It reads nothing until then.";
   box.hidden=!t;box.textContent=t}
 window.ndCoachBar=bar;
 // a card inside the chat when a new coach note has arrived
@@ -104,9 +107,13 @@ async function chatCoach(m){
     let c,n;try{[c,n]=await Promise.all([get("/api/coach"),get("/api/coach/notes?id="+m.id)])}catch(x){body.textContent=x.message;return}
     body.textContent="";
     if(c.chatCoach){
-      body.append(el("p",null,n.coach.mine?"Your AI coach is on. It reads new messages in this chat and writes private notes for you soon after you start talking (about 8 messages, or a day with a few), then again as the chat grows. "+m.name+" can see that it is on.":"Turn on the AI coach to get private notes about this chat: what you share, and good questions to ask. "+m.name+" will be told in the chat that it is on. The coach never gives scores."));
-      body.append(btn(n.coach.mine?"Turn off the AI coach":"Turn on the AI coach",n.coach.mine?"alt":"",async()=>{try{await api("/api/coach/chat",{id:m.id,on:!n.coach.mine});draw()}catch(x){alert(x.message)}}))}
+      body.append(el("p",null,n.coach.mine?(n.coach.okTheirs?"Your AI coach is on. It reads new messages in this chat, sent after you both agreed, and writes private notes for you (about 8 messages, or a day with a few), then again as the chat grows. "+m.name+" agreed.":"Your AI coach is waiting for "+m.name+" to agree. It reads nothing until they do."):"Ask for an AI coach to get private notes about this chat: what you share, and good questions to ask. It reads the chat only if both of you agree, so "+m.name+" is asked in the chat. The coach never gives scores."));
+      body.append(btn(n.coach.mine?"Turn off my AI coach":"Ask for an AI coach",n.coach.mine?"alt":"",async()=>{try{await api("/api/coach/chat",{id:m.id,on:!n.coach.mine});draw()}catch(x){alert(x.message)}}))}
     else body.append(el("p",null,"The AI coach that reads a chat is part of Premium."),btn("See plans","alt",()=>{d.close();plans()}));
+    // agreement: anyone can give or withdraw it, whatever their plan. Reading needs both people to agree.
+    if(n.coach.theirs||n.coach.mine||n.coach.okMine){
+      body.append(el("hr"),el("p",null,n.coach.okMine?"You agree that an AI coach may read new messages in this chat. You can stop agreeing at any time, and reading stops straight away.":n.coach.theirs?m.name+" would like an AI coach on this chat. It reads nothing unless you agree, and only messages sent after you agree.":"You have not agreed to an AI coach reading this chat."));
+      if(n.coach.okMine||n.coach.theirs)body.append(btn(n.coach.okMine?"Stop agreeing":"I agree","alt",async()=>{try{await api("/api/coach/agree",{id:m.id,agree:!n.coach.okMine});draw()}catch(x){alert(x.message)}}))}
     if(c.interview){
       body.append(el("hr"));body.append(el("p",null,c.status==="done"?"Compare your answers with what "+m.name+" chose to share. Only the answers, not your chat.":"Finish your private AI interview (menu, AI coach) to compare answers."));
       if(c.status==="done")body.append(btn("Compare our answers","alt",async()=>{try{const r=await api("/api/coach/compare",{id:m.id});if(r.empty)alert(r.message);draw()}catch(x){alert(x.message)}}))}

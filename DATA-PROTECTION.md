@@ -13,7 +13,7 @@ Phone numbers, ages, photos and who someone wants to marry are personal. Religio
 5. **Nothing leaves without a yes.** Phone numbers are shared only when both people agree. Photos only inside a chat after both choose.
 6. **Least access.** The team sees only what it needs. Chats are not readable on the admin page. Admin keys are long, private and changed when someone leaves.
 7. **Everything the team does is logged.** The admin page keeps a record of who did what.
-8. **Keep it only as long as needed.** Chats: 30 days. Sign-in codes: 10 minutes. Deleted account: profile, photo, interests, requests and chats removed. Accounts unused for 12 months: warn by text, then delete.
+8. **Keep it only as long as needed.** Chats: 30 days. Sign-in codes: 10 minutes. Reports: 12 months (`REPORT_MONTHS`). Team activity log: 12 months (`AUDIT_MONTHS`). Scrambled numbers of paused members, so they cannot rejoin: 24 months (`BLOCK_MONTHS`). The AI's ratings and notes about a member: while the account exists. These periods are my suggestion; a lawyer should confirm them. Deleted account: profile, photo, interests, requests and chats removed. Accounts unused for 12 months: warn by text, then delete.
 9. **Members can see, fix and delete their data.** Download from the menu, edit in Profile settings, delete from the menu, or email us.
 10. **Protect it.** Passwords scrambled, HTTPS only, safe browser headers, rate limits, no secrets in the code, backups kept private.
 11. **Tell people about helpers.** The privacy notice names the services we use: Render (hosting), Arkesel (texts), Anthropic (AI). Each is used only for our purpose.
@@ -34,7 +34,7 @@ Phone numbers, ages, photos and who someone wants to marry are personal. Religio
 Scrambled passwords with lockout after 5 wrong tries; sign-in codes that expire and allow 5 tries; rate limits; phone-number and money-request blocking in chat; photos checked, stripped of camera location data and stamped with the viewer's name; photos and numbers shared only by mutual choice; report and pause; blocked list stored as scrambled numbers; chats deleted after 30 days; account deletion.
 
 ## Added in this version
-Safe browser headers; writes from other websites refused; red admin warning for weak secrets or a missing photo key; admin activity log; consent date and notice version saved; "Download my data" (with a "last downloaded" note); texts with no links and no names; sessions that expire and are cancelled on sign-out, new password and pause; a daily limit of 5 sign-in codes per number; visitors see only first name, age and headline; "Block" in chats; "Pause my profile"; 12-month unused-account warning and deletion; photos encrypted before saving; a yearly privacy reminder; safety tips and a no-screenshot reminder in chats and on the match page; extra scam words (airtime, MoMo, mobile money, gift card, MoneyGram, crypto, forex, customs fee, recharge card).
+Safe browser headers; writes from other websites refused; red admin warning for weak secrets or a missing photo key; admin activity log; consent date and notice version saved; "Download my data" (with a "last downloaded" note); texts with no links and, apart from the meeting text (name and number, both agreed), no names; sessions that expire and are cancelled on sign-out, new password and pause; a daily limit of 5 sign-in codes per number; visitors see only first name, age and headline; "Block" in chats; "Pause my profile"; 12-month unused-account warning and deletion; photos encrypted before saving; a yearly privacy reminder; safety tips and a no-screenshot reminder in chats and on the match page; extra scam words (airtime, MoMo, mobile money, gift card, MoneyGram, crypto, forex, customs fee, recharge card).
 
 ## Also added since
 - **Reports no longer pause anyone automatically.** The chat ends, the two are blocked from each other, and the team reads the report on the admin page and chooses "Pause" or "Dismiss".
@@ -64,3 +64,14 @@ Safe browser headers; writes from other websites refused; red admin warning for 
 - Chat reading is switched on by one member without the other member's agreement. The other member is told in the chat and sees a banner. Your lawyer should confirm this notice is enough under Act 843, or whether you should require both members to agree.
 - Religion is no longer collected at sign-up. It is an optional tag.
 - Coach interview transcripts are deleted `COACH_RAW_DAYS` days after the interview is finished. Summaries stay until the member deletes them or their account.
+
+## Added in review round 1 (fixes)
+- **Texts carry no names**, except the text that gives a match's name and number after both tap "Let's meet". The admin phone gets no names or numbers by text, only "see the admin page".
+- **AI coach reads a chat only if both people agree.** Either can withdraw at any time and reading stops at once; only messages sent after the later agreement are read. Agreeing is free for everyone; only asking for the coach needs Premium. Chats already using the coach stop being read until the other person agrees.
+- **"Download my data" now includes** the AI's rating of each pairing, its "what you share" and "check" notes, and the coach notes written for the member. The other person's name appears only if the two were introduced. **Lawyer: confirm export is the right choice rather than deleting these after use.** The "check" note can describe the pair, so a lawyer should look at that too.
+- **Retention periods enforced** (see rule 8).
+- **Appeal route:** "Contact us about my account" in the menu works for paused members too, with a stated reply time (`REPLY_TIME`, default "2 working days"; the privacy notice says 2 working days, so change both together).
+- **Report buttons** (asked for money / fake / rude or threatening / married / other); the admin queue shows urgent ones first, then oldest first.
+- **Confirmed badge:** the reviewer must tick that the profile photo and the selfie show the same person. Changing the profile photo removes the badge until the ID is sent again.
+- **Profile list:** 30 per page, and town and work are shown only on the open profile.
+- **Honest photo wording:** "we make it hard, we cannot make it impossible".

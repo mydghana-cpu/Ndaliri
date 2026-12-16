@@ -61,9 +61,9 @@ details.mwrap>summary::after{content:"";margin-left:auto;width:9px;height:9px;bo
 <p id="msg" role="alert"></p>
 <div id="warn"></div>
 <div id="stats"></div>
-<h2 id="idc-h">ID checks</h2><p class="muted" style="margin:0 0 8px">Compare the Ghana Card with the member's name and age, and the selfie with the card and profile photo. The photos are deleted when you decide.</p><div class="list" id="idchecks"></div>
-<h2 id="rep-h">Reported profiles</h2><div class="list" id="reports"></div>
-<h2 id="req-h">Requests for paid help</h2><div class="list" id="requests"></div>
+<h2 id="idc-h">ID checks</h2><p class="muted" style="margin:0 0 8px">Compare the Ghana Card with the member's name and age. Then check that the selfie, the card and the profile photo show the same person: the badge tells other members that the profile photo is this person. The photos are deleted when you decide.</p><div class="list" id="idchecks"></div>
+<h2 id="rep-h">Reports</h2><p class="muted" style="margin:0 0 8px">Urgent first (asked for money, rude or threatening), then the longest waiting. Reply promptly: members were told to expect 2 working days.</p><div class="list" id="reports"></div>
+<h2 id="req-h">Requests and messages from members</h2><div class="list" id="requests"></div>
 <h2 id="cpl-h">Couples to call</h2><div class="list" id="couples"></div>
 <h2 id="mat-h">Matching report</h2>
 <div class="card runbox"><div class="act" style="margin:0;align-items:center"><button id="run" type="button" class="main">Run matching now</button><span id="runnote" class="muted" role="status">People who are already connected or waiting for an answer are skipped.</span></div><div id="runsum"></div></div>
@@ -100,14 +100,26 @@ function render(){
  group("People",[["People",C.total,"+"+C.new_week+" in the last 7 days",filt("","")],["Men",C.men,pct(C.men,C.total)+" of people",filt("man","")],["Women",C.women,pct(C.women,C.total)+" of people",filt("woman","")],["Profile written",C.profiles,(C.total-C.profiles)+" still to write",filt("","noprofile")],["Visible to others",C.visible,"shown on Browse",filt("","public")],["Have a photo",C.photos,(C.total-C.photos)+" without",filt("","nophoto")],["Confirmed",C.confirmed,"badge given",filt("","confirmed")]]);
  group("Matching",[["Matching on",C.matching_on,"want matches",filt("","matching")],["Picked, waiting",C.suggested,"AI picks not sent yet"],["Awaiting answers",C.awaiting,"sent, no reply yet",mf("proposed")],["Both said yes",C.connected,"chats opened",mf("yes")],["Liked each other",C.mutual,"mutual interest"],["Couples to call",C.to_call,C.couples+" agreed to meet",jump("#cpl-h"),1]]);
  group("Needs your attention",[["ID checks",C.id_pending,"waiting for review",jump("#idc-h"),1],["Profile reports",C.profile_reports,"open",jump("#rep-h"),1],["Help requests",C.requests,"open",jump("#req-h"),1],["Reported chats",C.reported_matches,"waiting for your decision",mf("reported"),1],["Paused accounts",C.paused,"",filt("","flagged")]]);
- const rb=$("#reports");rb.textContent="";const reps=data.reports.filter(r=>by.has(r.to_id));if(!reps.length)rb.append(el("p","No reports.","muted"));
- reps.forEach(r=>{const u=by.get(r.to_id),c=el("div",null,"card");c.append(person(u),el("p",r.bio||""),el("p","Reported by "+(by.get(r.from_id)||{}).name+": "+(r.reason||"no reason given")));
-  const row=el("div",null,"act"),p=el("button","Pause account","main"),x=el("button","Dismiss");p.type=x.type="button";p.onclick=()=>act("user",{id:u.id,action:"pause"});x.onclick=()=>act("user",{id:u.id,action:"dismiss"});row.append(p,x);c.append(row);rb.append(c)});
+ const rb=$("#reports");rb.textContent="";
+ const CAT={money:"Asked for money",fake:"Fake profile",rude:"Rude or threatening",married:"Married or not single",other:"Something else"},hot=c=>c==="money"||c==="rude";
+ const waiting=d=>{const n=Math.floor((Date.now()-new Date(d))/864e5);return n<1?"Today":n===1?"1 day waiting":n+" days waiting"};
+ const queue=[];
+ data.reports.filter(r=>by.has(r.to_id)).forEach(r=>queue.push({kind:"Profile",cat:r.category||"other",at:r.at,from:by.get(r.from_id),who:by.get(r.to_id),text:r.reason,bio:r.bio,
+  pause:()=>act("user",{id:r.to_id,action:"pause"}),dismiss:()=>act("user",{id:r.to_id,action:"dismiss"})}));
+ data.matches.filter(m=>m.reported_at&&!m.report_done&&by.has(m.a)&&by.has(m.b)).forEach(m=>{const acc=by.get(m.reported_by===m.a?m.b:m.a);
+  queue.push({kind:"Chat",cat:m.report_cat||"other",at:m.reported_at,from:by.get(m.reported_by),who:acc,text:m.report,
+   pause:async()=>{if(!confirm("Pause "+acc.name+"? They are hidden and signed out."))return;try{await api("report",{id:m.id,action:"pause"});await load()}catch(x){alert(x.message)}},
+   dismiss:async()=>{try{await api("report",{id:m.id,action:"dismiss"});await load()}catch(x){alert(x.message)}}})});
+ queue.sort((x,y)=>hot(y.cat)-hot(x.cat)||new Date(x.at)-new Date(y.at));
+ if(!queue.length)rb.append(el("p","No reports waiting.","muted"));
+ queue.forEach(r=>{const c=el("div",null,"card");c.append(el("span",CAT[r.cat]||r.cat,hot(r.cat)?"tag hot":"tag"),el("span",r.kind+" report","tag"),el("span",waiting(r.at),"tag"),person(r.who));
+  if(r.bio)c.append(el("p",r.bio));c.append(el("p","Reported by "+((r.from||{}).name||"a member")+": "+(r.text||"no words added")));
+  const row=el("div",null,"act"),p=el("button","Pause account","main"),x=el("button","Dismiss");p.type=x.type="button";p.onclick=r.pause;x.onclick=r.dismiss;row.append(p,x);c.append(row);rb.append(c)});
  const qb=$("#requests");qb.textContent="";const rq=(data.requests||[]).filter(r=>by.has(r.user_id));
- const rk=(r,host)=>{const c=el("div",null,"card");c.append(el("span",KIND[r.kind]||r.kind,r.done?"tag":"tag hot"),el("span",new Date(r.at).toLocaleDateString("en-GB"),"tag"),person(by.get(r.user_id)));
+ const rk=(r,host)=>{const c=el("div",null,"card"),age=Math.floor((Date.now()-new Date(r.at))/864e5),u0=by.get(r.user_id);c.append(el("span",KIND[r.kind]||r.kind,r.done?"tag":"tag hot"),el("span",new Date(r.at).toLocaleDateString("en-GB"),"tag"));if(!r.done)c.append(el("span",age<1?"Today":age+" day"+(age===1?"":"s")+" waiting",age>=2?"tag hot":"tag"));if(u0.flagged)c.append(el("span","Account paused","tag hot"));c.append(person(u0));
   if(r.with_id&&by.has(r.with_id))c.append(el("p","With:"),person(by.get(r.with_id)));if(r.note)c.append(el("p",r.note));
   const row=el("div",null,"act"),b=el("button",r.done?"Reopen":"Mark done",r.done?"":"main");b.type="button";b.onclick=()=>act("request",{id:r.id,done:!r.done});row.append(b);if(!r.done&&(r.kind==="badge"||r.kind.startsWith("plan:"))){const g=el("button","Payment received: switch on","main");g.type="button";g.onclick=()=>{if(confirm("Switch this on for "+(by.get(r.user_id)||{}).name+"? Only do this once the payment has arrived."))act("grant",{id:r.user_id,what:r.kind==="badge"?"badge":r.kind.slice(5)})};row.prepend(g)}c.append(row);host.append(c)};
- rq.filter(r=>!r.done).forEach(r=>rk(r,qb));if(!rq.some(r=>!r.done))qb.append(el("p","No open requests.","muted"));
+ rq.filter(r=>!r.done).sort((x,y)=>new Date(x.at)-new Date(y.at)).forEach(r=>rk(r,qb));if(!rq.some(r=>!r.done))qb.append(el("p","No open requests.","muted"));
  const old=rq.filter(r=>r.done);if(old.length){const d=el("details");d.append(el("summary","Done ("+old.length+")"));old.forEach(r=>rk(r,d));qb.append(d)}
  const cb=$("#couples");cb.textContent="";const joined=matches.filter(m=>m.meet_at&&!m.reported_at).sort((x,y)=>x.called-y.called);if(!joined.length)cb.append(el("p","No couples yet.","muted"));else if(!joined.some(m=>!m.called))cb.append(el("p","Everyone has been called.","muted"));
  const mk=(m,host)=>{const A=by.get(m.a),B=by.get(m.b);if(!A||!B)return;const c=el("div",null,"card");
@@ -121,7 +133,7 @@ function render(){
  renderMatches();loadIdChecks();
  const au=$("#audit");au.textContent="";if(!(data.audit||[]).length)au.append(el("p","Nothing yet.","muted"));data.audit.forEach(a=>au.append(el("p",new Date(a.at).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+" \u00b7 "+a.action+(a.target?" \u00b7 #"+a.target:"")+(a.detail?" \u00b7 "+a.detail:""))));
  people()}
-const KIND={meet:"Arrange a meeting",counsel:"Counselling",badge:"Confirmed badge payment","plan:plus":"Plus plan payment","plan:premium":"Premium plan payment"};
+const KIND={contact:"Message about their account",meet:"Arrange a meeting",counsel:"Counselling",badge:"Confirmed badge payment","plan:plus":"Plus plan payment","plan:premium":"Premium plan payment"};
 const planOf=u=>u.tier&&u.tier!=="free"&&u.tier_until&&new Date(u.tier_until)>new Date()?u.tier:"free";
 let mfilter="all",mshown=12;
 const MST={proposed:"Awaiting",yes:"Both said yes",closed:"Closed",reported:"Reported"},MF=[["all","All"],["proposed","Awaiting"],["yes","Both said yes"],["closed","Closed"],["reported","Reported"]];
@@ -175,13 +187,17 @@ async function loadIdChecks(){const box=$("#idchecks");box.textContent="";let li
   const free=()=>{urls.forEach(u=>URL.revokeObjectURL(u));urls=[]};
   d.addEventListener("toggle",async()=>{if(!d.open){free();d.querySelector(".pbody")&&d.querySelector(".pbody").remove();return}
    const body=el("div",null,"pbody");d.append(body);body.append(el("p","Loading photos\u2026","muted"));
-   try{const [a,b]=await Promise.all([idImg(c.user_id,"id"),idImg(c.user_id,"selfie")]);urls=[a,b];body.textContent="";
-    const g=el("div");g.style.cssText="display:grid;grid-template-columns:1fr 1fr;gap:8px";[["Ghana Card",a],["Selfie",b]].forEach(([t,u])=>{const f=el("figure");f.style.margin="0";const i=new Image();i.src=u;i.alt=t;i.style.cssText="width:100%;border-radius:8px";f.append(i,el("figcaption",t,"muted"));g.append(f)});
+   try{const [a,b,pf]=await Promise.all([idImg(c.user_id,"id"),idImg(c.user_id,"selfie"),c.has_photo?idImg(c.user_id,"profile"):Promise.resolve(null)]);urls=[a,b,pf].filter(Boolean);body.textContent="";
+    const g=el("div");g.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px";[["Ghana Card",a],["Selfie",b],...(pf?[["Profile photo",pf]]:[])].forEach(([t,u])=>{const f=el("figure");f.style.margin="0";const i=new Image();i.src=u;i.alt=t;i.style.cssText="width:100%;border-radius:8px";f.append(i,el("figcaption",t,"muted"));g.append(f)});
     body.append(g,el("p","Name and age on the profile: "+c.name+", "+c.age+". Do not copy or share these photos.","sub"));
-    const row=el("div",null,"act"),ok=el("button","Approve"),no=el("button","Reject");ok.type=no.type="button";ok.className="main";
-    const done=async(decision,note)=>{try{await api("idcheck",{user:c.user_id,decision,note});free();await load()}catch(x){alert(x.message)}};
-    ok.onclick=()=>done("approve");no.onclick=()=>{const n=prompt("Why? The member will see this.","The photos were not clear enough, or the name on the card did not match your profile.");if(n!==null)done("reject",n)};
-    row.append(ok,no);body.append(row)}catch(x){body.textContent="";body.append(el("p",x.message,"muted"))}});
+    const row=el("div",null,"act"),ok=el("button","Approve"),no=el("button","Reject"),nm=el("button","Photo does not match");ok.type=no.type=nm.type="button";ok.className="main";
+    let tick=null;
+    if(c.has_photo){const l=el("label"),k=el("input");k.type="checkbox";k.style.cssText="min-height:20px;margin-right:8px;width:auto";l.append(k,"The profile photo and the selfie show the same person");l.style.display="block";l.style.margin="10px 0 0";body.append(l);tick=k;ok.disabled=true;k.onchange=()=>{ok.disabled=!k.checked}}
+    else body.append(el("p","This member has no profile photo, so there is nothing to compare. The badge will not vouch for any photo.","sub muted"));
+    const done=async(decision,note,photo_match)=>{try{await api("idcheck",{user:c.user_id,decision,note,photo_match});free();await load()}catch(x){alert(x.message)}};
+    nm.onclick=()=>done("reject","Your profile photo does not look like the person in your selfie. Please use a clear photo of yourself as your profile photo, then send your ID again.",false);
+    ok.onclick=()=>done("approve",null,tick?tick.checked:null);no.onclick=()=>{const n=prompt("Why? The member will see this.","The photos were not clear enough, or the name on the card did not match your profile.");if(n!==null)done("reject",n)};
+    row.append(ok,no);if(c.has_photo)row.append(nm);body.append(row)}catch(x){body.textContent="";body.append(el("p",x.message,"muted"))}});
   box.append(d)})}
 let page=1,busy=0;
 async function people(){
