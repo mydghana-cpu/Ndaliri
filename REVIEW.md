@@ -95,3 +95,42 @@ Built after your instruction: S3, S6, D1, D2, D3, D4, D6, T5, T6, T7. Not change
 
 **Tested** with a mock AI server and real PostgreSQL: batch size, same-town inclusion, pairings saved, usage recorded, admin numbers. Not tested with the real AI provider.
 
+
+---
+
+## Round 3. Reliability and tests (roles 11 and 13)
+
+Method: I read the filter code, `/api/match`, the admin overview, the hourly matcher and the start-up code, then built the tests and ran them against a real PostgreSQL 16 database with a pretend text service and a pretend AI. **Not tested:** the real Arkesel and AI services, a real browser, Render itself, or Node 20 (I used Node 22; `package.json` still says 20 or newer).
+
+### Role 11. Reliability
+
+| # | Finding | Sev | Status |
+|---|---|---|---|
+| R1 | **`/api/match` asked the database a lot.** For each chat (up to 50) it ran 3 more queries, so one opening of the Matches tab could cost up to 153 calls. | Medium | **Fixed:** one query returns the whole list. A test compares the new answer to the old method on 55 chats of every kind and they are identical, and another test fails if the call count goes above 3. |
+| R2 | **The admin overview had no limit.** It sent every member (with phone number) on every load, and every report. | Medium | **Fixed:** it sends only the people that its lists mention (the full list is the paged People list); reports are capped at 200. Phone numbers are still in that reply: that is S4 and stays open. |
+| R3 | **No time limits on the database.** One stuck query could hold a connection for ever, and when all 10 were busy a request waited for ever. | Medium | **Fixed:** a query is stopped after 30 seconds (`PG_STATEMENT_MS`), and a request waits at most 10 seconds for a free connection (`PG_WAIT_MS`). |
+| R4 | **The hourly matcher runs inside the web server.** A slow run competes with members for the same process. | Medium | **Option added, default unchanged.** `ROLE=web` serves the site only; `ROLE=worker` runs the hourly jobs only and opens no port; the default `ROLE=all` is the old behaviour. To use it, make two services on Render from the same code (the worker is a "Background Worker", which costs money). Not worth it for 20-30 people; worth it when a matcher run is noticeable. Tested locally as separate processes, not on Render. |
+| R5 | **The sign-in check reads the database on every request.** | Low | **Accepted, on purpose.** It is one lookup by number. A cache would make "pause" and "sign out" take effect late, which is worse. Look again above about 5,000 active members. |
+| R6 | **The admin log line was written after the reply went out**, so a crash at the wrong moment could lose a record of who did what (including who opened an ID image). | Low | **Fixed:** the line is written first. |
+| R7 | **A small memory leak** in the chat wait list (one empty entry stayed for every chat ever opened). | Low | **Fixed.** |
+| R8 | **Odd words crashed things** (found by the new tests). A report category of `constructor` or `__proto__` was accepted, then crashed the text to the admin. The same pattern was in the admin People list sort and status filters (admin only, and it ended in an error, not data loss). | Medium | **Fixed** with a lookup that ignores inherited names, with tests. |
+| R9 | Still needs you, not code: database on a paid plan with backups, a free uptime monitor on `/healthz`, health check path set in Render. | High | Open (I cannot see Render). |
+
+### Role 13. Testing
+
+| # | Finding | Sev | Status |
+|---|---|---|---|
+| Q1 | **There were no tests.** | High | **Fixed:** `npm test` runs 151 tests (88 quick ones, 63 against a database). Without a database set up it runs the 88 and skips the rest. |
+| Q2 | **One file that starts the server when loaded, so nothing could be tested in pieces.** | High | **Partly fixed.** The rules that decide things now live in `lib/filters.js` (links, phone numbers, money talk, names, report categories) and `lib/matching.js` (shortlist, reading the AI's reply, order of proposals). `server.js` now only starts when run directly and can be started by a test. The routes are still in `server.js`: moving them is a bigger change that I would do one area at a time, with these tests as the safety net. |
+| Q3 | **Nothing runs the tests for you.** | Medium | **Added** `.github/workflows/test.yml`: on every push to GitHub it starts a database and runs `npm test`. It works only once the code is on GitHub. |
+| Q4 | **Not covered yet:** photos and ID checks, the AI coach, plans and grants, pause and un-pause by the member, account deletion by the member, the screens in a browser. | Medium | Open: next test round. |
+
+What the database tests do, in order: start-up and safety nets (bad JSON, oversize body, other-site writes, admin key); sign-up and sign-in (codes, wrong code race, lock-out, cookies); the interview and profile rules, including the AI being down; AI matching to chat to meeting (two people through the real routes), with a check that no text message carries a name except the meeting text; interest, reports, admin pause and delete, and the retention periods; the query count and the admin overview size; the candidate shortlist (same-town candidates with a big age gap reach the AI, blocked and already-matched people do not); and the three process roles.
+
+I also checked that the tests can fail: I put the old category bug, a weaker money filter, a per-chat query and an unbounded overview back one at a time, and each one was caught.
+
+### Changed in this round
+`server.js`, new `lib/filters.js`, `lib/matching.js`, `test/` (unit and e2e), `package.json` (test commands), `.github/workflows/test.yml`, `.gitignore`, `.env.example`, `README.md`. New settings (all optional): `ROLE`, `PG_STATEMENT_MS`, `PG_WAIT_MS`, `SMS_URL` (for tests only). Members see no change.
+
+### One small behaviour change
+The "explore" picks in AI matching used a shuffle that is slightly uneven; it is now a fair shuffle (tested over 6,000 runs).

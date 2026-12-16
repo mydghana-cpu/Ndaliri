@@ -62,3 +62,15 @@ See `REVIEW.md` for the findings. Code changes in this round:
 - Review round 1 fixes: report categories and an age-sorted admin queue; "Contact us about my account" (`REPLY_TIME`); AI coach reads a chat only when both agree; no names in texts except the meeting text; admin texts carry no names or numbers; AI ratings and notes in the data export; retention `REPORT_MONTHS` (12), `BLOCK_MONTHS` (24), `AUDIT_MONTHS` (12); ID check compares the profile photo with the selfie and a changed photo removes the badge.
 - New database columns are added automatically when the site starts (`coach_ok_a/b`, `report_cat`, `category`, `photo_match`, `blocked.at`). Nothing to run by hand.
 - Render health check: Settings, Health & Alerts, Health Check Path = `/healthz`.
+
+## Tests
+- `npm run test:unit` runs the quick tests (no database needed).
+- `npm test` also runs the end-to-end tests if `TEST_DATABASE_URL` points to a Postgres database that can be wiped, for example
+  `TEST_DATABASE_URL=postgres://user@localhost/ndaliri_test npm test`. **Every table in that database is deleted at the start of a run**, so never point it at the real one.
+  They use a pretend text service and a pretend AI, so they cost nothing and send nothing.
+- The pure rules (filters, matching order) are in `lib/`; the routes are still in `server.js`.
+- `.github/workflows/test.yml` runs everything on each push to GitHub.
+
+## Review round 3 (reliability and tests)
+See `REVIEW.md`. In short: `/api/match` is one database query; the admin overview is bounded; database calls have time limits (`PG_STATEMENT_MS`, `PG_WAIT_MS`);
+`ROLE=web|worker|all` lets the hourly matcher run as its own Render Background Worker (default `all`, the old behaviour); admin log lines are written before the reply.
