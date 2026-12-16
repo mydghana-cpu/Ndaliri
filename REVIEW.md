@@ -1,3 +1,42 @@
+# N'Daliri review: STATUS BOARD (read this first)
+
+*Last updated: 16 December 2026, after Round 4. Any new chat: read this board, then the round sections below, before doing anything. When you finish a role, update this board, add a round section, and bump the test count.*
+
+## How the work is done
+For each role: (1) review as that expert and write the findings with a severity; (2) build the fixes; (3) test against a real PostgreSQL (`TEST_DATABASE_URL`, see README), and put an old bug back once to confirm the tests can fail; (4) record what was **not** tested; (5) update this file and the zip. Anything marked **Lawyer** needs a Ghanaian lawyer. Anything marked **You** needs the owner, not code.
+
+## The 16 roles
+| # | Role | Status | Where |
+|---|---|---|---|
+| 1 | Trust and safety lead | **Done** (round 1) | T1 to T7 |
+| 2 | Security engineer | **Done** (round 1); S4, S5, S7, S8 open | S1 to S9 |
+| 3 | Data protection officer (Act 843) | **Done** (round 1); D5, D7 open; lawyer to confirm | D1 to D7 |
+| 4 | Product manager | Not started | |
+| 5 | Growth / marketplace strategist | First pass only | "First pass" section |
+| 6 | Conversion and retention analyst | First pass only (**next**) | "First pass" section |
+| 7 | UX researcher | Not started | |
+| 8 | Localization and language | First pass only | "First pass" section, A7 |
+| 9 | Brand and copywriter | Not started | |
+| 10 | Accessibility specialist | Not started | |
+| 11 | Backend architect / SRE | **Done** (round 3); R9 is the owner's | R1 to R9 |
+| 12 | Performance engineer | Not started | |
+| 13 | QA / test engineer | **Done** (round 3); Q4 gaps | Q1 to Q4 |
+| 14 | AI / prompt engineer | **Done** (rounds 2 and 4); A7 open | A1 to A7, Round 4 |
+| 15 | Payments and fintech | Not started (plans are switched off) | |
+| 16 | Operations and community manager | Not started | |
+
+**Agreed order:** 2, 3, 1, 14, 11, 13 (all done), then **6, 5, 8**, then 12, 10, 9, 7, 4, 16, and 15 only when plans return.
+
+## Open items inside finished roles
+- **Code, not yet built:** S4 (one admin key per admin, separate key for ID images, page the overview), S5 (move inline scripts out, use a nonce), Q4 (tests for photos, ID checks, coach, plans, pause and delete by member, browser screens), A7 (language, belongs to role 8), moving the routes out of `server.js` one area at a time (parked on purpose).
+- **You (owner):** R9 (paid Render database with backups, free uptime monitor on `/healthz`, health check path), D7 (register with the Data Protection Commission, name the responsible person, fill in the breach plan, set `PHOTO_KEY` and back it up), S7 (Render two-step sign-in, few people with access), set a low-balance alert in Arkesel, try the photo-change and browser screens on a phone once after deploying, decide whether to bump the privacy notice version.
+- **Lawyer:** D3, D4, D5, D6 and the notice wording; the two new profile answers (round 4).
+
+## Current state of the code
+Test run: `npm test` = **166 tests** (95 quick unit tests; the other 71 need a database and are skipped without one). Never tested: the real AI and Arkesel services, a real browser, Render, Node 20. Latest zip: `Ndaliri-reviewed-round4.zip`.
+
+---
+
 # N'Daliri: expert review, round 1
 
 Method: I read all of `server.js` (about 1,040 lines), the browser code for dangerous patterns, the service worker, and the three project documents. I did not attack the live site, and the only database test I could run was in memory (the sign-in code logic). Anything marked **Lawyer** needs a Ghanaian lawyer, not me.
