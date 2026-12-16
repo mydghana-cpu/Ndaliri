@@ -98,7 +98,7 @@ async function chatCoach(m){
     let c,n;try{[c,n]=await Promise.all([get("/api/coach"),get("/api/coach/notes?id="+m.id)])}catch(x){body.textContent=x.message;return}
     body.textContent="";
     if(c.chatCoach){
-      body.append(el("p",null,n.coach.mine?"Your AI coach is on. It reads new messages in this chat and writes private notes for you after about 30 messages, or after 3 days. "+m.name+" can see that it is on.":"Turn on the AI coach to get private notes about this chat: what you share, and good questions to ask. "+m.name+" will be told in the chat that it is on. The coach never gives scores."));
+      body.append(el("p",null,n.coach.mine?"Your AI coach is on. It reads new messages in this chat and writes private notes for you soon after you start talking (about 8 messages, or a day with a few), then again as the chat grows. "+m.name+" can see that it is on.":"Turn on the AI coach to get private notes about this chat: what you share, and good questions to ask. "+m.name+" will be told in the chat that it is on. The coach never gives scores."));
       body.append(btn(n.coach.mine?"Turn off the AI coach":"Turn on the AI coach",n.coach.mine?"alt":"",async()=>{try{await api("/api/coach/chat",{id:m.id,on:!n.coach.mine});draw()}catch(x){alert(x.message)}}))}
     else body.append(el("p",null,"The AI coach that reads a chat is part of Premium."),btn("See plans","alt",()=>{d.close();plans()}));
     if(c.interview){

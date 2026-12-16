@@ -916,8 +916,10 @@ app.get('/api/coach/notes',signedIn,wrap(async(q,s)=>{
   const mine=m.a===q.me;
   s.json({coach:{mine:!!(mine?m.coach_a:m.coach_b),theirs:!!(mine?m.coach_b:m.coach_a)},notes:(await pool.query('select id,kind,body,at from coach_digests where match_id=$1 and for_user=$2 order by id desc limit 8',[m.id,q.me])).rows});
 }));
-// Runs inside the hourly matcher. A note is written after 30 new messages, or after 3 days with at least 5 new messages, never more than one a day.
-async function coachDigests(){
+// Runs every 15 minutes (and inside the matcher run). Notes are saved at any hour; the text message about them is only sent in daytime.
+const LOCK_COACH=7402;
+const coachDigests=()=>withLock(LOCK_COACH,coachDigestsInner);
+async function coachDigestsInner(){
   const rows=(await pool.query('select * from matches where connected_at is not null and ended_at is null and reported_at is null and (coach_a is not null or coach_b is not null)')).rows;
   let calls=0;
   for(const m of rows)for(const side of ['a','b']){
@@ -929,13 +931,15 @@ async function coachDigests(){
     const last=(await pool.query("select upto,at from coach_digests where match_id=$1 and for_user=$2 and kind='chat' order by id desc limit 1",[m.id,uid])).rows[0];
     const from=last?last.upto:0,n=(await pool.query("select count(*)::int n,max(id) mx from messages where match_id=$1 and id>$2 and at>=$3 and kind is null and from_id is not null",[m.id,from,on])).rows[0];
     const days=(Date.now()-new Date(last?last.at:on))/864e5;
-    if(!(n.n>=30||(n.n>=5&&days>=3))||(last&&days<1))continue;
+    // first note: 8 new messages, or a day with at least 3. Later notes: 20 new messages (at most one a day), or 3 days with at least 5.
+    const due=last?((n.n>=20&&days>=1)||(n.n>=5&&days>=3)):(n.n>=8||(n.n>=3&&days>=1));
+    if(!due)continue;
     if(calls>=10)return;calls++;
     try{
       const chat=(await pool.query("select from_id,body from messages where match_id=$1 and id>$2 and at>=$3 and kind is null and from_id is not null order by id desc limit 150",[m.id,from,on])).rows.reverse().map(x=>({who:x.from_id===uid?'ME':'THEM',text:orderish(x.body)?REMOVED:String(x.body).slice(0,300)}));
       const body=await coachNotes(me,o,await coachItems(uid,false),await coachItems(oid,true),chat);
       await pool.query("insert into coach_digests(match_id,for_user,kind,body,upto) values($1,$2,'chat',$3::jsonb,$4)",[m.id,uid,JSON.stringify(body),n.mx]);
-      stat.coached++;await text(me,`Your AI coach has new notes on your chat with ${o.name}.`,'#chat-'+m.id);
+      stat.coached++;if(daytime())await text(me,`Your AI coach has new notes on your chat with ${o.name}.`,'#chat-'+m.id);
     }catch(e){console.error('coach notes failed',m.id,e.message);stat.errors.push('coach: '+e.message)}
   }
 }
@@ -1022,4 +1026,5 @@ async function coachDigests(){
   listen();
   app.listen(E.PORT||3000,()=>console.log('N\'Daliri running'));
   setTimeout(runMatching,30000);setInterval(runMatching,3600000);
+  setInterval(()=>coachDigests().catch(e=>console.error('coach run',e.message)),(+E.COACH_EVERY_MIN||15)*60000);
 })();
