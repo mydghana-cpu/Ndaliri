@@ -16,7 +16,7 @@ if(E.NODE_ENV==='production'||E.RENDER){
   const bad=[...secWarnings(),...(E.ARKESEL_API_KEY?[]:['ARKESEL_API_KEY is not set, so sign-in codes would only be printed in the server log.']),...(E.ANTHROPIC_API_KEY?[]:['ANTHROPIC_API_KEY is not set.']),...(E.DATABASE_URL?[]:['DATABASE_URL is not set.'])];
   if(bad.length){console.error('REFUSING TO START. Fix these in your Render environment settings:\n- '+bad.join('\n- '));process.exit(1)}
 }
-const CSP="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'";
+const CSP="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'";
 // safe browser headers on every reply, and refuse writes that come from another website
 const secure=(q,s,next)=>{
   s.set({'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','Permissions-Policy':'geolocation=()','Strict-Transport-Security':'max-age=15552000','Content-Security-Policy':CSP});
@@ -115,6 +115,15 @@ app.post('/api/otp',limPhone(8),wrap(async(q,s)=>{
   const code=String(crypto.randomInt(100000,1000000));
   await pool.query(`insert into otps(phone,hash,expires,tries,sent) values($1,$2,now()+interval '10 minutes',0,now()) on conflict(phone) do update set hash=$2,expires=now()+interval '10 minutes',tries=0,sent=now()`,[p,sign(p+code)]);
   try{await sms(p,`Your N'Daliri code is ${code}. It expires in 10 minutes.`)}catch(e){console.error(e);return s.status(502).json({error:'We could not send the code. Please try again later.'})}
+  s.json({ok:true});
+}));
+// Step 2 of sign-up: check the code early, so a wrong code is caught before the member types their details. The code stays valid for the final step.
+app.post('/api/otp/peek',limPhone(15),wrap(async(q,s)=>{
+  const p=phoneOf(q.body.phone);if(!p)return s.status(400).json({error:'Enter a Ghana phone number, like 024 123 4567.'});
+  const o=(await pool.query('select * from otps where phone=$1',[p])).rows[0];
+  if(!o||new Date(o.expires)<new Date()||o.tries>=4)return s.status(400).json({error:'That code has expired. Ask for a new one.'});
+  await pool.query('update otps set tries=tries+1 where phone=$1',[p]);
+  if(o.hash!==sign(p+String(q.body.code||'').trim()))return s.status(400).json({error:'That code is not right.'});
   s.json({ok:true});
 }));
 app.post('/api/verify',limPhone(12),wrap(async(q,s)=>{
@@ -568,7 +577,7 @@ app.get('/api/talk',signedIn,wrap(async(q,s)=>{
     ms=await load();
   }
   const f=(await pool.query('select a_photo,b_photo,a_view_at,b_view_at,a_meet,b_meet,a_seen,b_seen,meet_at,ended_at,reported_at,coach_a,coach_b from matches where id=$1',[m.id])).rows[0];if(!f)return s.status(404).json({error:'No chat here.'}); // deleted while we waited
-  s.json({messages:ms.map(x=>({id:x.id,body:x.body,kind:x.kind||'text',mine:x.from_id===q.me,med:x.from_id==null,at:x.at})),read:mine?f.b_seen:f.a_seen,photo:{have:(await pool.query('select 1 from users where id=$1 and photo is not null',[q.me])).rowCount>0,mine:mine?f.a_photo:f.b_photo,theirs:mine?f.b_photo:f.a_photo,...(w=>({expired:w.left<=0&&w.on,left:Math.max(0,w.left)}))((vv=>vv?{on:true,left:Math.ceil(PHOTO_SECS+5-(Date.now()-new Date(vv))/1000)}:{on:false,left:0})(mine?f.a_view_at:f.b_view_at))},coach:{mine:!!(mine?f.coach_a:f.coach_b),theirs:!!(mine?f.coach_b:f.coach_a)},iMeet:mine?f.a_meet:f.b_meet,meet_at:f.meet_at,closed:!!(f.ended_at||f.reported_at)});
+  s.json({messages:ms.map(x=>({id:x.id,body:x.body,kind:x.kind||'text',mine:x.from_id===q.me,med:x.from_id==null,at:x.at})),read:mine?f.b_seen:f.a_seen,photo:{have:(await pool.query('select 1 from users where id=$1 and photo is not null',[q.me])).rowCount>0,mine:mine?f.a_photo:f.b_photo,theirs:mine?f.b_photo:f.a_photo,...(w=>({expired:w.left<=0&&w.on,left:Math.max(0,w.left)}))((vv=>vv?{on:true,left:Math.ceil(PHOTO_SECS+5-(Date.now()-new Date(vv))/1000)}:{on:false,left:0})(mine?f.a_view_at:f.b_view_at))},coach:{mine:!!(mine?f.coach_a:f.coach_b),theirs:!!(mine?f.coach_b:f.coach_a),note:(await pool.query('select id,kind from coach_digests where match_id=$1 and for_user=$2 order by id desc limit 1',[m.id,q.me])).rows[0]||null},iMeet:mine?f.a_meet:f.b_meet,meet_at:f.meet_at,closed:!!(f.ended_at||f.reported_at)});
 }));
 const MONEY=/\b(send|lend|give|transfer|borrow)\s+(me|us)\b[^.?!]{0,30}\b(money|cash|airtime|credit|momo|cedis|ghs|loan)\b|\b(send|lend|transfer)\s+(me\s+|us\s+)?(ghs\s*|gh₵\s*)?\d+\s*(cedis|ghs)?\b|\b(can|could|may)\s+i\s+borrow\b|\bmomo\s+me\b|\bi\s+need\b[^.?!]{0,20}\b(money|cash|loan|airtime)\b|\b(western\s*union|bitcoin|gift\s*card)\b|\b(airtime|momo|mobile\s*money|gift\s*cards?|moneygram|crypto|forex|customs\s*fee|recharge\s*cards?)\b/i;
 app.post('/api/talk',lim(60),signedIn,wrap(async(q,s)=>{

@@ -10,9 +10,7 @@
 <title>N'Daliri: meet someone serious and ready</title>
 <meta property="og:type" content="website"><meta property="og:title" content="N'Daliri: meet someone serious and ready"><meta property="og:description" content="Marriage-minded matchmaking for singles in Tamale and northern Ghana."><meta property="og:url" content="https://ndaliri.onrender.com/"><meta property="og:image" content="https://ndaliri.onrender.com/preview.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="629"><meta name="twitter:card" content="summary_large_image">
 <meta name="claude:search" content="A matchmaking website for single people aged 22 to 45 in Tamale and the Northern Region of Ghana who want to marry. An AI interviews you in simple English and writes your profile, with no photos on profiles. Think of a village matchmaker moved online. The name N'Daliri means my soulmate in Dagbani.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,700&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/figtree-400.woff2"><link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/literata-700.woff2">
 <style>
 :root{--bg:#FFFFFF;--surface:#F5F1FF;--text:#1E1238;--muted:#5B4F77;--line:#E3D7FF;--accent:#6B2BE0;--on-accent:#FFFFFF;--pop:#FF3D7F;--on-pop:#1E1238;--danger:#B3261E;
 --s1:8px;--s2:16px;--s3:24px;--s4:48px;--s5:96px;--r:12px;
@@ -281,64 +279,79 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 <div id="privrem" class="fcard2" hidden><p>A yearly reminder: we keep your details private, you can download or delete them from the menu, and you can pause your profile any time. Please never screenshot or share other people's profiles or chats.</p><div class="actions"><button type="button" class="btn alt" id="privread">Read the privacy notice</button><button type="button" class="btn" id="privok">OK</button></div></div>
 <header class="top"><button type="button" class="ic" id="menubtn" aria-label="Menu"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><a href="/" class="brand">N'Daliri</a>
 <a class="join guest" href="#start">Join</a><button class="ic guest" id="si" type="button" aria-label="Sign in"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg></button>
-<a class="ic member" href="#match" data-v="match" aria-label="Matches"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/></svg></a><a class="ic member" href="#chats" data-v="chats" aria-label="Chats"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span id="badge" hidden></span></a><a class="ic member" href="#me" data-v="me" aria-label="My profile"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg></a></header>
+</header>
 
+<nav class="tabbar member" aria-label="Main">
+<a href="#home" data-v="home"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-4 3.4-6 6.5-6s5.7 2 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.4c1.8.7 3 2.6 3.5 5.6"/></svg><span>People</span></a>
+<a href="#match" data-v="match"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/></svg><span>Matches</span></a>
+<a href="#chats" data-v="chats"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Chats</span><span id="badge" hidden></span></a>
+<a href="#me" data-v="me"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg><span>Me</span></a>
+</nav>
 <dialog id="menu" aria-label="Menu"><div class="mhead"><span class="brand">N'Daliri</span><button type="button" class="ic" data-close aria-label="Close menu">&times;</button></div>
-<a class="mi" href="#home">People</a>
+<a class="mi guest" href="#home">People</a>
 <a class="mi" href="how-it-works.html">How it works</a>
+<button type="button" class="mi" id="invite">Invite a friend</button>
+<p class="msec member">Matching</p>
 <label class="mi member sw">Find me matches<input id="auto" type="checkbox"></label>
 <label class="mi member sw">Show my profile<input id="pub" type="checkbox"></label>
-<button type="button" class="mi member" id="plansbtn">Plans</button>
+<p class="msec member">Help from our team</p>
 <button type="button" class="mi member" id="coachbtn">AI coach</button>
+<button type="button" class="mi member" id="plansbtn" hidden>Plans</button>
 <button type="button" class="mi member" data-help="meet">Arrange a meeting</button>
 <button type="button" class="mi member" data-help="counsel">Counselling</button>
-<hr>
+<p class="msec member">Account</p>
+<button type="button" class="mi member" id="idbtn">Get the Confirmed badge</button>
+<button type="button" class="mi member" id="pausebtn">Pause my profile</button>
+<button type="button" class="mi member" id="dl">Download my data</button>
+<p class="member muted" id="dlnote" style="font-size:.8rem;margin:0 12px 6px">Deleting your account removes your profile, photo and chats for good. You can download a copy first.</p>
+<button class="mi member danger" type="button" data-delete>Delete my account</button>
+<p class="msec">Safety and help</p>
 <button type="button" class="mi" data-note="n0">Privacy</button>
 <button type="button" class="mi" data-note="n1">Safety</button>
 <button type="button" class="mi" data-note="n2">Terms</button>
 <button type="button" class="mi" id="inst" hidden>Add to home screen</button>
-<button type="button" class="mi member" id="pausebtn">Pause my profile</button>
-<button type="button" class="mi member" id="idbtn">Get the Confirmed badge</button>
-<button type="button" class="mi member" id="dl">Download my data</button>
-<p class="member muted" id="dlnote" style="font-size:.8rem;margin:0 12px 6px">Deleting your account removes your profile, photo and chats for good. You can download a copy first.</p>
-<button class="mi member danger" type="button" data-delete>Delete my account</button>
 <button class="btn alt member" id="so" type="button">Sign out</button></dialog>
 
 <section id="home">
-<div id="welcome" class="guest"><img src="couple.jpg" width="960" height="720" alt="A young man and woman talking over coffee in a courtyard">
+<div id="welcome" class="guest"><picture><source type="image/webp" srcset="couple-480.webp 480w, couple-960.webp 960w" sizes="(max-width:640px) 100vw, 640px"><img src="couple.jpg" width="960" height="720" fetchpriority="high" alt="A young man and woman talking over coffee in a courtyard"></picture>
 <h1>Meet someone who is serious and <span class="circ">ready<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M8 24 C4 8 40 2 70 5 C98 8 99 30 70 36 C40 42 6 36 12 16"/></svg></span>.</h1></div>
+<ol class="steps guest" aria-label="How it works"><li><b>1</b><span>Verify your phone number</span></li><li><b>2</b><span>Answer a few questions and we write your profile</span></li><li><b>3</b><span>Chat only when you both agree. Nobody sees your number.</span></li></ol>
 <div id="gq" hidden><p>Are you a man or a woman? We need this to show you the right people.</p><div class="actions"><button class="btn" type="button" data-g="man">Man</button><button class="btn" type="button" data-g="woman">Woman</button></div></div>
 <div class="filter guest" id="filter" role="group" aria-label="Show" hidden><button type="button" data-f="" aria-pressed="true">All</button><button type="button" data-f="woman" aria-pressed="false">Women</button><button type="button" data-f="man" aria-pressed="false">Men</button></div>
 <h2 class="sr">People on N'Daliri</h2>
 <p class="muted member" id="private">Your interest stays private unless they are interested too.</p>
-<div id="plist" aria-live="polite"><p class="muted">Loading&hellip;</p></div>
+<div id="plist" aria-live="polite"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>
 </section>
 
 <section id="start" aria-labelledby="try">
 <h2 id="try">Build your profile</h2>
 <div class="panel">
 <form id="intro" novalidate>
-<div class="row">
-<div><label for="name">Your first name</label><input id="name" autocomplete="given-name" required></div>
-<div><label for="gender">I am a</label><select id="gender"><option value="">Choose</option><option value="man">Man</option><option value="woman">Woman</option></select></div>
-<div><label for="age">Age</label><input id="age" type="number" inputmode="numeric" min="22" max="45" required></div>
-</div>
-<div style="margin-bottom:16px"><label for="ph">Phone number</label><input id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="024 123 4567"></div>
-<div style="margin-bottom:16px"><label for="pw">Choose a password</label><input id="pw" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters"></div>
-<p class="muted" style="font-size:.95rem">By continuing you agree to our <a href="#notices">privacy notice and terms</a>, including that you will never screenshot or share other people's profiles or chats.</p>
-<button class="btn" type="submit" id="sub">Register</button>
-<p class="muted" style="font-size:.9rem;margin:8px 0 0">We will text you a code to confirm your number.</p>
+<div style="margin-bottom:16px"><label for="ph">Your phone number</label><input id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="024 123 4567"></div>
+<button class="btn block" type="submit" id="sub">Send my code</button>
+<p class="muted" style="font-size:.9rem;margin:8px 0 0">We will text you a code to confirm your number. Then we ask for your name and a password.</p>
 <p class="err" id="e1" role="alert"></p>
 </form>
 <p class="muted" id="sil">Already have a profile? <a href="#start" id="si2">Sign in</a></p>
 <div id="signin" hidden><p class="muted" id="nextnote" hidden>Sign in and we will take you straight to what we told you about.</p><label for="sp">Phone number</label><input id="sp" type="tel" inputmode="tel" autocomplete="username" placeholder="024 123 4567" style="margin-bottom:16px">
-<div id="spwbox"><label for="spw">Password</label><input id="spw" type="password" autocomplete="current-password" style="margin-bottom:12px">
+<div id="spwbox"><label for="spw">Password</label><input id="spw" type="password" autocomplete="current-password"><button type="button" class="pwt" data-for="spw" aria-pressed="false">Show password</button>
 <label class="chk"><input id="srem" type="checkbox" checked> Keep me signed in on this phone</label>
 <button class="btn" id="spwgo" type="button">Sign in</button>
 <p style="margin:16px 0 0"><button class="more" id="sc" type="button">Forgot your password, or no password yet? Send me a code</button></p></div>
-<div id="sv2" hidden style="margin-top:16px"><label for="scode">Code we texted you</label><input id="scode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="max-width:200px;margin-bottom:16px"><label for="snp">New password</label><input id="snp" type="password" autocomplete="new-password" placeholder="At least 8 characters" style="margin-bottom:16px"><button class="btn" id="sv" type="button">Set password and sign in</button></div><p class="err" id="e4" role="alert"></p></div>
+<div id="sv2" hidden style="margin-top:16px"><label for="scode">Code we texted you</label><input id="scode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="max-width:200px;margin-bottom:16px"><label for="snp">New password</label><input id="snp" type="password" autocomplete="new-password" placeholder="At least 8 characters"><button type="button" class="pwt" data-for="snp" aria-pressed="false">Show password</button><button class="btn" id="sv" type="button">Set password and sign in</button></div><p class="err" id="e4" role="alert"></p></div>
 
-<div id="otp" hidden><label for="code">Code we texted you</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="max-width:200px;margin-bottom:16px"><br><button class="btn" id="vf" type="button">Confirm and continue</button><p class="err" id="e3" role="alert"></p></div>
+<div id="otp" hidden>
+<div id="codestep"><label for="code">Code we texted you</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="max-width:200px;margin-bottom:16px"><br><button class="btn" id="vf" type="button">Continue</button><p class="err" id="e3" role="alert"></p></div>
+<form id="details" hidden novalidate>
+<h3 style="margin-top:0">Nearly there</h3>
+<div style="margin-bottom:16px"><label for="name">Your first name</label><input id="name" autocomplete="given-name" maxlength="40"></div>
+<div style="margin-bottom:16px"><span class="lbl" id="glbl">I am a</span><input type="hidden" id="gender"><div class="seg" role="group" aria-labelledby="glbl"><button type="button" data-gv="man" aria-pressed="false">Man</button><button type="button" data-gv="woman" aria-pressed="false">Woman</button></div></div>
+<div style="margin-bottom:16px"><label for="age">Age (22 to 45)</label><input id="age" inputmode="numeric" maxlength="2" autocomplete="off" style="max-width:120px"></div>
+<div style="margin-bottom:16px"><label for="pw">Choose a password</label><input id="pw" type="password" autocomplete="new-password" placeholder="At least 8 characters"><button type="button" class="pwt" data-for="pw" aria-pressed="false">Show password</button></div>
+<p class="muted" style="font-size:.95rem">By continuing you agree to our <a href="#notices">privacy notice and terms</a>, including that you will never screenshot or share other people's profiles or chats.</p>
+<button class="btn block" type="submit" id="dgo">Create my profile</button><p class="err" id="e6" role="alert"></p>
+</form>
+</div>
 
 <div id="photostep" hidden>
 <h3>Add your photo</h3>
@@ -348,8 +361,10 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 </div>
 
 <div id="chat" hidden>
+<p id="qprog" class="muted" aria-live="polite"></p>
 <div id="log" aria-live="polite"></div>
-<div class="send"><input id="msg" aria-label="Your answer" autocomplete="off"><button class="btn" id="go" type="button">Send</button></div>
+<div id="chips" class="chips"></div>
+<div class="send"><input id="msg" aria-label="Your answer" autocomplete="off"><button class="ic" id="mic" type="button" aria-label="Speak your answer" aria-pressed="false" hidden><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="btn" id="go" type="button">Send</button></div>
 <button class="btn alt" id="fin" type="button">Write my profile now</button>
 <p class="err" id="e2" role="alert"></p>
 <button class="btn alt" id="retry" type="button" hidden>Try again</button>
@@ -396,6 +411,7 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 <label for="byepw">Your password</label><input id="byepw" type="password" autocomplete="current-password">
 <div class="actions" style="margin-top:12px"><button class="btn" id="byego" type="button">Delete for good</button><button class="btn alt" type="button" data-close>Keep my account</button></div><p class="err" id="byemsg" role="alert"></p></dialog>
 <dialog id="viewer" aria-label="Photo"><button type="button" class="ic" data-close aria-label="Close">&times;</button><div class="shot" role="img"></div><div class="drain" hidden><i></i></div><p></p><button type="button" class="btn alt" id="savephoto" hidden>Save a copy</button></dialog>
+<dialog id="badgeinfo" aria-label="What Confirmed means"><button type="button" class="ic" data-close aria-label="Close">&times;</button><h3 style="margin-top:0">&#10003; Confirmed</h3><p>Our team checked this person's Ghana Card against their name and photo. We delete the ID images as soon as we decide.</p><p>It means the person is who they say they are. It is not a promise about how they will behave, so keep meeting safely: daytime, public place, tell someone.</p></dialog>
 <dialog id="notices" aria-label="Notice"><button type="button" class="ic" data-close aria-label="Close">&times;</button>
 <details id="n0" class="fcard2 ncard"><summary>Privacy</summary>
 <p><strong>What we keep.</strong> Your first name, age, whether you are a man or a woman, your phone number, a password (stored in scrambled form, never as readable text) and the profile written from your interview. Town, religion and work are optional. Religion is sensitive personal information: we keep it only if you add it, it shows as a tag on your card, and you can remove it any time under Profile settings. A photo is optional.</p>
@@ -416,7 +432,15 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 const $=s=>document.querySelector(s);
 let autoDone=false,moreMode=false,wantFin=false,hist=[],busy=false,bio="",pubFlag=false;
 const api=async(p,b,wait=70000)=>{const r=await fetch(p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{}),signal:AbortSignal.timeout(wait)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Something went wrong. Please try again.");return j};
-const say=(t,c)=>{const d=document.createElement("div");d.className="b "+c;d.textContent=t;$("#log").append(d);d.scrollIntoView({block:"nearest"})};
+const say=(t,c)=>{const d=document.createElement("div");d.className="b "+c;d.textContent=t;$("#log").append(d);d.scrollIntoView({block:"nearest"});if(c==="ai")aiSaid(t)};
+// progress line and quick answers
+const CHIPS=[[/faith|relig|muslim|christian|pray|church|mosque/i,["I am Muslim","I am Christian","I follow traditional beliefs"]],[/children|kids/i,["I want children","I already have children","I am not sure yet"]],[/where.*(from|live)|which town|your town|hometown/i,["I live in Tamale","I am from Tamale"]]];
+function aiSaid(t){const n=hist.filter(m=>m.role==="assistant").length||1;$("#qprog").textContent="Question "+Math.min(n,8)+" of about 8";
+ const c=$("#chips");c.textContent="";const hit=CHIPS.find(x=>x[0].test(t));if(hit)hit[1].forEach(x=>{const b=document.createElement("button");b.type="button";b.textContent=x;b.onclick=()=>{$("#msg").value=x;$("#msg").focus()};c.append(b)})}
+(()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition,m=$("#mic");if(!SR)return;m.hidden=false;let rec=null;
+ m.onclick=()=>{if(rec){rec.stop();return}rec=new SR();rec.lang="en-GB";rec.interimResults=false;m.setAttribute("aria-pressed","true");
+  rec.onresult=e=>{const t=Array.from(e.results).map(r=>r[0].transcript).join(" ");$("#msg").value=($("#msg").value+" "+t).trim()};
+  rec.onend=rec.onerror=()=>{rec=null;m.setAttribute("aria-pressed","false")};try{rec.start()}catch(x){rec=null;m.setAttribute("aria-pressed","false")}}})();
 const needGender=g=>{$("#gq").hidden=!!g;$("#plist").hidden=!g};
 document.querySelectorAll("#gq [data-g]").forEach(b=>b.onclick=async()=>{try{await api("/api/gender",{gender:b.dataset.g});needGender(1);loadPeople()}catch(x){alert(x.message)}});
 let autoOn=false;
@@ -454,7 +478,7 @@ const dayName=d=>{const t=new Date(),y=new Date(Date.now()-864e5);return d.toDat
 function chatView(box,m){
  viewChat=m.id;
  const w=document.createElement("div");w.className="wa";
- w.innerHTML='<div class="wahead"><button type="button" class="ic back" aria-label="Back to chats"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><span class="av" aria-hidden="true"></span><button type="button" class="wname" aria-expanded="false"><b></b><small>Tap to see bio</small></button><button type="button" class="meet">Let\'s meet</button><button type="button" class="ic dots" aria-label="More options" aria-expanded="false"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div><div class="wmenu" hidden></div><div class="wbio" hidden><p></p></div><div class="pbar" hidden></div><div class="coachbar" hidden></div><div class="chat" aria-live="polite"></div><p class="err" role="alert"></p><form class="send"><input maxlength="500" placeholder="Message" aria-label="Message" autocomplete="off" enterkeyhint="send"><button type="submit" aria-label="Send"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3 20l19-8L3 4v6l12 2-12 2z"/></svg></button></form>';
+ w.innerHTML='<div class="wahead"><button type="button" class="ic back" aria-label="Back to chats"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><span class="av" aria-hidden="true"></span><button type="button" class="wname" aria-expanded="false"><b></b><small>Tap to see bio</small></button><button type="button" class="meet">Let\'s meet</button><button type="button" class="ic dots" aria-label="More options" aria-expanded="false"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div><div class="wmenu" hidden></div><div class="wbio" hidden><p></p></div><div class="pbar" hidden></div><div class="coachbar" role="status" hidden></div><div class="coachnote" role="status" hidden></div><div class="chat" aria-live="polite"></div><p class="err" role="alert"></p><form class="send"><input maxlength="500" placeholder="Message" aria-label="Message" autocomplete="off" enterkeyhint="send"><button type="submit" aria-label="Send"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3 20l19-8L3 4v6l12 2-12 2z"/></svg></button></form>';
  const q=s=>w.querySelector(s),list=q(".chat"),err=q(".err"),inp=q("input"),menu=q(".wmenu"),meet=q(".meet"),dots=q(".dots"),row=q("form");
  q(".av").textContent=m.name[0];q(".wname b").textContent=m.name+", "+m.age+(m.confirmed?" \u2713":"");q(".wbio p").textContent=m.bio||"";{const lc=listenCard(q(".wbio"),m.name,m.bio);if(lc)q(".wbio").prepend(lc)}
  q(".wname").onclick=()=>{const p=q(".wbio");p.hidden=!p.hidden;if(p.hidden)stopSpeech();q(".wname").setAttribute("aria-expanded",!p.hidden);q(".wname small").textContent=p.hidden?"Tap to see bio":"Tap to hide bio"};
@@ -475,7 +499,8 @@ function chatView(box,m){
  lk("Report",async()=>{const t=prompt("What happened? Our team will read it and decide what to do.");if(t===null)return;try{await api("/api/match/report",{id:m.id,reason:t});await leave()}catch(x){err.textContent=x.message}});
  if(m.phone){shr.hidden=true;const a=document.createElement("a");a.className="meet";a.href="tel:"+m.phone;a.textContent="Call";a.setAttribute("aria-label","Call "+m.phone);meet.after(a);meet.hidden=true}
  meet.onclick=async()=>{if(!confirm("Ask to meet? If you both agree, you will see each other's phone number."))return;meet.disabled=true;try{await api("/api/talk/meet",{id:m.id});await poll()}catch(x){err.textContent=x.message;meet.disabled=false}};
- {const sf=document.createElement("p");sf.className="safe";sf.textContent="Meet in daytime, in a public place, and tell someone. Never send money. Never screenshot or share profiles or chats.";row.before(sf)}
+ {const sf=document.createElement("p");sf.className="safe";const txt="Meet in daytime, in a public place, and tell someone. Never send money. Never screenshot or share profiles or chats.";let seen=false;try{seen=localStorage.getItem("nd_safe")}catch(e){}
+ if(seen){const b=document.createElement("button");b.type="button";b.className="safelink";b.textContent="Safety tips";b.setAttribute("aria-expanded","false");b.onclick=()=>{sf.textContent=txt;b.replaceWith(sf)};row.before(b)}else{sf.textContent=txt;row.before(sf);try{localStorage.setItem("nd_safe","1")}catch(e){}}}
  box.append(w);
  const draw=ms=>{const near=list.scrollHeight-list.scrollTop-list.clientHeight<80,first=!last;let added=false,mine=false;
   ms.forEach(x=>{if(x.id<=last)return;last=x.id;added=true;mine=mine||x.mine;const at=new Date(x.at),dn=dayName(at);
@@ -518,7 +543,7 @@ function chatView(box,m){
   if(near)list.scrollTop=list.scrollHeight};
  const ticks=read=>{if(!read)return;list.querySelectorAll(".tick").forEach(k=>{if(new Date(read)>=new Date(k.dataset.at)){k.textContent=" ✓✓";k.setAttribute("aria-label","Read")}})};
  async function poll(wait){if(dead||!document.body.contains(list)){dead=true;return false}
-  try{const r=await fetch("/api/talk?id="+m.id+"&since="+last+(wait?"&wait=1":""));if(!r.ok)return false;const d=await r.json();draw(d.messages);ticks(d.read);if(d.coach&&window.ndCoachBar)ndCoachBar(q(".coachbar"),d.coach,m.name);if(d.photo&&!d.closed){paintPhotos(d.photo);photoBar(q(".pbar"),m,d.photo,poll,err,{mine:!!photoMsg.mine,theirs:!!photoMsg.theirs});hide.hidden=!d.photo.mine}
+  try{const r=await fetch("/api/talk?id="+m.id+"&since="+last+(wait?"&wait=1":""));if(!r.ok)return false;const d=await r.json();draw(d.messages);ticks(d.read);if(d.coach&&window.ndCoachBar){ndCoachBar(q(".coachbar"),d.coach,m.name);ndCoachNote(q(".coachnote"),d.coach.note,m)}if(d.photo&&!d.closed){paintPhotos(d.photo);photoBar(q(".pbar"),m,d.photo,poll,err,{mine:!!photoMsg.mine,theirs:!!photoMsg.theirs});hide.hidden=!d.photo.mine}
    if(d.closed){dead=true;row.hidden=true;q(".pbar").hidden=true;err.textContent="This chat has ended.";meet.hidden=true;return false}
    if(d.meet_at&&!m.phone){dead=true;box.dataset.open="";loadMatch();return false}
    if(!m.phone){meet.textContent=d.iMeet?"Waiting…":"Let's meet";meet.disabled=d.iMeet}return true}catch(e){return false}}
@@ -536,7 +561,7 @@ function paint(){const inn=document.body.classList.contains("in"),view=interview
  document.body.classList.toggle("q",interviewing);
  $("#home").hidden=view!=="home";$("#start").hidden=view==="home";
  $("#match").hidden=!on||view!=="match";$("#chats").hidden=!on||view!=="chats";$("#done").hidden=!on||view!=="me"||!bio;
- document.querySelectorAll("header [data-v]").forEach(a=>a.toggleAttribute("aria-current",a.dataset.v===view));
+ document.querySelectorAll("header [data-v],.tabbar [data-v]").forEach(a=>a.toggleAttribute("aria-current",a.dataset.v===view));
  if(view!=="chats"){openId=0;$("#chats").dataset.open="";$("#chats").textContent=""}}
 function route(){const x=location.hash.slice(1),inn=document.body.classList.contains("in"),c=/^chat-(\d+)$/.exec(x);stopSpeech();
  if(x==="notices"){openNote("n0");return}
@@ -625,7 +650,7 @@ const takeNext=()=>{try{const v=sessionStorage.getItem("nd_next");sessionStorage
 let nextAsked=false;
 async function goNext(){if(nextAsked)return;nextAsked=true;if(/^#(chat-\d+|match|chats|me)$/.test(location.hash))return;
  try{const r=await fetch("/api/next");if(!r.ok)return;const {go}=await r.json();if(go&&!interviewing&&/^(chat-\d+|match|chats|home)$/.test(go)){history.replaceState(null,"","#"+go);route()}}catch(e){}}
-const show=(n,a)=>{const fresh=interviewing,joining=location.hash==="#start"||location.hash==="#signin",next=takeNext();signedIn();$("#pn").textContent=n;$("#pa").textContent=a+" years old";$("#pb").textContent=bio;$("#otp").hidden=$("#chat").hidden=true;interviewing=false;
+const show=(n,a)=>{const fresh=interviewing,joining=location.hash==="#start"||location.hash==="#signin",next=takeNext();signedIn();$("#pn").textContent=n;$("#pa").textContent=a+" years old";$("#pb").textContent=bio;$("#otp").hidden=$("#chat").hidden=true;$("#chips").textContent="";$("#qprog").textContent="";interviewing=false;
  if(next&&!fresh){history.replaceState(null,"","#"+next)}else if(fresh&&tab!=="home"){location.hash="#me"}else if(joining){history.replaceState(null,"","/")}
  route();fold();if(!fresh&&!next)goNext()};
 async function turn(){
@@ -646,21 +671,27 @@ function restore(){let s=[];try{s=JSON.parse(localStorage.getItem("nd_hist")||"[
  if(s.length){hist=s;$("#log").textContent="";s.forEach(m=>{if(m.content!=="Please write my profile now.")say(m.content,m.role==="user"?"me":"ai")});if(s[s.length-1].role==="user")turn()}else turn()}
 function chat(){interviewing=true;tab="start";signedIn();$("#otp").hidden=true;$("#chat").hidden=false;paint();restore()}
 $("#intro").addEventListener("submit",async e=>{e.preventDefault();
- const n=$("#name").value.trim(),a=+$("#age").value;
- if(!n){$("#e1").textContent="Please enter your first name.";return}
- if(!$("#gender").value){$("#e1").textContent="Please choose man or woman.";return}
- if(!(a>=22&&a<=45)){$("#e1").textContent="N'Daliri is for people aged 22 to 45.";return}
- if($("#pw").value.length<8){$("#e1").textContent="Choose a password of at least 8 characters.";return}
+ if(!$("#ph").value.trim()){$("#e1").textContent="Please enter your phone number.";return}
  $("#e1").textContent="";$("#sub").disabled=true;
- try{await api("/api/otp",{phone:$("#ph").value});$("#intro").hidden=true;$("#otp").hidden=false;$("#code").focus()}
+ try{await api("/api/otp",{phone:$("#ph").value});$("#intro").hidden=true;$("#sil").hidden=true;$("#otp").hidden=false;$("#codestep").hidden=false;$("#details").hidden=true;$("#code").focus()}
  catch(x){$("#e1").textContent=x.message}
- $("#sub").disabled=false;
-});
+ $("#sub").disabled=false});
 $("#vf").onclick=async()=>{$("#e3").textContent="";$("#vf").disabled=true;
- try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done");pubFlag=true;setAuto(true);const r=await api("/api/verify",{phone:$("#ph").value,code:$("#code").value,name:$("#name").value.trim(),age:+$("#age").value,gender:$("#gender").value,password:$("#pw").value});
-  if(r.bio){bio=r.bio;show($("#name").value.trim(),$("#age").value)}else photoStep()
- }catch(x){$("#e3").textContent=x.message}
+ try{await api("/api/otp/peek",{phone:$("#ph").value,code:$("#code").value});$("#codestep").hidden=true;$("#details").hidden=false;$("#name").focus()}
+ catch(x){$("#e3").textContent=x.message}
  $("#vf").disabled=false};
+document.querySelectorAll("[data-gv]").forEach(b=>b.onclick=()=>{$("#gender").value=b.dataset.gv;document.querySelectorAll("[data-gv]").forEach(y=>y.setAttribute("aria-pressed",y===b))});
+document.querySelectorAll(".pwt").forEach(b=>b.onclick=()=>{const i=$("#"+b.dataset.for),on=i.type==="password";i.type=on?"text":"password";b.textContent=on?"Hide password":"Show password";b.setAttribute("aria-pressed",on)});
+$("#details").addEventListener("submit",async e=>{e.preventDefault();const n=$("#name").value.trim(),a=+$("#age").value;
+ if(!n){$("#e6").textContent="Please enter your first name.";return}
+ if(!$("#gender").value){$("#e6").textContent="Please choose man or woman.";return}
+ if(!(a>=22&&a<=45)){$("#e6").textContent="N'Daliri is for people aged 22 to 45.";return}
+ if($("#pw").value.length<8){$("#e6").textContent="Choose a password of at least 8 characters.";return}
+ $("#e6").textContent="";$("#dgo").disabled=true;
+ try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done");pubFlag=true;setAuto(true);const r=await api("/api/verify",{phone:$("#ph").value,code:$("#code").value,name:n,age:a,gender:$("#gender").value,password:$("#pw").value});
+  if(r.bio){bio=r.bio;show(n,a)}else photoStep()
+ }catch(x){$("#e6").textContent=x.message}
+ $("#dgo").disabled=false});
 $("#more").onclick=()=>{let o=[];try{o=JSON.parse(localStorage.getItem("nd_hist_done")||"[]")}catch(e){}
  hist=Array.isArray(o)?o.filter(m=>m&&(m.role==="user"||m.role==="assistant")&&typeof m.content==="string"&&m.content!=="Please write my profile now."):[];
  moreMode=true;wantFin=false;$("#log").textContent="";hist.forEach(m=>say(m.content,m.role==="user"?"me":"ai"));
@@ -684,7 +715,7 @@ document.querySelectorAll("[data-note]").forEach(b=>b.onclick=()=>openNote(b.dat
 document.querySelector('a[href="#notices"]').addEventListener("click",e=>{e.preventDefault();openNote("n0")});
 $("#menubtn").onclick=()=>{$("#inst").hidden=!window.ndInstall;$("#menu").showModal()};
 $("#inst").onclick=()=>{$("#menu").close();window.ndInstall()};
-document.querySelectorAll("#menu,#notices,#help,#bye,#viewer,#idd").forEach(d=>d.addEventListener("click",e=>{if(e.target===d||e.target.closest("[data-close],a"))d.close()}));
+document.querySelectorAll("#menu,#notices,#help,#bye,#viewer,#idd,#badgeinfo").forEach(d=>d.addEventListener("click",e=>{if(e.target===d||e.target.closest("[data-close],a"))d.close()}));
 let only="";
 const svg={cross:'<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',clock:'<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',eye:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',bubble:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>',lock:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',heart:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/></svg>',female:'<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="M12 15v7M9 19h6"/></svg>',male:'<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="14" r="6"/><path d="M14.5 9.5L20 4M15 4h5v5"/></svg>',back:'<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',flag:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4h12l-2 4 2 4H5"/></svg>'};
 const el=(box,tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;box.append(e);return e};
@@ -694,7 +725,7 @@ function head(box,p,full){
  const who=el(box,"div",full?"phead":"who");el(who,"span","av"+(p.gender==="woman"?" woman":""),p.name[0]).setAttribute("aria-hidden","true");
  const t=el(who,"div","wtext"),line=el(t,"div","nline");el(line,"span","",p.name+", "+p.age);
  if(p.gender){const g=el(line,"span","sex "+p.gender);g.setAttribute("role","img");g.setAttribute("aria-label",p.gender==="woman"?"Female":"Male");g.innerHTML=svg[p.gender==="woman"?"female":"male"]}
- if(p.confirmed)el(line,"span","conf","\u2713 Confirmed");
+ if(p.confirmed){const c=el(line,"button","conf","\u2713 Confirmed");c.type="button";c.setAttribute("aria-label","Confirmed. Tap to see what this means.");c.onclick=()=>$("#badgeinfo").showModal()}
  if(p.fresh)el(line,"span","fresh","NEW");
  el(t,full?"h2":"h3","",p.tagline||p.work||"Ready for something serious");
  const tags=[p.town,p.religion,p.work].filter(Boolean);
@@ -714,6 +745,9 @@ function openPerson(p){const d=$("#person");d.textContent="";
  history.pushState({person:p.id},"");d.showModal();d.scrollTop=0}
 addEventListener("popstate",()=>{const d=$("#person");if(d.open)d.close()});
 $("#person").addEventListener("cancel",e=>{e.preventDefault();history.back()});$("#person").addEventListener("close",stopSpeech);
+const inviteText="Join me on N'Daliri, a safe place to meet someone serious about marriage in Tamale and the Northern Region: "+location.origin;
+function invite(){if(navigator.share){navigator.share({text:inviteText}).catch(()=>{})}else window.open("https://wa.me/?text="+encodeURIComponent(inviteText),"_blank","noopener")}
+function invitePrompt(box){const d=el(box,"div","fcard2");el(d,"h4","","More people are on the way");el(d,"p","","New people join every week. Invite a friend you trust to get things started.");const b=el(d,"button","btn alt","Invite a friend on WhatsApp");b.type="button";b.onclick=invite}
 function card(box,p,me){
  const d=el(box,"article","pp"+(p.chat?" both":"")+(p.fit&&!p.chat?" picked":""));head(d,p,false);
  if(!me){const j=el(d,"a","join-more");j.href="#start";j.innerHTML=svg.lock;el(j,"span","","Join to read more");return}
@@ -726,11 +760,11 @@ function card(box,p,me){
  const k=act(row,"heart","Interested",p.liked?"on":"",async()=>{k.disabled=true;if(!(await like(p,msg)))k.disabled=false});k.setAttribute("aria-pressed",!!p.liked)}
 async function loadPeople(){const b=$("#plist");try{const R=await (await fetch("/api/profiles")).json(),l=R.list,me=document.body.classList.contains("in");
  $("#private").hidden=!l.length;$("#filter").hidden=!l.length;b.textContent="";
- const none=t=>{make(b,"p",t,"muted")};
+ const none=t=>{make(b,"p",t,"muted");if(me)invitePrompt(b)};
  if(!l.length){none(R.note==="none-women"?"No women have chosen to show their profile yet.":R.note==="none-men"?"No men have chosen to show their profile yet.":me?"No one else has chosen to show their profile yet.":"No profiles yet. Be one of the first.");return}
  const shown=l.filter(p=>me||!only||p.gender===only);
  if(!shown.length){none(only==="woman"?"No women to show yet.":"No men to show yet.");return}
- shown.forEach(p=>card(b,p,me))}catch(e){b.textContent="Could not load profiles. Please refresh the page."}}
+ shown.forEach((p,i)=>{card(b,p,me);if(!me&&(i===2||(i===shown.length-1&&shown.length<3))){const j=el(b,"a","btn block","Join N'Daliri. It is free.");j.href="#start"}});if(me&&shown.length<4)invitePrompt(b)}catch(e){b.textContent="Could not load profiles. Please refresh the page."}}
 document.querySelectorAll("#filter button").forEach(x=>x.onclick=()=>{only=x.dataset.f;document.querySelectorAll("#filter button").forEach(y=>y.setAttribute("aria-pressed",y===x));loadPeople()});
 async function fillTags(){try{const u=await (await fetch("/api/me")).json();["town","religion","work"].forEach(k=>$("#d"+k).value=u[k]||"");$("#dmsg").textContent=""}catch(e){}}
 $("#dsave").onclick=async()=>{try{await api("/api/details",{town:$("#dtown").value,religion:$("#dreligion").value,work:$("#dwork").value});$("#dmsg").textContent="Saved."}catch(x){$("#dmsg").textContent=x.message}};
@@ -819,8 +853,9 @@ $("#byego").onclick=async()=>{$("#byego").disabled=true;$("#byemsg").textContent
  if(document.readyState==="complete")go();else addEventListener("load",go)})();
 // Enter key presses the matching button, once at a time
 [["#sp","#spw"],["#scode","#snp"]].forEach(([a,b])=>$(a).addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();if(!$(b).closest("[hidden]"))$(b).focus()}}));
-[["#code","#vf"],["#snp","#sv"],["#name","#sub"],["#age","#sub"],["#ph","#sub"]].forEach(([i,b])=>$(i).addEventListener("keydown",e=>{if(e.key!=="Enter")return;e.preventDefault();if(!e.repeat)$(b).click()}));
+[["#code","#vf"],["#snp","#sv"],["#ph","#sub"]].forEach(([i,b])=>$(i).addEventListener("keydown",e=>{if(e.key!=="Enter")return;e.preventDefault();if(!e.repeat)$(b).click()}));
 ["#sc","#sv"].forEach(id=>{const b=$(id),run=b.onclick;b.onclick=async()=>{b.disabled=true;await run();b.disabled=false}});
+$("#invite").onclick=()=>{if($("#menu").open)$("#menu").close();invite()};
 $("#auto").onchange=()=>api("/api/matching",{on:$("#auto").checked}).then(loadMatch).catch(x=>{alert(x.message);$("#auto").checked=!$("#auto").checked});
 $("#pub").onchange=()=>api("/api/consent",{public:$("#pub").checked}).catch(()=>{});
 function fold(){const p=$("#pb"),b=$("#pbmore");p.classList.add("clamp");b.textContent="Read more";b.setAttribute("aria-expanded","false");requestAnimationFrame(()=>{b.hidden=!p.offsetParent?bio.length<150:p.scrollHeight<=p.clientHeight+1})}

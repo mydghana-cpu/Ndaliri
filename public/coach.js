@@ -58,17 +58,17 @@ async function coach(){
 }
 function summary(body,sm){
   body.textContent="";
-  body.append(el("p",null,"Here is what your coach understood. Only you see this. Tick a line only if you are happy for the AI coach of someone you chat with to use it."));
+  body.append(el("p",null,"Here is what your coach understood. Only you see this. Tick a line only if you are happy for the AI coach of someone you are chatting with to use it. Nobody reads your words."));
   const items=(sm&&sm.items)||{};
   Object.keys(items).forEach(k=>{
     const r=el("label","cs"),i=el("input");i.type="checkbox";i.checked=!!items[k].share;
     i.onchange=async()=>{try{await api("/api/coach/share",{key:k,share:i.checked})}catch(x){i.checked=!i.checked;alert(x.message)}};
-    const t=el("span");t.append(el("b",null,LABEL[k]||k),el("span",null,items[k].text),el("small",null,"Can be shared with a chat partner's coach"));r.append(i,t);body.append(r)});
+    const t=el("span");t.append(el("b",null,LABEL[k]||k),el("span",null,items[k].text),el("small",null,"Let a chat partner's coach use this"));r.append(i,t);body.append(r)});
   body.append(el("p","muted","In any chat, open the menu and choose AI coach to compare answers. Premium members can also let the coach read their chat."));
   const b=btn("Start again","alt",async()=>{if(!confirm("Delete this summary and do the interview again?"))return;try{await api("/api/coach/reset",{});coach()}catch(x){alert(x.message)}});body.append(b);
 }
 function interview(body,tr){
-  const log=el("div","coachlog"),row=el("div","coachrow"),inp=el("input"),go=btn("Send","",()=>send()),fin=btn("Finish now","alt",()=>send(true)),err=el("p","err");
+  body.classList.add("cbody");const log=el("div","coachlog"),row=el("div","coachrow"),inp=el("input"),go=btn("Send","",()=>send()),fin=btn("Finish now","alt",()=>send(true)),err=el("p","err");
   inp.maxLength=800;inp.setAttribute("aria-label","Your answer");inp.autocomplete="off";err.setAttribute("role","alert");
   row.append(inp,go);body.append(el("p","muted","Private. The AI is the only one who reads this, and the exact words are deleted a few days after you finish."),log,row,fin,err);
   const say=(t,me)=>{const b=el("div","b "+(me?"me":"ai"),t);log.append(b);b.scrollIntoView({block:"nearest"})};
@@ -91,6 +91,12 @@ function bar(box,c,name){
   if(!box)return;const t=c.mine&&c.theirs?"AI coaches are on for both of you in this chat.":c.mine?"Your AI coach is on in this chat. "+name+" can see that it is on.":c.theirs?name+" has an AI coach on in this chat. It reads new messages here to give them private notes.":"";
   box.hidden=!t;box.textContent=t}
 window.ndCoachBar=bar;
+// a card inside the chat when a new coach note has arrived
+window.ndCoachNote=(box,note,m)=>{if(!box)return;let seen=0;try{seen=+localStorage.getItem("nd_note_"+m.id)||0}catch(e){}
+  if(!note||note.id<=seen){box.hidden=true;box.textContent="";return}
+  if(!box.hidden)return;box.hidden=false;box.textContent="";
+  const t=el("span",null,"Your AI coach has new notes for you."),o=btn("Read","",()=>{try{localStorage.setItem("nd_note_"+m.id,String(note.id))}catch(e){}box.hidden=true;chatCoach(m)}),x=el("button","more","Later");x.type="button";x.onclick=()=>{try{localStorage.setItem("nd_note_"+m.id,String(note.id))}catch(e){}box.hidden=true};
+  box.append(t,o,x)};
 async function chatCoach(m){
   const d=dlg("cc","AI coach for this chat");head(d,"AI coach for this chat");
   const body=el("div");d.append(body);if(!d.open)d.showModal();body.append(el("p","muted","Loading…"));
