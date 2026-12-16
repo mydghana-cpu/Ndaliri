@@ -49,3 +49,13 @@ Admin profile list is paged and searched on the server, so it stays quick with t
 
 ## Plans are switched off
 All features are free for everyone: no match cap, badge check free, AI coach and chat reading open. The plan code is still there. To bring Free/Plus/Premium back later, set `PLANS_ON=1` in Render.
+
+## Review round 1 (security, data protection, trust and safety, reliability)
+See `REVIEW.md` for the findings. Code changes in this round:
+- Sign-in code tries are counted atomically (parallel guesses can no longer slip past the 5-try limit).
+- Text-bill protection: `OTP_IP_HOURLY` (20 codes per IP per hour) and `SMS_DAILY_CAP` (1500 codes a day for the whole site).
+- `/api/profiles` is rate limited; visitors who are not signed in see at most `GUEST_CARDS` (60) cards.
+- `INTEREST_DAILY` (25) new interests per member per day.
+- Someone with a pending report who deletes their account is blocked from re-joining; admin delete of a paused member keeps the block; report reasons are written to the admin log when someone is paused.
+- Chat filter catches phone numbers written as words ("zero two four ...") and spaced or leetspeak "MoMo".
+- Reliability: database pool error handler, `/healthz` for Render's health check, safe JSON error replies, clean shutdown on restart, start-up failure is logged, extra database indexes, no recipient numbers in the SMS log.
