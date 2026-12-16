@@ -78,3 +78,20 @@ Built after your instruction: S3, S6, D1, D2, D3, D4, D6, T5, T6, T7. Not change
 **For your lawyer:** D3 (both-agree coaching), D4 (export vs delete), D5 (data abroad), D6 (the periods) and the wording of the new notice paragraphs.
 
 **Behaviour changes you will notice:** chats where a member had already switched the coach on stop being read until the other person agrees. Members with a Confirmed badge who change their photo lose the badge until they send their ID again. The privacy notice text changed, so you may want to bump the notice version if you want members to re-accept it.
+
+---
+
+## Round 2. AI quality (role 14)
+
+| # | Finding | Sev | Status |
+|---|---|---|---|
+| A1 | **Candidates were chosen by age closeness only**, 10 at a time, so a better fit a few years older was never seen. | Medium | **Fixed:** candidates are scored (showed interest, same town, same faith as a small nudge, close age, newcomer). The AI sees the best 10 plus 5 picked at random from the next 50. Settings: `MATCH_TOP`, `MATCH_EXPLORE`. Tested: all six same-town candidates reached the AI even with a 10-year age gap. |
+| A2 | **The AI's token use was thrown away**, so cost per member was invisible. | Medium | **Fixed:** every AI call now records its purpose and token counts (no text). Admin page, "AI quality and cost", shows the last 7 days by purpose and tokens per member. Kept 90 days. |
+| A3 | **Nobody could tell if the ratings help.** | Medium | **Fixed:** the same panel shows, for strong / possible / weak, how many were proposed, became chats, agreed to meet and were "going well". If "strong" does not beat "possible", the ratings add nothing. Wait for dozens of proposals before judging. |
+| A4 | **Throughput:** about 10 AI calls an hour in the daytime is about 120 people a day, so with 1,000 members one full round takes over a week. | Medium | Open, and a cost decision. `MATCH_CALLS` raises the cap; use the new cost panel to decide. A cheaper first step: score and shortlist in code, and only call the AI for people with new candidates. |
+| A5 | **Children and marriage timeline** are not stored as fields, only inside free-text bios, so they cannot be used in the shortlist. | Medium | Open: add two optional profile questions (want children: yes / no / open; ready to marry: this year / 1-2 years / later), then use them as a hard filter. |
+| A6 | Faith is used as a small scoring nudge only when both members entered it. It is special data. | Low | **Lawyer:** confirm, or set the nudge to 0. |
+| A7 | **English only** by design (differs from the earlier Hausa-capable version). | Low | Open, later round (Language). |
+
+**Tested** with a mock AI server and real PostgreSQL: batch size, same-town inclusion, pairings saved, usage recorded, admin numbers. Not tested with the real AI provider.
+

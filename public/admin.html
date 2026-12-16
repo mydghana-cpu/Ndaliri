@@ -68,6 +68,7 @@ details.mwrap>summary::after{content:"";margin-left:auto;width:9px;height:9px;bo
 <h2 id="mat-h">Matching report</h2>
 <div class="card runbox"><div class="act" style="margin:0;align-items:center"><button id="run" type="button" class="main">Run matching now</button><span id="runnote" class="muted" role="status">People who are already connected or waiting for an answer are skipped.</span></div><div id="runsum"></div></div>
 <details class="mwrap" id="mwrap"><summary id="msum">Matches</summary><div class="chips" id="mchips"></div><div class="list" id="matches"></div><div class="pager" id="mmore"></div></details>
+<h2 id="ai-h">AI quality and cost</h2><div class="card" id="aiq"></div>
 <h2 id="ppl-h">Profiles</h2>
 <div class="bar"><input id="find" type="search" placeholder="Search name, town or phone" aria-label="Search">
 <select id="who" aria-label="Man or woman"><option value="">Everyone</option><option value="man">Men</option><option value="woman">Women</option><option value="none">Not set</option></select>
@@ -90,6 +91,18 @@ async function load(){try{data=await api("overview");try{sessionStorage.setItem(
 async function act(path,body){try{await api(path,body);await load()}catch(x){$("#msg").textContent=x.message}}
 const phone=u=>{const a=el("a","+"+u.phone);a.href="tel:+"+u.phone;return a};
 const person=u=>{const p=el("p");p.append(el("strong",u.name+", "+u.age),el("span"," "+(u.gender||"not set")+" · ","muted"),phone(u));return p};
+function renderAiQ(){
+ const box=$("#aiq");box.textContent="";const A=data.ai||{usage:[],funnel:[],members:0},n=x=>Number(x||0).toLocaleString();
+ const tot=A.usage.reduce((t,u)=>({c:t.c+u.calls,i:t.i+Number(u.inp),o:t.o+Number(u.outp)}),{c:0,i:0,o:0});
+ box.append(el("strong","AI use in the last 7 days"));
+ if(!tot.c)box.append(el("p","Nothing recorded yet. It fills in as members use the site.","muted"));
+ else{box.append(el("p",n(tot.c)+" calls, "+n(tot.i)+" tokens in, "+n(tot.o)+" tokens out"+(A.members?" (about "+n(Math.round((tot.i+tot.o)/A.members))+" tokens per member, whole site)":"")+". Multiply by your provider's price to get the cost.","sub"));
+  A.usage.forEach(u=>box.append(el("p",u.purpose.replace(/_/g," ")+": "+n(u.calls)+" calls, "+n(u.inp)+" in, "+n(u.outp)+" out","sub muted")))}
+ box.append(el("strong","Do the AI's ratings lead anywhere?"));
+ const rows=A.funnel.filter(f=>f.rating!=="mutual");
+ if(!rows.length)box.append(el("p","No ratings yet.","muted"));
+ rows.forEach(f=>{const pc=(x)=>f.rated?Math.round(100*x/f.rated)+"%":"0%";box.append(el("p",f.rating+": "+n(f.rated)+" rated, "+n(f.proposed)+" proposed ("+pc(f.proposed)+"), "+n(f.chats)+" chats ("+pc(f.chats)+"), "+n(f.meetings)+" agreed to meet ("+pc(f.meetings)+"), "+n(f.going_well)+" going well","sub"))});
+ box.append(el("p","If \"strong\" does not lead to chats and meetings more often than \"possible\", the ratings are not adding value. Judge this only once there are dozens of proposals; small numbers mislead.","sub muted"))}
 function render(){
  const {users,matches}=data,by=new Map(users.map(u=>[u.id,u])),C=data.counts,pct=(n,d)=>d?Math.round(100*n/d)+"%":"0%";
  const w=$("#warn");w.textContent="";if((data.security||[]).length){const c=el("div",null,"card warn");c.append(el("strong","Fix this soon: your site is not as safe as it should be"));data.security.forEach(t=>c.append(el("p",t)));w.append(c)}
@@ -130,7 +143,7 @@ function render(){
   const row=el("div",null,"act");row.style.alignItems="center";row.append(l,b);c.append(n,row);host.append(c)};
  joined.filter(m=>!m.called).forEach(m=>mk(m,cb));
  const dn=joined.filter(m=>m.called);if(dn.length){const d=el("details");d.append(el("summary","Already called ("+dn.length+")"));dn.forEach(m=>mk(m,d));cb.append(d)}
- renderMatches();loadIdChecks();
+ renderAiQ(); renderMatches();loadIdChecks();
  const au=$("#audit");au.textContent="";if(!(data.audit||[]).length)au.append(el("p","Nothing yet.","muted"));data.audit.forEach(a=>au.append(el("p",new Date(a.at).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+" \u00b7 "+a.action+(a.target?" \u00b7 #"+a.target:"")+(a.detail?" \u00b7 "+a.detail:""))));
  people()}
 const KIND={contact:"Message about their account",meet:"Arrange a meeting",counsel:"Counselling",badge:"Confirmed badge payment","plan:plus":"Plus plan payment","plan:premium":"Premium plan payment"};
