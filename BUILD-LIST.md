@@ -1,6 +1,6 @@
 # UI build list (from the December 2026 UI review)
 Status: ALL ITEMS BELOW ARE DONE (built December 2026). Next ideas are in the "Later" section.
-Rules: no new dependencies, keep the compact code style, run `node --check server.js`, syntax-check the inline script of `public/index.html`, and re-run the end-to-end test only if server.js changed.
+Rules: no new dependencies, keep the compact code style, run `node --check` on every changed `.js` file (`server.js`, `lib/`, `routes/`), syntax-check the inline script of `public/index.html`, and re-run the end-to-end test only if server.js, `lib/` or `routes/` changed.
 
 ## 1. Sign-up in steps
 - [x] 1a. Step 1 asks only for the phone number, button "Send my code" (full width)

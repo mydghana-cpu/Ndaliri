@@ -31,7 +31,7 @@ Admin profile list is paged and searched on the server, so it stays quick with t
 - Accounts unused for 12 months get a warning text and are deleted 30 days later.
 - Photos are encrypted before saving when `PHOTO_KEY` is set (old photos are encrypted the next time matching runs).
 - A yearly privacy reminder shows in the app. Safety tips and a no-screenshot reminder show in chats and on the match page.
-- The chat filter also blocks airtime, MoMo, mobile money, gift card, MoneyGram, crypto, forex, customs fee and recharge card words. Add new scam words to the `MONEY` pattern in `server.js`.
+- The chat filter also blocks airtime, MoMo, mobile money, gift card, MoneyGram, crypto, forex, customs fee and recharge card words. Add new scam words to the `MONEY` pattern in `lib/filters.js`.
 - Reports do not pause anyone by themselves: the admin reads each one and picks Pause or Dismiss.
 - Photos show clean in chats; the copy a member saves is stamped with their name.
 - Members can send a Ghana Card photo and a selfie for the Confirmed badge. The admin page has an "ID checks" list; images are encrypted, opened only by the admin, and deleted when the admin decides (or after 30 days).
@@ -68,7 +68,7 @@ See `REVIEW.md` for the findings. Code changes in this round:
 - `npm test` also runs the end-to-end tests if `TEST_DATABASE_URL` points to a Postgres database that can be wiped, for example
   `TEST_DATABASE_URL=postgres://user@localhost/ndaliri_test npm test`. **Every table in that database is deleted at the start of a run**, so never point it at the real one.
   They use a pretend text service and a pretend AI, so they cost nothing and send nothing.
-- The pure rules (filters, matching order) are in `lib/`; the routes are still in `server.js`.
+- **Where the code is** (since round 5): `server.js` only starts the site and wires the parts together. Shared code is in `lib/` (`core` database, limits and sign-in cookie; `services` texts and AI; `plans`; `photos`; `chatcore` live chat; `coachlib`; `matcher` the hourly matching run; `migrate` the database tables; `filters` and `matching` the pure rules). The routes are in `routes/`, one file per area: `auth`, `account`, `profiles`, `matches`, `talk`, `photos`, `requests`, `plans`, `coach`, `admin`. Every part is a function that takes `ctx` (the shared toolbox); `test/unit/wiring.test.js` checks that every name a part asks for exists and that every route is registered.
 - `.github/workflows/test.yml` runs everything on each push to GitHub.
 
 ## Review round 3 (reliability and tests)
@@ -79,3 +79,6 @@ See `REVIEW.md`. In short: `/api/match` is one database query; the admin overvie
 - Matching: candidates are chosen and scored in the database for many people per run; the AI is called only for people with enough new candidates (`MATCH_MIN_NEW`, `MATCH_WAIT_DAYS`), capped by `MATCH_CALLS`. Faith adds nothing to the score unless you set `MATCH_FAITH`.
 - Two optional answers in Profile settings (want children; ready to marry) are a hard filter in matching and are never shown to other members.
 - `npm test` now runs 166 tests.
+
+## Review round 5 (routes moved out of `server.js`)
+- `server.js` went from about 1,160 lines to about 55. Nothing about how the site behaves was changed on purpose. `npm test` now runs **168 tests** (the two new ones are the wiring checks). Start command on Render is still `node server.js`.

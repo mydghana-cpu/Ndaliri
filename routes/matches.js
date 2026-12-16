@@ -1,0 +1,90 @@
+// Routes: matches. Moved out of server.js unchanged; see REVIEW.md ("Round 5").
+const E=process.env;
+const {phoneOf,URGENT_CATS,REPORT_CATS,catOf}=require('../lib/filters');
+module.exports=function(ctx){
+const {app,lim,signedIn,wrap,pool,matchSoon,person,MEET,mineMatch,text,starter}=ctx;
+app.post('/api/matching',lim(20),signedIn,wrap(async(q,s)=>{
+  await pool.query('update users set matching=$1 where id=$2 and not flagged and not paused',[!!q.body.on,q.me]);
+  if(q.body.on)matchSoon();else await pool.query("update matches set status='closed' where status in ('proposed','ready') and (a=$1 or b=$1)",[q.me]);
+  s.json({ok:true});
+}));
+app.get('/api/match',signedIn,wrap(async(q,s)=>{
+  const me=await person(q.me);if(!me)return s.json({});
+  // One query for the whole list (it used to run three more queries per chat, up to 50 chats): the other person, the unread count and the last message come back with each row.
+  const rows=(await pool.query(`select m.*,o.name o_name,o.age o_age,o.gender o_gender,o.tagline o_tagline,o.town o_town,o.religion o_religion,o.work o_work,o.confirmed o_confirmed,o.bio o_bio,o.phone o_phone,o.flagged o_flagged,
+      (select count(*)::int from messages x where x.match_id=m.id and x.from_id=o.id and x.at>coalesce(case when m.a=$1 then m.a_seen else m.b_seen end,'epoch')) unread,
+      lm.body lm_body,lm.at lm_at,lm.from_id lm_from,lm.kind lm_kind
+    from matches m join users o on o.id=case when m.a=$1 then m.b else m.a end
+    left join lateral (select body,at,from_id,kind from messages where match_id=m.id order by id desc limit 1) lm on true
+    where (m.a=$1 or m.b=$1) and m.reported_at is null and (m.status='proposed' or m.connected_at is not null) order by m.id desc limit 50`,[q.me])).rows;
+  let current=null,last=null;const chats=[];
+  for(const m of rows){
+    const mine=m.a===q.me,said=mine?m.a_feedback:m.b_feedback;
+    if(m.o_flagged)continue;
+    const seen=mine?m.b_seen:m.a_seen;
+    const preview=m.lm_at?{body:m.lm_kind==='number'?'Phone number shared':m.lm_kind==='photo'?(m.lm_from===q.me?'You sent your photo':'Sent you their photo'):m.lm_body,at:m.lm_at,mine:m.lm_from===q.me,read:!!seen&&new Date(seen)>=new Date(m.lm_at)}:null;
+    const x={preview,id:m.id,status:m.status,name:m.o_name,age:m.o_age,gender:m.o_gender,tagline:m.o_tagline,town:m.o_town,religion:m.o_religion,work:m.o_work,confirmed:m.o_confirmed,bio:m.o_bio,common:mine?m.common_a:m.common_b,answered:!!(mine?m.a_yes:m.b_yes),theyAnswered:!!(mine?m.b_yes:m.a_yes),feedback:said,checkin:!!m.checkin_at,phone:m.meet_at?'+'+m.o_phone:null,place:m.meet_at?MEET:null,ended:!!m.ended_at,unread:m.unread};
+    if(!current&&!m.ended_at&&['proposed','connected'].includes(m.status))current=x;
+    if(!last&&m.connected_at)last=x;
+    if(m.connected_at&&(!m.ended_at||m.meet_at))chats.push(x);
+  }
+  s.json({matching:me.matching,flagged:me.flagged,written:!!me.bio,current,last,chats});
+}));
+// move on to someone new; the chat stays open
+app.post('/api/match/next',lim(10),signedIn,wrap(async(q,s)=>{
+  const r=await pool.query("update matches set status='closed' where id=$1 and status='connected' and (a=$2 or b=$2) returning id",[parseInt(q.body.id,10)||0,q.me]);
+  if(!r.rowCount)return s.status(400).json({error:'This match is no longer open.'});
+  await pool.query('update users set matching=true where id=$1 and not flagged and not paused',[q.me]);matchSoon();s.json({ok:true});
+}));
+app.post('/api/match/answer',lim(30),signedIn,wrap(async(q,s)=>{
+  const m=await mineMatch(q);if(!m||m.status!=='proposed')return s.status(400).json({error:'This match is no longer open.'});
+  const [col,otherId,otherYes]=m.a===q.me?['a_yes',m.b,m.b_yes]:['b_yes',m.a,m.a_yes];
+  if(!q.body.yes){
+    const r=await pool.query("update matches set status='declined' where id=$1 and status='proposed' returning id",[m.id]);
+    await pool.query('delete from interests where from_id=$1 and to_id=$2',[q.me,otherId]);
+    if(r.rowCount&&otherYes)await text(await person(otherId),'Your last match will not go ahead. We will keep looking for you.','#match');
+    matchSoon();return s.json({ok:true});
+  }
+  const changed=await pool.query(`update matches set ${col}=true where id=$1 and status='proposed' and ${col} is not true returning id`,[m.id]);
+  const both=await pool.query("update matches set status='connected',connected_at=now() where id=$1 and status='proposed' and a_yes and b_yes returning id",[m.id]);
+  if(both.rowCount){
+    const me=await person(q.me),o=await person(otherId);
+    await text(me,"You both said yes! Open N'Daliri to say hello in the chat.",'#chat-'+m.id);
+    await text(o,"You both said yes! Open N'Daliri to say hello in the chat.",'#chat-'+m.id);
+    starter(m.id).catch(e=>console.error('starter failed',e.message));
+  }else if(changed.rowCount)await text(await person(otherId),'Good news: your match said yes. Sign in to give your answer.','#match');
+  s.json({ok:true});
+}));
+app.post('/api/match/feedback',lim(30),signedIn,wrap(async(q,s)=>{
+  const m=await mineMatch(q),f=q.body.result;
+  if(!m||(m.status!=='connected'&&!(f==='not_for_me'&&m.connected_at&&!m.ended_at))||!['going_well','not_for_me','not_met'].includes(f))return s.status(400).json({error:'This match is no longer open.'});
+  const col=m.a===q.me?'a_feedback':'b_feedback';
+  await pool.query(`update matches set ${col}=$1${f==='not_met'?'':",status='closed'"} where id=$2`,[f,m.id]);
+  if(f==='not_for_me')await pool.query('update matches set ended_at=now() where id=$1',[m.id]);
+  // it is going well for this person, so stop sending them new matches until they switch it back on
+  if(f==='going_well')await pool.query('update users set matching=false where id=$1',[q.me]);
+  if(f==='not_for_me')matchSoon();s.json({ok:true});
+}));
+// Report buttons. 'money' and 'rude' (threats) go to the top of the admin queue.
+const reportSms=c=>text({id:0,phone:phoneOf(E.ADMIN_PHONE)},(URGENT_CATS.includes(c)?'URGENT report: ':'A report: ')+REPORT_CATS[c].toLowerCase()+'. Please read it on the admin page.');
+app.post('/api/match/report',lim(10),signedIn,wrap(async(q,s)=>{
+  const m=await mineMatch(q);if(!m||!m.proposed_at||m.reported_at||!['connected','proposed','closed','declined'].includes(m.status))return s.status(400).json({error:'This match is no longer open.'});
+  const other=m.a===q.me?m.b:m.a;
+  const cat=catOf(q.body.category);
+  await pool.query("update matches set status='closed',reported_by=$1,reported_at=now(),report=$2,report_cat=$4 where id=$3",[q.me,String(q.body.reason||'').slice(0,500),m.id,cat]);
+  // The chat ends and the two never meet again, but the reported person is NOT paused: the team reads the report and decides.
+  await pool.query('insert into blocks(from_id,to_id) values($1,$2) on conflict do nothing',[q.me,other]);
+  await pool.query('delete from interests where (from_id=$1 and to_id=$2) or (from_id=$2 and to_id=$1)',[q.me,other]);
+  if(E.ADMIN_PHONE)await reportSms(cat);
+  s.json({ok:true});
+}));
+app.post('/api/report',lim(10),signedIn,wrap(async(q,s)=>{
+  const to=parseInt(q.body.id,10)||0,me=await person(q.me);
+  const t=me&&me.bio&&(await pool.query('select 1 from users where id=$1 and id<>$2 and public and bio is not null and gender<>$3',[to,q.me,me.gender])).rows[0];
+  if(!t)return s.status(400).json({error:'Finish your own profile first, or this profile is no longer available.'});
+  const cat=catOf(q.body.category);
+  const r=await pool.query('insert into reports(from_id,to_id,reason,category) values($1,$2,$3,$4) on conflict do nothing',[q.me,to,String(q.body.reason||'').slice(0,500),cat]);
+  if(r.rowCount&&E.ADMIN_PHONE)await reportSms(cat);
+  s.json({ok:true});
+}));
+};

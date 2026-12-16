@@ -1,6 +1,6 @@
 # N'Daliri review: STATUS BOARD (read this first)
 
-*Last updated: 16 December 2026, after Round 4. Any new chat: read this board, then the round sections below, before doing anything. When you finish a role, update this board, add a round section, and bump the test count.*
+*Last updated: 16 December 2026, after Round 5 (routes moved out of `server.js`). Any new chat: read this board, then the round sections below, before doing anything. When you finish a role, update this board, add a round section, and bump the test count.*
 
 ## How the work is done
 For each role: (1) review as that expert and write the findings with a severity; (2) build the fixes; (3) test against a real PostgreSQL (`TEST_DATABASE_URL`, see README), and put an old bug back once to confirm the tests can fail; (4) record what was **not** tested; (5) update this file and the zip. Anything marked **Lawyer** needs a Ghanaian lawyer. Anything marked **You** needs the owner, not code.
@@ -28,12 +28,12 @@ For each role: (1) review as that expert and write the findings with a severity;
 **Agreed order:** 2, 3, 1, 14, 11, 13 (all done), then **6, 5, 8**, then 12, 10, 9, 7, 4, 16, and 15 only when plans return.
 
 ## Open items inside finished roles
-- **Code, not yet built:** S4 (one admin key per admin, separate key for ID images, page the overview), S5 (move inline scripts out, use a nonce), Q4 (tests for photos, ID checks, coach, plans, pause and delete by member, browser screens), A7 (language, belongs to role 8), moving the routes out of `server.js` one area at a time (parked on purpose).
+- **Code, not yet built:** S4 (one admin key per admin, separate key for ID images, page the overview), S5 (move inline scripts out, use a nonce), Q4 (tests for photos, ID checks, coach, plans, pause and delete by member, browser screens), A7 (language, belongs to role 8).  (Moving the routes out of `server.js` was done in round 5.)
 - **You (owner):** R9 (paid Render database with backups, free uptime monitor on `/healthz`, health check path), D7 (register with the Data Protection Commission, name the responsible person, fill in the breach plan, set `PHOTO_KEY` and back it up), S7 (Render two-step sign-in, few people with access), set a low-balance alert in Arkesel, try the photo-change and browser screens on a phone once after deploying, decide whether to bump the privacy notice version.
 - **Lawyer:** D3, D4, D5, D6 and the notice wording; the two new profile answers (round 4).
 
 ## Current state of the code
-Test run: `npm test` = **166 tests** (95 quick unit tests; the other 71 need a database and are skipped without one). Never tested: the real AI and Arkesel services, a real browser, Render, Node 20. Latest zip: `Ndaliri-reviewed-round4.zip`.
+Test run: `npm test` = **168 tests** (97 quick unit tests; the other 71 need a database and are skipped without one). Code layout: `server.js` (about 55 lines, wiring only), `lib/` (shared code), `routes/` (one file per area); see README. Never tested: the real AI and Arkesel services, a real browser, Render, Node 20. Latest zip: `Ndaliri-reviewed-round5.zip`.
 
 ---
 
@@ -186,10 +186,48 @@ Done on your instruction. **Tested** against a real PostgreSQL 16 with the prete
 | A4 | **Fewer AI calls.** (1) Choosing and scoring candidates is plain database work, done for up to `MATCH_SCAN` (300) people per hourly run; only an AI call is capped by `MATCH_CALLS` (10). Before, a person with nobody new to rate could sit behind the cap. (2) A person who has already had an AI call, and has fewer than `MATCH_MIN_NEW` (3) new candidates, waits until enough gather or `MATCH_WAIT_DAYS` (3) pass. Someone never rated goes straight away. (3) People over the cap keep their place at the front of the next run. (4) The hard filter below removes clashing pairs before the AI sees them, so those tokens are never spent. The admin run summary shows a new "Waiting" count. **How much this saves depends on your member numbers; I could not measure it with real traffic. Check the cost panel after a week.** |
 | A5 | **Two optional questions** in Profile settings: want children (yes / no / open to it) and ready to marry (this year / 1 to 2 years / later). Used as a **hard filter**: two people are never put together only when both answered and clearly clash (children yes vs no; marriage this year vs later). "Open", "1 to 2 years" and blank never exclude anyone. They are **not shown on cards or profiles**; they are sent to the AI with the profile, included in "Download my data", and shown to their owner. When someone changes an answer, saved suggestions that now clash are dropped. A page left open from before the update does not wipe the answers. |
 | A6 | Faith adds **0** to the score. `MATCH_FAITH=2` would bring the old nudge back. |
-| Q2 | Moving the routes out of `server.js` is **parked for a later round**, one area at a time, with these tests as the safety net. |
+| Q2 | Moving the routes out of `server.js` was parked in round 3 and **done in round 5**. |
 
 **Known limits:** (a) The filter only works on people who answered; with few answers it excludes few pairs. (b) Pairs rated before this update are not re-checked except when someone saves new answers. (c) `MATCH_EXPLORE=0` does not switch exploring off (a zero falls back to 5); this was already so. (d) With the wait rule, a person with one new candidate may wait up to 3 days; lower `MATCH_MIN_NEW` to 1 to turn the rule off.
 
 **Lawyer:** the two new answers are personal data about plans for family life. They are optional, hidden from other members and the privacy notice paragraph now says so (text changed, so you may want to bump the notice version). Please include them in the review of D5 (data going to the AI provider).
 
 **Changed:** `server.js`, `lib/filters.js`, `lib/matching.js`, `public/index.html`, `public/admin.html`, tests, `.env.example`, `README.md`, `DATA-PROTECTION.md`. New settings (all optional): `MATCH_SCAN`, `MATCH_MIN_NEW`, `MATCH_WAIT_DAYS`, `MATCH_FAITH`. New database columns (added automatically): `users.want_children`, `users.marry_when`, `users.ai_at`.
+
+
+---
+
+## Round 5. Routes moved out of `server.js` (Q2)
+
+Done on your instruction, before starting role 6. **No behaviour was meant to change.**
+
+**What was done.** `server.js` was 1,163 lines. It is now about 55 lines that start the site and wire the parts together. The code was moved by script, unchanged, not retyped:
+
+| File | Holds |
+|---|---|
+| `lib/core.js` | database pool, secret checks and start-up refusal, security headers, sign-in cookie, rate limits (kept in Postgres), password hashing, audit log, database lock |
+| `lib/services.js` | text messages (Arkesel), the AI call and its usage log, `text()`, `person()`, profile check |
+| `lib/plans.js` | tiers, prices, fees, `tierOf` |
+| `lib/photos.js` | photo checks, encryption of photos and ID images, sharing helpers |
+| `lib/chatcore.js` | live chat wake-ups (Postgres LISTEN/NOTIFY), new-message texts, `mineMatch`, `starter` |
+| `lib/coachlib.js` | coach questions, summaries, notes |
+| `lib/matcher.js` | the hourly matching run, coach digests, retention clean-up |
+| `lib/migrate.js` | the database tables |
+| `routes/*.js` | `auth`, `account`, `profiles`, `matches`, `talk`, `photos`, `requests`, `plans`, `coach`, `admin` |
+
+Two small additions, so that `stop()` no longer reaches into other parts' private variables: `cancelMatchSoon()` (matcher) and `stopListening()` (chat). `stop()` calls them; the code inside them is the old line, moved. The `ctx` object is also exported next to `app` for the new test.
+
+**How it was checked.**
+1. The route table (method, path, number of handlers on each) was recorded before and after: **all 64 routes present, same handler counts**; only the order changed (grouped by area).
+2. `npm test` against a real PostgreSQL 16: **168 passing, three runs in a row** (was 166; the two new tests are in `test/unit/wiring.test.js`). Without a database: 97 quick tests pass.
+3. A lint pass for undefined names across `server.js`, `lib/`, `routes/`: **zero**. (It also found four stray unused names the move had added; removed.)
+4. The real server booted with `node server.js` against the test database: `/healthz` 200, home page 200, admin call without a key 403, clean exit on SIGTERM. `ROLE=worker` boots and serves nothing, as intended.
+5. **Old bugs put back once, to see if the tests can fail:** admin key check removed, caught (1 failure). A broken name in the shared toolbox, caught by the new wiring test.
+
+**What the tests do NOT catch (be honest about this).** Two bugs put back in moved code were **not** caught: (a) a shared photo not being withdrawn (`forgetShares`), (b) the chat wake-up being cut (`wake`). Photos, ID checks, the coach and live chat have no behaviour tests; this is the existing **Q4** gap, not something round 5 added. The move is protected there only by the route table, the lint pass, the wiring test and the real boot. **Do Q4 next if you want that area safe to change.**
+
+**One thing to know when you deploy.** Rate limits are stored in Postgres under keys numbered in the order the limits are created. The move changed that order, so for up to one hour after the first deploy, a limit's old count may be read by a different route (a member could be blocked for a few minutes early, or get a few extra tries). It clears by itself. Nothing is lost.
+
+**Not tested:** Render itself, Node 20 (tested on Node 22), the real AI and Arkesel services, a real browser. `stamp()` in `lib/photos.js` is never called (it was already dead code); left alone.
+
+**Changed:** `server.js` (rewritten as wiring), new `lib/` and `routes/` files, `test/unit/wiring.test.js`, `README.md`, `BUILD-LIST.md`, this file. The README line saying `MONEY` is in `server.js` was wrong; it is in `lib/filters.js`.
