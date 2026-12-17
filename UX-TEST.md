@@ -1,0 +1,36 @@
+# Watching five people use N'Daliri
+
+I cannot watch real members, so this is the part only you can do. One hour of this will tell you more than any amount of reading the code. The funnel panel on the admin page (round 6) shows *where* people leave; this shows *why*.
+
+## Who
+Five people who are not on N'Daliri yet and are not your friends. Aim for: two women and two men in their twenties and thirties, and one person who reads English slowly. A mix of towns and faiths is better than five people from one group. Each uses **their own phone**, on their own data or Wi-Fi.
+
+## How
+- Sit beside them, or call and ask them to share their screen. Do not touch the phone.
+- Say: "I am not testing you. I am testing the website. If something is confusing, that is the website's fault, not yours."
+- Ask them to **think aloud**: say what they see, what they expect, what they are about to press.
+- When they get stuck, **wait**. Count to ten before you say anything. Write down where they stopped and what they said. Only help once they give up, and note that you helped.
+- Use a spare phone number for each person. After the session, delete the test accounts from the admin page.
+
+## The tasks (give them one at a time, never say which button to press)
+1. "You were sent this link by a friend. Open it. What do you think this is?" *(Watch: do they say "marriage"? do they trust it?)*
+2. "Look at some people. Find one you would like to know more about." *(Watch: do they find Read more? do they understand the locked photo and the greyed Message?)*
+3. "Join." Phone number, code, name, password. *(Watch: the code arriving, the password step, any hesitation at the photo step.)*
+4. "Answer the questions until your profile is written." *(Watch: do they know it is an AI? do they use the microphone or the quick answers? do they stop early? how long does it take?)*
+5. "Your profile is written. What do you think happens now?" *(Watch: do they say anything close to the truth? do they look for People or Matches by themselves?)*
+6. "Show interest in someone." Then: "What happened?" *(Watch: do they notice the heart change? do they know whether the other person was told?)*
+7. A seeded chat is open for them. "Say hello, then ask to meet." *(Watch: Let's meet, the confirm box, what they think happens next, Share my number.)*
+8. Close the browser. A day later, text them: "Sign in again." *(Watch: how long to find Sign in; do they use the password or the code.)*
+
+## What to write down for each person
+Where they stopped. What they said. What they pressed first. Time for tasks 3 and 4. Anything they asked "is it safe?" about. Whether they would give this to a sister or friend, and why or why not.
+
+## How to read it
+- One person stuck is a story. **Three of five** stuck in the same place is a bug in the design: fix that first.
+- Fix what people *do*, not what they *say they would like*.
+- Compare with the funnel panel after a month: the step where three of five stalled should be the step where the biggest drop is.
+- Test again with three new people after each round of fixes.
+
+## Two things to look at on a real phone while you are there
+- Press Share my number, End chat and Block from inside **WhatsApp's own browser** and from Facebook's. Those use the phone's pop-up boxes; if a pop-up is silently blocked in some app, the button will seem dead. (I could not check this.)
+- Does the on-screen keyboard cover the message box in a chat?

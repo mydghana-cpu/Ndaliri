@@ -331,6 +331,7 @@ input,select,textarea,.filter button,.lspeed{border-color:var(--edge)}
 <h2>Meet someone who is serious and <span class="circ">ready<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M8 24 C4 8 40 2 70 5 C98 8 99 30 70 36 C40 42 6 36 12 16"/></svg></span>.</h2></div>
 <ol class="steps guest" aria-label="How it works"><li><b>1</b><span>Verify your phone number</span></li><li><b>2</b><span>Answer a few questions and we write your profile</span></li><li><b>3</b><span>Chat only when you both agree. Your number stays private until you choose to share it.</span></li></ol>
 <p class="muted guest" id="enonly">For single people in Tamale and the Northern Region who want to marry. N'Daliri works in English only, in simple words.</p>
+<p class="muted guest" id="siguest">Already a member? <a href="#signin">Sign in</a></p>
 <div id="gq" hidden><p>Are you a man or a woman? We need this to show you the right people.</p><div class="actions"><button class="btn" type="button" data-g="man">Man</button><button class="btn" type="button" data-g="woman">Woman</button></div></div>
 <div class="filter guest" id="filter" role="group" aria-label="Show" hidden><button type="button" data-f="" aria-pressed="true">All</button><button type="button" data-f="woman" aria-pressed="false">Women</button><button type="button" data-f="man" aria-pressed="false">Men</button></div>
 <h2 class="sr">People on N'Daliri</h2>
@@ -391,6 +392,7 @@ input,select,textarea,.filter button,.lspeed{border-color:var(--edge)}
 <div id="done" class="bio" hidden>
 <h2 id="pn"></h2>
 <p class="muted" id="pa"></p>
+<div id="nextstep" class="fcard2" hidden><h3 style="margin-top:0">Your profile is ready</h3><p>Open <strong>People</strong> and press <strong>Interested</strong> on anyone you like. Your interest stays private unless they are interested too.</p><p>We are also looking for matches for you, and we will text you when we find one. This can take a few days.</p><div class="actions"><a class="btn" href="#home">See people</a><a class="btn alt" href="#match">My matches</a></div></div>
 <p id="pb" class="clamp"></p><button class="more small" id="pbmore" type="button" aria-expanded="false" hidden>Read more</button>
 <div id="ed" hidden><label for="eb">Your bio</label><textarea id="eb" rows="7" maxlength="1200"></textarea><div class="actions" style="margin:8px 0 16px"><button class="btn" id="save" type="button">Save</button><button class="btn alt" id="cancel" type="button">Cancel</button></div></div>
 <p class="err" id="e5" role="alert"></p>
@@ -652,13 +654,13 @@ async function loadMatch(){try{const r=await fetch("/api/match");if(!r.ok)return
  const problem=c=>button(c,"Report a problem","more small muted",()=>report(m));
  const openChat=to=>button(to,"Open chat","btn",async()=>{location.hash="#chat-"+m.id});
  const someoneNew=to=>button(to,"Meet someone new","btn alt",async()=>{if(!confirm("Look for a new match? This chat stays in Chats."))return;await api("/api/match/next",{id:m.id});await loadMatch()});
- if(!m){const c=card();make(c,"p",d.flagged?"Your account is paused. Use \"Contact us about my account\" in the menu, or email harrunalansah@gmail.com.":!d.written?"Finish your profile to start.":d.matching?"We are looking for your match. We will text you.":last&&last.feedback==="going_well"?"Glad it is going well. New matches are paused.":"Matching is off. Turn it on in the menu.");
+ if(!m){const c=card();make(c,"p",d.flagged?"Your account is paused. Use \"Contact us about my account\" in the menu, or email harrunalansah@gmail.com.":!d.written?"Finish your profile to start.":d.matching?"We are looking for your match. This can take a few days. We will text you.":last&&last.feedback==="going_well"?"Glad it is going well. New matches are paused.":"Matching is off. Turn it on in the menu.");
   if(d.written){const a=make(c,"a","Browse profiles","btn");a.href="#home"}}
- else if(m.status==="proposed"&&m.answered){const c=card();make(c,"p","Your match","kicker");head(c,m,false);make(c,"p","You said yes. Waiting for their answer. We will text you.","muted");
+ else if(m.status==="proposed"&&m.answered){const c=card();make(c,"p","Your match","kicker");head(c,m,false);make(c,"p","You said yes. We are waiting for their answer, for up to 7 days. We will text you.","muted");
   const w=row(c);answer(w,"\u2715 No thanks","btn alt","/api/match/answer",{yes:false})}
  else if(m.status==="proposed"){const c=card();make(c,"p","Your match","kicker");head(c,m,false);
   if(m.common){make(c,"p","What you have in common","kicker");make(c,"p",m.common)}bioToggle(c,m.name,m.bio);
-  make(c,"p",m.answered?"You said yes. Waiting for their answer.":(m.theyAnswered?"They said yes. ":"")+"Say yes to chat here.","muted");
+  make(c,"p",m.answered?"You said yes. Waiting for their answer.":(m.theyAnswered?"They said yes. ":"")+"Say yes to chat here. You have 7 days to answer.","muted");
   const w=row(c);if(!m.answered)answer(w,"\u2713 Yes, let's chat","btn","/api/match/answer",{yes:true});answer(w,"\u2715 No thanks","btn alt","/api/match/answer",{yes:false});problem(c)}
  else if(m.phone){const c=card();head(c,m,false);const a=make(c,"a",m.phone,"btn call");a.href="tel:"+m.phone;make(c,"p","Meet by day at "+m.place+". Never send money.","muted");
   if(met)make(c,"p","Thank you for telling us.");
@@ -689,6 +691,7 @@ async function loadMeta(){try{const u=await (await fetch("/api/me")).json();paus
  $("#privrem").hidden=!u.remind}catch(e){}}
 function showPause(){$("#pausebtn").textContent=paused?"Resume my profile":"Pause my profile";$("#auto").disabled=paused;$("#pub").disabled=paused}
 $("#pausebtn").onclick=async()=>{if(!paused&&!confirm("Pause your profile? You will be hidden and get no new matches. Your open chats stay. You can resume any time."))return;try{const r=await api("/api/pause",{on:!paused});paused=!!r.paused;pubFlag=!!r.public;$("#pub").checked=pubFlag;setAuto(r.matching);showPause();alert(paused?"Your profile is paused.":"Welcome back. Your profile is live again.");loadMatch()}catch(x){alert(x.message)}};
+$("#nextstep").addEventListener("click",e=>{if(e.target.closest("a"))$("#nextstep").hidden=true});
 $("#privok").onclick=async()=>{try{await api("/api/privacy/ack",{})}catch(e){}$("#privrem").hidden=true};
 $("#privread").onclick=()=>{location.hash="#notices"};
 const takeNext=()=>{try{const v=sessionStorage.getItem("nd_next");sessionStorage.removeItem("nd_next");return /^(chat-\d+|match|chats|me|home)$/.test(v||"")?v:null}catch(e){return null}};
@@ -698,7 +701,7 @@ async function goNext(){if(nextAsked)return;nextAsked=true;if(/^#(chat-\d+|match
  try{const r=await fetch("/api/next");if(!r.ok)return;const {go}=await r.json();if(go&&!interviewing&&/^(chat-\d+|match|chats|home)$/.test(go)){history.replaceState(null,"","#"+go);route()}}catch(e){}}
 // show a problem next to the field it is about, and put the cursor there
 const fieldErr=(sel,err,msg)=>{const i=$(sel);$(err).textContent=msg;i.setAttribute("aria-invalid","true");i.setAttribute("aria-describedby",err.slice(1));i.focus();i.addEventListener("input",()=>{i.removeAttribute("aria-invalid");i.removeAttribute("aria-describedby")},{once:true})};
-const show=(n,a)=>{const fresh=interviewing,joining=location.hash==="#start"||location.hash==="#signin",next=takeNext();signedIn();$("#pn").textContent=n;$("#pa").textContent=a+" years old";$("#pb").textContent=bio;$("#otp").hidden=$("#chat").hidden=true;$("#chips").textContent="";$("#qprog").textContent="";interviewing=false;
+const show=(n,a)=>{const fresh=interviewing,joining=location.hash==="#start"||location.hash==="#signin",next=takeNext();signedIn();$("#pn").textContent=n;$("#pa").textContent=a+" years old";$("#nextstep").hidden=!fresh;$("#pb").textContent=bio;$("#otp").hidden=$("#chat").hidden=true;$("#chips").textContent="";$("#qprog").textContent="";interviewing=false;
  if(next&&!fresh){history.replaceState(null,"","#"+next)}else if(fresh&&tab!=="home"){location.hash="#me"}else if(joining){history.replaceState(null,"","/")}
  route();fold();if(!fresh&&!next)goNext()};
 async function turn(){

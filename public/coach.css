@@ -85,4 +85,4 @@ body.in .member.mi[hidden]{display:none!important}
 #coach .cbody{display:flex;flex-direction:column;flex:1;min-height:0}
 #coach .coachlog{flex:1;max-height:none}
 
-#si2{display:inline-block;padding:12px 6px;margin:-12px -6px}
+#si2,#siguest a{display:inline-block;padding:12px 6px;margin:-12px -6px}

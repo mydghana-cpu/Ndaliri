@@ -106,3 +106,8 @@ See `REVIEW.md`. In short: `/api/match` is one database query; the admin overvie
 - `BRAND.md` is the one-page guide to how N'Daliri writes: voice, what we may and may not promise, the words we use, how to write a button, an error message and a text. Read it before changing any words a member sees.
 - `npm test` now runs **271 tests** (152 quick). `test/unit/copy.test.js` guards the promises (Confirmed means an ID check, no "nobody sees your number", no "safe place"), the home page description, error wording and the length of every fixed text message.
 - No new setting, no database change, nothing new stored.
+
+## First use and user testing (round 12)
+- The first page has a words-only "Already a member? Sign in" link; a new member sees a "Your profile is ready" card that says what happens next; waiting screens say how long (matching can take a few days; a proposal has 7 days).
+- `UX-TEST.md` is a one-hour script for watching five real people use the site. The code review cannot replace it.
+- `npm test` now runs **278 tests** (159 quick). `test/unit/ux.test.js` guards the above. No new setting, no database change, nothing new stored.

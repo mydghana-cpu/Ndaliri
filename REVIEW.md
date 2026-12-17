@@ -1,6 +1,6 @@
 # N'Daliri review: STATUS BOARD (read this first)
 
-*Last updated: 17 December 2026, after Round 11 (role 9, brand and copywriter). Any new chat: read this board, then the round sections below, before doing anything. When you finish a role, update this board, add a round section, and bump the test count.*
+*Last updated: 17 December 2026, after Round 12 (role 7, UX researcher). Any new chat: read this board, then the round sections below, before doing anything. When you finish a role, update this board, add a round section, and bump the test count.*
 
 ## How the work is done
 For each role: (1) review as that expert and write the findings with a severity; (2) build the fixes; (3) test against a real PostgreSQL (`TEST_DATABASE_URL`, see README), and put an old bug back once to confirm the tests can fail; (4) record what was **not** tested; (5) update this file and the zip. Anything marked **Lawyer** needs a Ghanaian lawyer. Anything marked **You** needs the owner, not code.
@@ -14,7 +14,7 @@ For each role: (1) review as that expert and write the findings with a severity;
 | 4 | Product manager | Not started | |
 | 5 | Growth / marketplace strategist | **Done** (round 7); G4, G5, G6, G7 open | G1 to G9, Round 7 |
 | 6 | Conversion and retention analyst | **Done** (round 6); C7, C8 open | C1 to C8, Round 6 |
-| 7 | UX researcher | Not started | |
+| 7 | UX researcher | **Done as far as code reading can go** (round 12); U4 to U7 need real users, run `UX-TEST.md` | U1 to U9, Round 12 |
 | 8 | Localization and language | **Done** (round 8): English only, decided; L8 open | L1 to L9, Round 8 |
 | 9 | Brand and copywriter | **Done** (round 11); B6, B15 are the owner's | B1 to B16, Round 11 |
 | 10 | Accessibility specialist | **Done** (round 10); X8, X9, X10 open | X1 to X11, Round 10 |
@@ -25,10 +25,12 @@ For each role: (1) review as that expert and write the findings with a severity;
 | 15 | Payments and fintech | Not started (plans are switched off) | |
 | 16 | Operations and community manager | Not started | |
 
-**Agreed order:** 2, 3, 1, 14, 11, 13, 6, 5, 8, 12, 10, 9 (all done), then 7, 4, 16, and 15 only when plans return.
+**Agreed order:** 2, 3, 1, 14, 11, 13, 6, 5, 8, 12, 10, 9, 7 (all done), then 4, 16, and 15 only when plans return.
 
 ## Open items inside finished roles
+- **Later (owner), noted at the owner's request in round 11:** replace the personal Gmail (`harrunalansah@gmail.com`) shown as the contact address in the privacy notice ("Your rights") and in the paused-account message with a dedicated address, ideally on your own domain (B15, same job as G7). When you have it: set `CONTACT_EMAIL` in Render (that already drives the "Email us" button in the help windows), and change the two places in `public/index.html` that still have it written in (the "Your rights" paragraph and the paused-account message). No other file names it.
 - **Code, not yet built:** S4 (one admin key per admin, separate key for ID images, page the overview), S5 (move inline scripts out, use a nonce), Q4 (tests for photos, ID checks, coach, plans, pause and delete by member, browser screens), A7 (language: closed in round 8, English only).  (Moving the routes out of `server.js` was done in round 5.)
+- **You (owner), new in round 12:** run `UX-TEST.md` with five real people (about an hour, no code); it is the only way to settle U4 (is sign-up too long?), U5 (do first chats stall?) and U6 (do the pop-up boxes work inside WhatsApp's and Facebook's own browsers?). Look at the first page and the "Your profile is ready" card once on your phone.
 - **You (owner), new in round 11:** ask a Dagbani speaker to confirm that N'Daliri means "my soulmate" and that it is spelt right, then decide whether to say so on the How it works page (B6); put a contact address that is not a personal Gmail in the privacy notice and the paused-account message (B15, same job as G7); read the first page once on your phone, and read two or three real AI interviews to see that the AI introduces itself (B9).
 - **You (owner), new in round 9:** after deploying, check that compression is on (`curl -sI -H "Accept-Encoding: br" https://your-address/ | grep -i content-encoding` should say `br`) and open the site once on a phone; keep an eye on P5 (the member list) once you pass about 10,000 members. Nothing to set.
 - **You (owner), new in round 8:** try the microphone button in the interview on a real phone once (it now listens for Ghanaian English first); ask your lawyer to look at the reworded privacy notice (wording only, meaning unchanged; no version bump needed unless the lawyer says so).
@@ -38,7 +40,7 @@ For each role: (1) review as that expert and write the findings with a severity;
 - **Lawyer:** D3, D4, D5, D6 and the notice wording; the two new profile answers (round 4).
 
 ## Current state of the code
-Test run: `npm test` = **271 tests** (152 quick unit tests; the other 119 need a database and are skipped without one). Code layout: `server.js` (about 60 lines, wiring only), `lib/` (shared code, now including `compress.js`), `routes/` (one file per area); see README. Never tested: the real AI and Arkesel services, a real phone or a real screen reader (TalkBack, VoiceOver), Render, Node 20. Browser check (by hand, not in `npm test`): `test/a11y/`, see its README. Latest zip: `Ndaliri-reviewed-round11.zip`. The writing rules are in `BRAND.md`.
+Test run: `npm test` = **278 tests** (159 quick unit tests; the other 119 need a database and are skipped without one). Code layout: `server.js` (about 60 lines, wiring only), `lib/` (shared code, now including `compress.js`), `routes/` (one file per area); see README. Never tested: the real AI and Arkesel services, a real phone or a real screen reader (TalkBack, VoiceOver), Render, Node 20. Browser check (by hand, not in `npm test`): `test/a11y/`, see its README. Latest zip: `Ndaliri-reviewed-round12.zip`. The writing rules are in `BRAND.md`; the script for watching real users is `UX-TEST.md`.
 
 ---
 
@@ -467,5 +469,33 @@ Two small additions, so that `stop()` no longer reaches into other parts' privat
 - **Old wording put back once to see if the tests can fail: 16, all caught** (badge "spoken with" in both places, "nobody sees your number", "safe place", no description, marriage line removed, menu heading, how-it-works button, loose text in Safety, "No account.", "No chat here." in two files, the old match-ended text, a text longer than one message, the AI no longer introducing itself, the old chat welcome). Two of my first attempts did not count: one edit did not match the file (redone), and one used a text built from two pieces that the length check cannot read (redone with a real long text, caught). **Limit:** the length check reads fixed texts written as one piece; texts built with `${...}` (the meeting text, the plan texts) are checked only by the round 8 test that scans every text sent during the run.
 
 **Not tested, say so plainly:** **the first page and the menu in a browser** (I could not install a browser in this environment): the new line under the steps is plain text that wraps like the rest, but look at it once on a phone. **The real AI introducing itself**: the tests prove the instruction reaches it, not how it obeys; read two or three interviews. **Any member reading the words**: I am not a Tamale reader. Two or three members from different groups (a woman in her twenties, a man in his forties, someone who reads English slowly) reading the first page aloud would tell you more than I can. The quick `a11y` and wiring tests still pass, but the **browser check in `test/a11y/` was not run** this round (no browser); no markup it checks was changed except the menu heading text and two notice paragraphs.
+
+**Changed:** see "What changed in the code".
+
+
+## Round 12. UX researcher (role 7)
+
+**What this round is, and is not.** A UX researcher watches real people. I cannot. So this is a **walk-through of every journey in the code** (a guest looking around, joining, the interview, showing interest, a match proposal, chatting, meeting, coming back later), looking for the places where a new person would not know what to do or what is happening, plus a **script for you to watch five real people** (`UX-TEST.md`), which is the part that counts. I fixed only what a first-time member would hit for certain and that costs nothing to change; anything that needs people to settle is left open.
+
+| # | Finding | Sev | Status |
+|---|---|---|---|
+| U1 | **A new member finished the interview and landed on their own profile with no word about what happens next.** Buttons for Listen, Edit, Answer more, Redo, but nothing about People, Interested, or that matches are being looked for. The Matches tab explains it, but nothing sends them there. This is the moment after the most effort the site asks for. | High | **Fixed:** a "Your profile is ready" card, shown once right after the profile is written: press Interested on anyone you like (and your interest stays private unless they are interested too); we are also looking for matches and will text you, which can take a few days; two buttons, See people and My matches. It goes away when used. |
+| U2 | **A returning visitor had only a person icon to sign in.** Someone whose sign-in expired lands on the People page as a visitor. The only way in was an icon with no word (the "Already have a profile?" link only appears after tapping Join). | Medium | **Fixed:** a plain "Already a member? Sign in" line on the first page, with a big tap area. |
+| U3 | **Waiting screens gave no time.** "We are looking for your match. We will text you." and "Waiting for their answer": for how long? The real rules: a proposal is closed after **7 days** without an answer; matching runs hourly but a person with few new candidates can wait up to 3 days, and the supply is the limit. | Medium | **Fixed:** "This can take a few days."; "waiting for their answer, for up to 7 days"; "You have 7 days to answer." A test checks the 7 on the page equals the 7 in the matcher. |
+| U4 | **Sign-up is long before the first reward**: phone, code, name and password and age, optional photo, then up to 8 questions. Visitors do see people first, which is right. Whether it is too long cannot be told from the code. | Medium | **Open, on purpose.** Do not cut blind: the funnel panel (round 6) shows where people leave; the watch session shows why. |
+| U5 | **A first chat has no help starting.** The "what you have in common" line is shown on the proposal but not inside the chat, where a shy person most needs it. | Medium | **Open (product decision, role 4):** idea only, not built. |
+| U6 | **The chat uses the phone's own pop-up boxes** (Share my number, End chat, Block, Let's meet). They are familiar and safe, but I have heard that some apps' built-in browsers can block them, which would make a button seem dead. I could not check. | Medium | **Open: test it** (WhatsApp's and Facebook's own browsers) in the watch session. |
+| U7 | **"Interested" confirms only by the heart changing** (and a spoken "pressed" for screen readers). Is that enough, and do people understand the other person is not told? | Low | **Open: watch it** (task 6 in `UX-TEST.md`). |
+| U8 | **After "Answer more questions" or "Redo", the "Your profile is ready" card shows again.** It is shown after any interview, not only the first. | Low | Accepted: harmless, and it is still true. |
+| U9 | **Looked at and fine:** guests see people before joining; two ways to sign in (password or a code) with a clear way out of a forgotten password; the interview is saved on the phone and survives a reload; "Write my profile now" is always there, and after two answers the site writes the profile itself if the AI is slow; the progress bar on Matches; every irreversible action asks first; the privacy line over the people list; empty lists offer an invite; the "have you met yet?" check-in; error messages (round 11); the page is usable one-handed on a small phone (round 10). | | Checked. |
+
+**What changed in the code.** `public/index.html` (the sign-in line, the next-step card and its show/hide, the three waiting messages), `public/coach.css` (tap area for the new link), new `UX-TEST.md`, new `test/unit/ux.test.js`, `README.md`, this file. No server change, no new package, setting or database change; nothing new stored. Restart after deploying as always.
+
+**Checked.**
+- `npm test` against PostgreSQL 16: **278 passing** (was 271), also from a clean unpack of the new zip. 7 new quick tests in `test/unit/ux.test.js`.
+- **Old behaviour put back once: 8, all caught** (sign-in line removed, its tap area removed, the card without "a few days", the card always shown, never dismissed, the matches text without a time, the answer window not stated, and the page saying 7 days while the matcher says 10).
+- **A simulated browser (jsdom, not part of the project)** loaded the real page against the real site with seeded members: the new link is on the page and opens the sign-in form; a signed-in member who finishes an interview sees the card, pressing See people hides it and goes to People, a later normal sign-in does not show it; the Matches tab shows "You have 7 days to answer."; **no script errors**.
+
+**Not tested, say so plainly:** **any real person.** Everything above is my reading of the code; I have no evidence about how real members behave. **A real browser or phone** (jsdom does not draw anything, so how the new line and the card look is unseen: it uses the page's existing card and button styles, so it should match, but look once). The browser check in `test/a11y/` was not re-run (no browser could be installed); the new card is plain headings, text and links, and the quick accessibility tests still pass. **Whether "a few days" is true for you:** it follows from the matching rules (hourly, up to a 3-day wait when few new people are available, and supply), but with your real numbers it may be hours or more than a week: read the Waiting panel in the funnel after a few weeks and change the wording if it is wrong.
 
 **Changed:** see "What changed in the code".
