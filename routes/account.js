@@ -59,7 +59,7 @@ app.post('/api/account/delete',lim(10),wrap(async(q,s)=>{
 // A copy of what we hold about the member, as a file they can keep
 app.get('/api/account/export',lim(10),signedIn0,wrap(async(q,s)=>{
   const u=(await pool.query('select id,phone,name,age,gender,bio,tagline,town,religion,work,want_children,marry_when,public,matching,confirmed,created_at,profile_at,consent_at,consent_v,photo is not null as has_photo from users where id=$1',[q.me])).rows[0];
-  if(!u)return s.status(404).json({error:'No account.'});
+  if(!u)return s.status(404).json({error:'We could not find your account. Please sign in again.'});
   const liked=(await pool.query('select to_id,created_at from interests where from_id=$1',[q.me])).rows;
   const chats=(await pool.query('select m.id,m.created_at,m.connected_at,m.ended_at,m.status,(select u2.name from users u2 where u2.id=case when m.a=$1 then m.b else m.a end) as with_name from matches m where (m.a=$1 or m.b=$1) and m.connected_at is not null',[q.me])).rows;
   const sent=(await pool.query("select match_id,body,kind,at from messages where from_id=$1 and kind is distinct from 'photo' order by id",[q.me])).rows;

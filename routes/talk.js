@@ -5,7 +5,7 @@ module.exports=function(ctx){
 const {app,signedIn,wrap,pool,waiters,PHOTO_SECS,lim,mineMatch,ping,wake,person,text,MEET,matchSoon}=ctx;
 app.get('/api/talk',signedIn,wrap(async(q,s)=>{
   const m=(await pool.query('select * from matches where id=$1 and (a=$2 or b=$2)',[parseInt(q.query.id,10)||0,q.me])).rows[0];
-  if(!m||!m.connected_at)return s.status(404).json({error:'No chat here.'});
+  if(!m||!m.connected_at)return s.status(404).json({error:'This chat is not available any more.'});
   const mine=m.a===q.me;
   const sc=mine?'a_seen':'b_seen';
   await pool.query(`update matches set ${sc}=now() where id=$1 and (${sc} is null or ${sc}<now()-interval '15 seconds' or ${sc}<(select max(at) from messages where match_id=$1 and from_id<>$2))`,[m.id,q.me]);
@@ -16,7 +16,7 @@ app.get('/api/talk',signedIn,wrap(async(q,s)=>{
       const fin=()=>{if(done)return;done=true;clearTimeout(t);set.delete(fin);if(!set.size&&waiters.get(m.id)===set)waiters.delete(m.id);res()};const t=setTimeout(fin,20000);set.add(fin);q.on('close',fin)});
     ms=await load();
   }
-  const f=(await pool.query('select a_photo,b_photo,a_view_at,b_view_at,a_meet,b_meet,a_seen,b_seen,meet_at,ended_at,reported_at,coach_a,coach_b,coach_ok_a,coach_ok_b from matches where id=$1',[m.id])).rows[0];if(!f)return s.status(404).json({error:'No chat here.'}); // deleted while we waited
+  const f=(await pool.query('select a_photo,b_photo,a_view_at,b_view_at,a_meet,b_meet,a_seen,b_seen,meet_at,ended_at,reported_at,coach_a,coach_b,coach_ok_a,coach_ok_b from matches where id=$1',[m.id])).rows[0];if(!f)return s.status(404).json({error:'This chat is not available any more.'}); // deleted while we waited
   s.json({messages:ms.map(x=>({id:x.id,body:x.body,kind:x.kind||'text',mine:x.from_id===q.me,med:x.from_id==null,at:x.at})),read:mine?f.b_seen:f.a_seen,photo:{have:(await pool.query('select 1 from users where id=$1 and photo is not null',[q.me])).rowCount>0,mine:mine?f.a_photo:f.b_photo,theirs:mine?f.b_photo:f.a_photo,...(w=>({expired:w.left<=0&&w.on,left:Math.max(0,w.left)}))((vv=>vv?{on:true,left:Math.ceil(PHOTO_SECS+5-(Date.now()-new Date(vv))/1000)}:{on:false,left:0})(mine?f.a_view_at:f.b_view_at))},coach:{mine:!!(mine?f.coach_a:f.coach_b),theirs:!!(mine?f.coach_b:f.coach_a),okMine:!!(mine?f.coach_ok_a:f.coach_ok_b),okTheirs:!!(mine?f.coach_ok_b:f.coach_ok_a),note:(await pool.query('select id,kind from coach_digests where match_id=$1 and for_user=$2 order by id desc limit 1',[m.id,q.me])).rows[0]||null},iMeet:mine?f.a_meet:f.b_meet,meet_at:f.meet_at,closed:!!(f.ended_at||f.reported_at)});
 }));
 app.post('/api/talk',lim(60),signedIn,wrap(async(q,s)=>{

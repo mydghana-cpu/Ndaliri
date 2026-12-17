@@ -66,7 +66,7 @@ app.post('/api/coach/agree',lim(20),signedIn,wrap(async(q,s)=>{
 }));
 app.get('/api/coach/notes',signedIn,wrap(async(q,s)=>{
   const m=(await pool.query('select id,a,coach_a,coach_b,coach_ok_a,coach_ok_b,connected_at from matches where id=$1 and (a=$2 or b=$2)',[parseInt(q.query.id,10)||0,q.me])).rows[0];
-  if(!m||!m.connected_at)return s.status(404).json({error:'No chat here.'});
+  if(!m||!m.connected_at)return s.status(404).json({error:'This chat is not available any more.'});
   const mine=m.a===q.me;
   s.json({coach:{mine:!!(mine?m.coach_a:m.coach_b),theirs:!!(mine?m.coach_b:m.coach_a),okMine:!!(mine?m.coach_ok_a:m.coach_ok_b),okTheirs:!!(mine?m.coach_ok_b:m.coach_ok_a)},notes:(await pool.query('select id,kind,body,at from coach_digests where match_id=$1 and for_user=$2 order by id desc limit 8',[m.id,q.me])).rows});
 }));

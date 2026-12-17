@@ -1,6 +1,6 @@
 # N'Daliri review: STATUS BOARD (read this first)
 
-*Last updated: 17 December 2026, after Round 10 (role 10, accessibility). Any new chat: read this board, then the round sections below, before doing anything. When you finish a role, update this board, add a round section, and bump the test count.*
+*Last updated: 17 December 2026, after Round 11 (role 9, brand and copywriter). Any new chat: read this board, then the round sections below, before doing anything. When you finish a role, update this board, add a round section, and bump the test count.*
 
 ## How the work is done
 For each role: (1) review as that expert and write the findings with a severity; (2) build the fixes; (3) test against a real PostgreSQL (`TEST_DATABASE_URL`, see README), and put an old bug back once to confirm the tests can fail; (4) record what was **not** tested; (5) update this file and the zip. Anything marked **Lawyer** needs a Ghanaian lawyer. Anything marked **You** needs the owner, not code.
@@ -16,7 +16,7 @@ For each role: (1) review as that expert and write the findings with a severity;
 | 6 | Conversion and retention analyst | **Done** (round 6); C7, C8 open | C1 to C8, Round 6 |
 | 7 | UX researcher | Not started | |
 | 8 | Localization and language | **Done** (round 8): English only, decided; L8 open | L1 to L9, Round 8 |
-| 9 | Brand and copywriter | Not started | |
+| 9 | Brand and copywriter | **Done** (round 11); B6, B15 are the owner's | B1 to B16, Round 11 |
 | 10 | Accessibility specialist | **Done** (round 10); X8, X9, X10 open | X1 to X11, Round 10 |
 | 11 | Backend architect / SRE | **Done** (round 3); R9 is the owner's | R1 to R9 |
 | 12 | Performance engineer | **Done** (round 9); P5 is a watch item | P1 to P9, Round 9 |
@@ -25,10 +25,11 @@ For each role: (1) review as that expert and write the findings with a severity;
 | 15 | Payments and fintech | Not started (plans are switched off) | |
 | 16 | Operations and community manager | Not started | |
 
-**Agreed order:** 2, 3, 1, 14, 11, 13, 6, 5, 8, 12, 10 (all done), then **9**, 7, 4, 16, and 15 only when plans return.
+**Agreed order:** 2, 3, 1, 14, 11, 13, 6, 5, 8, 12, 10, 9 (all done), then 7, 4, 16, and 15 only when plans return.
 
 ## Open items inside finished roles
 - **Code, not yet built:** S4 (one admin key per admin, separate key for ID images, page the overview), S5 (move inline scripts out, use a nonce), Q4 (tests for photos, ID checks, coach, plans, pause and delete by member, browser screens), A7 (language: closed in round 8, English only).  (Moving the routes out of `server.js` was done in round 5.)
+- **You (owner), new in round 11:** ask a Dagbani speaker to confirm that N'Daliri means "my soulmate" and that it is spelt right, then decide whether to say so on the How it works page (B6); put a contact address that is not a personal Gmail in the privacy notice and the paused-account message (B15, same job as G7); read the first page once on your phone, and read two or three real AI interviews to see that the AI introduces itself (B9).
 - **You (owner), new in round 9:** after deploying, check that compression is on (`curl -sI -H "Accept-Encoding: br" https://your-address/ | grep -i content-encoding` should say `br`) and open the site once on a phone; keep an eye on P5 (the member list) once you pass about 10,000 members. Nothing to set.
 - **You (owner), new in round 8:** try the microphone button in the interview on a real phone once (it now listens for Ghanaian English first); ask your lawyer to look at the reworded privacy notice (wording only, meaning unchanged; no version bump needed unless the lawyer says so).
 - **You (owner), new in round 7:** the growth plan in Round 7 below (give each group its own tagged link, recruit the short side first, read the Growth table every two weeks); optionally set `SRC_TAGS` in Render; if you move to your own web address, change `og:url` and `og:image` in the page heads (G7).
@@ -37,7 +38,7 @@ For each role: (1) review as that expert and write the findings with a severity;
 - **Lawyer:** D3, D4, D5, D6 and the notice wording; the two new profile answers (round 4).
 
 ## Current state of the code
-Test run: `npm test` = **255 tests** (139 quick unit tests; the other 116 need a database and are skipped without one). Code layout: `server.js` (about 60 lines, wiring only), `lib/` (shared code, now including `compress.js`), `routes/` (one file per area); see README. Never tested: the real AI and Arkesel services, a real phone or a real screen reader (TalkBack, VoiceOver), Render, Node 20. Browser check (by hand, not in `npm test`): `test/a11y/`, see its README. Latest zip: `Ndaliri-reviewed-round10.zip`.
+Test run: `npm test` = **271 tests** (152 quick unit tests; the other 119 need a database and are skipped without one). Code layout: `server.js` (about 60 lines, wiring only), `lib/` (shared code, now including `compress.js`), `routes/` (one file per area); see README. Never tested: the real AI and Arkesel services, a real phone or a real screen reader (TalkBack, VoiceOver), Render, Node 20. Browser check (by hand, not in `npm test`): `test/a11y/`, see its README. Latest zip: `Ndaliri-reviewed-round11.zip`. The writing rules are in `BRAND.md`.
 
 ---
 
@@ -432,3 +433,39 @@ Two small additions, so that `stop()` no longer reaches into other parts' privat
 **Not tested, say so plainly:** **a real screen reader** (TalkBack on Android, VoiceOver on iPhone): I read the browser's accessibility tree, which is what they are given, but I did not listen to them; **a real phone**, including the on-screen keyboard covering the message box; **Windows high-contrast mode itself** (I emulated forced colours and saw the states hold, not on a real machine); Firefox and Safari (only Chromium; `inert` needs Chrome 102, Safari 15.5 or Firefox 112, on older phones the chat simply is not switched off behind and nothing else changes); the admin page beyond axe. **Please try it with TalkBack once** (Settings, Accessibility, TalkBack): open People, press Interested, open a chat and listen for the sender words. That is ten minutes and the best next check.
 
 **Changed:** `public/index.html`, `public/coach.js`, `public/coach.css`, new `test/unit/a11y.test.js`, new `test/a11y/` (`harness.js`, `check.py`, `run.sh`, `README.md`), `README.md`, `.gitignore`, this file.
+
+
+## Round 11. Brand and copywriter (role 9)
+
+**The aim:** read every word a member meets (the pages, the menu, the buttons, the error messages, the text messages, the first chat line, and the instructions that decide how the AI sounds) as someone who has to trust a stranger with a marriage search. The questions: does it say the same thing everywhere, can every promise be kept, and does it sound like one careful matchmaker? I did not rewrite the voice: round 8 already made the English plain (grade 5 to 7) and the texts and safety wording were mostly good. The problems were a few promises that were not quite true, a few places that said different things, and a few cold lines.
+
+| # | Finding | Sev | Status |
+|---|---|---|---|
+| B1 | **The Confirmed badge was described two ways, and one was untrue.** How it works and the profile dialog said "our team has spoken with this person". The badge dialog and privacy notice (correctly) say the team checks the Ghana Card against the name and photo. Nobody is spoken to. A trust badge that claims more than it did is the worst place for this. | High | **Fixed:** one meaning everywhere: "Our team checked this person's Ghana Card against their name and photo." (short form in the profile dialog.) |
+| B2 | **"Nobody sees your number"** on the first page. Not true: you can share it from a chat, and the meeting text carries both numbers. | High | **Fixed:** "Your number stays private until you choose to share it." |
+| B3 | **The invite message called N'Daliri "a safe place".** The Safety notice says the opposite ("we cannot make it impossible"). A friend forwarding this is making that promise for us. | Medium | **Fixed:** "a careful and private way to meet someone serious about marriage". |
+| B4 | **The first page never said "marriage".** "Serious and ready" is a good line, but ready for what? Only the hidden page data and the Terms said it. | Medium | **Fixed:** one plain line under the three steps: "For single people in Tamale and the Northern Region who want to marry." (kept in front of the English-only line). The headline is unchanged. |
+| B5 | **No search description on the home page** (only the preview card for WhatsApp). Search engines would pick any scrap of text. | Medium | **Fixed:** a description that says who it is for and what happens. |
+| B6 | **The meaning of the name is hidden.** The page data says N'Daliri means "my soulmate" in Dagbani; no member ever sees it. It is the best sentence the brand has. I cannot check Dagbani. | Medium | **Open (owner):** have a Dagbani speaker confirm the meaning and spelling, then add one line to How it works. Not changed. |
+| B7 | **Cold or code-word error messages** a member can reach: "No account." (data download), "No chat here." (a chat that is gone, three places), "Finish your own profile first, or this profile is no longer available." (two different problems in one line). | Medium | **Fixed:** each says what happened and what to do. Left alone on purpose: admin-only messages and ones only reachable by tampering ("Unknown item.", "Request blocked."). |
+| B8 | **The AI coach sat under "Help from our team".** The page promises a person behind the service, and here the AI was listed as "our team". | Medium | **Fixed:** the section is called "Help". Rule added to BRAND.md: "we" is the team, the AI is always called the AI. |
+| B9 | **The interview never said it was an AI.** The page says so, but the first bubble was a greeting and a question with nothing to show who was asking. | Medium | **Fixed:** the instructions now tell the AI to say in one short sentence, in its first message, that it is N'Daliri's AI matchmaker. (Tests prove the instruction is sent; I could not hear the real AI. See below.) |
+| B10 | **Texts.** Nearly all were already good (short, no names, say what to do). One was cold: "Your last match will not go ahead." | Low | **Fixed:** "Your last match did not work out this time. We will keep looking for you." |
+| B11 | **The first line in a new chat** was "Welcome, Ama and Kofi. You can chat here." It is the one moment both people have just said yes. | Low | **Improved:** "... You both said yes. Take your time, and share your number only when you are ready." (A short, true nudge that matches the safety advice.) |
+| B12 | **One action, three names.** Join, Build my profile, Create my profile. | Low | **Partly fixed:** How it works now ends with the same button as the home page ("Join N'Daliri. It is free."). Left: the sign-up heading "Build your profile" and the button "Create my profile", which name different steps. |
+| B13 | **Loose text outside paragraphs** at the end of the Safety and Terms notices (a sentence after `</p>`), so it did not get paragraph spacing. | Low | **Fixed.** No words changed. |
+| B14 | **No written rules for the voice.** Every earlier round added words in its own style. | Medium | **Fixed:** `BRAND.md`, one page: voice, what we may and may not promise, the words we use, buttons, errors, texts, the AI's voice. |
+| B15 | **The contact address is a personal Gmail** (`harrunalansah@gmail.com`), shown in the privacy notice and to paused members. People are asked to trust the service with an ID photo; a personal address looks less like a service. | Low | **Open (owner):** a dedicated address, ideally on your own domain (same job as G7). Not changed: I will not invent an address. |
+| B16 | **Looked at and fine:** the headline and title ("meet someone serious and ready"), the three steps, the privacy and safety wording (round 8 already simplified it; the Jubilee Park example is a good local touch), empty states, loading and slow-connection messages, report categories, the "Interested" privacy line, confirmations before ending a chat or blocking, the offline page, "bio" (common and clear in Ghana), British spelling (counselling, colour), the install help. | | Checked. |
+
+**Not reviewed:** the admin page (internal), the plan and payment wording (plans are switched off), and the coach and match-line instructions to the AI beyond the interview (they already follow the round 8 language rules).
+
+**What changed in the code.** `public/index.html` (B1 to B5, B8, B13), `public/how-it-works.html` (B1, B12), `routes/profiles.js` (B9), `routes/account.js`, `routes/talk.js`, `routes/coach.js`, `routes/matches.js` (B7, B10), `lib/chatcore.js` (B11), new `BRAND.md` (B14), new `test/unit/copy.test.js`, `test/e2e/e2e.test.js`, `README.md`, this file. No new package, setting or database change; nothing new stored. The privacy notice wording was **not** changed (so no lawyer step and no version bump). Pages are read at start-up, so restart after deploying as always.
+
+**Checked.**
+- `npm test` against PostgreSQL 16: **271 passing** (was 255). 13 new quick tests in `test/unit/copy.test.js` (one meaning for Confirmed, no "verified"; no "nobody sees your number" and no "safe place"; the invite keeps its tag; no loose text in the notices; the home page description; the marriage line; one name for the main action; the menu heading; the cold error messages are gone and every error starts with a capital and ends with a full stop; every fixed text fits 160 plain characters; `BRAND.md` exists) and 3 against the database (the AI introduces itself and still asks one question; a missing chat gets the new reply; the chat welcome line).
+- **Old wording put back once to see if the tests can fail: 16, all caught** (badge "spoken with" in both places, "nobody sees your number", "safe place", no description, marriage line removed, menu heading, how-it-works button, loose text in Safety, "No account.", "No chat here." in two files, the old match-ended text, a text longer than one message, the AI no longer introducing itself, the old chat welcome). Two of my first attempts did not count: one edit did not match the file (redone), and one used a text built from two pieces that the length check cannot read (redone with a real long text, caught). **Limit:** the length check reads fixed texts written as one piece; texts built with `${...}` (the meeting text, the plan texts) are checked only by the round 8 test that scans every text sent during the run.
+
+**Not tested, say so plainly:** **the first page and the menu in a browser** (I could not install a browser in this environment): the new line under the steps is plain text that wraps like the rest, but look at it once on a phone. **The real AI introducing itself**: the tests prove the instruction reaches it, not how it obeys; read two or three interviews. **Any member reading the words**: I am not a Tamale reader. Two or three members from different groups (a woman in her twenties, a man in his forties, someone who reads English slowly) reading the first page aloud would tell you more than I can. The quick `a11y` and wiring tests still pass, but the **browser check in `test/a11y/` was not run** this round (no browser); no markup it checks was changed except the menu heading text and two notice paragraphs.
+
+**Changed:** see "What changed in the code".

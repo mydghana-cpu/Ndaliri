@@ -149,7 +149,7 @@ describe('AI matching, chat, and the texts members receive',opts,()=>{
     assert.equal((await api('GET','/api/talk?id='+mid,{cookie:yaw.cookie})).status,404);
     await api('POST','/api/match/answer',{cookie:abena.cookie,body:{id:mid,yes:true}});
     const t=await waitFor(async()=>{const r=await api('GET','/api/talk?id='+mid+'&since=0',{cookie:yaw.cookie});return r.status===200&&r.json.messages.length?r.json:null});
-    assert.match(t.messages[0].body,/Welcome, Yaw and Abena/);assert.equal(t.messages[0].med,true)});
+    assert.match(t.messages[0].body,/Welcome, Yaw and Abena/);assert.match(t.messages[0].body,/You both said yes\. Take your time, and share your number only when you are ready\./);assert.equal(t.messages[0].med,true)});
   test('a stranger cannot read or write a chat they are not in',async()=>{
     const x=await signUp({name:'Nosy',gender:'man'});
     assert.equal((await api('GET','/api/talk?id='+mid,{cookie:x.cookie})).status,404);
@@ -633,6 +633,20 @@ describe('growth: link tags, supply read (role 5)',opts,()=>{
     assert.match(html,/location\.origin\+"\/\?s=m"/);assert.match(html,/\/api\/hello/)});
   test('the growth figures need the admin key',async()=>{
     const r=await api('GET','/api/admin/funnel?days=0');assert.equal(r.status,403)})});
+
+describe('Brand voice (role 9)',opts,()=>{
+  test('the interview tells the person at once that it is an AI, and still asks one question',async()=>{
+    const u=await signUp({name:'Voice',gender:'woman'});aiCalls.length=0;
+    assert.equal((await api('POST','/api/chat',{cookie:u.cookie,body:{messages:[]}})).status,200);
+    const sys=String(aiCalls.filter(c=>c.kind==='interview').pop().body.system);
+    assert.match(sys,/say in one short sentence that you are N'Daliri's AI matchmaker/);assert.match(sys,/Ask exactly one short question at a time/)});
+  test('a chat that is gone or never yours gets a person-sounding reply, not "No chat here."',async()=>{
+    const u=await signUp({name:'Lost',gender:'man'});
+    const r=await api('GET','/api/talk?id=999999',{cookie:u.cookie});
+    assert.equal(r.status,404);assert.equal(r.json.error,'This chat is not available any more.')});
+  test('the match-ended text is kind and says it will keep looking',async()=>{
+    const t=require('node:fs').readFileSync(path.join(__dirname,'..','..','routes','matches.js'),'utf8');
+    assert.match(t,/Your last match did not work out this time\. We will keep looking for you\./)})});
 
 describe('English only (role 8)',opts,()=>{
   const sent=async msg=>{const n=sms.length;await app.ctx.sms('233240000099',msg);return waitFor(()=>sms[n]).then(()=>sms[n].message)};

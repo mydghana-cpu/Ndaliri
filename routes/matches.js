@@ -42,7 +42,7 @@ app.post('/api/match/answer',lim(30),signedIn,wrap(async(q,s)=>{
   if(!q.body.yes){
     const r=await pool.query(`update matches set status='declined',declined_how='no',${ansCol}=coalesce(${ansCol},now()) where id=$1 and status='proposed' returning id`,[m.id]);
     await pool.query('delete from interests where from_id=$1 and to_id=$2',[q.me,otherId]);
-    if(r.rowCount&&otherYes)await text(await person(otherId),'Your last match will not go ahead. We will keep looking for you.','#match');
+    if(r.rowCount&&otherYes)await text(await person(otherId),'Your last match did not work out this time. We will keep looking for you.','#match');
     matchSoon();return s.json({ok:true});
   }
   const changed=await pool.query(`update matches set ${col}=true,${ansCol}=coalesce(${ansCol},now()) where id=$1 and status='proposed' and ${col} is not true returning id`,[m.id]);
@@ -81,7 +81,7 @@ app.post('/api/match/report',lim(10),signedIn,wrap(async(q,s)=>{
 app.post('/api/report',lim(10),signedIn,wrap(async(q,s)=>{
   const to=parseInt(q.body.id,10)||0,me=await person(q.me);
   const t=me&&me.bio&&(await pool.query('select 1 from users where id=$1 and id<>$2 and public and bio is not null and gender<>$3',[to,q.me,me.gender])).rows[0];
-  if(!t)return s.status(400).json({error:'Finish your own profile first, or this profile is no longer available.'});
+  if(!t)return s.status(400).json({error:'This profile is not available. If your own profile is not finished yet, please finish it first.'});
   const cat=catOf(q.body.category);
   const r=await pool.query('insert into reports(from_id,to_id,reason,category) values($1,$2,$3,$4) on conflict do nothing',[q.me,to,String(q.body.reason||'').slice(0,500),cat]);
   if(r.rowCount&&E.ADMIN_PHONE)await reportSms(cat);
