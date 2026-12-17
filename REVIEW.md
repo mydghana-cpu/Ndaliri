@@ -1,6 +1,6 @@
 # N'Daliri review: STATUS BOARD (read this first)
 
-*Last updated: 17 December 2026, after Round 6 (role 6, analytics). Any new chat: read this board, then the round sections below, before doing anything. When you finish a role, update this board, add a round section, and bump the test count.*
+*Last updated: 17 December 2026, after Round 7 (role 5, growth). Any new chat: read this board, then the round sections below, before doing anything. When you finish a role, update this board, add a round section, and bump the test count.*
 
 ## How the work is done
 For each role: (1) review as that expert and write the findings with a severity; (2) build the fixes; (3) test against a real PostgreSQL (`TEST_DATABASE_URL`, see README), and put an old bug back once to confirm the tests can fail; (4) record what was **not** tested; (5) update this file and the zip. Anything marked **Lawyer** needs a Ghanaian lawyer. Anything marked **You** needs the owner, not code.
@@ -12,10 +12,10 @@ For each role: (1) review as that expert and write the findings with a severity;
 | 2 | Security engineer | **Done** (round 1); S4, S5, S7, S8 open | S1 to S9 |
 | 3 | Data protection officer (Act 843) | **Done** (round 1); D5, D7 open; lawyer to confirm | D1 to D7 |
 | 4 | Product manager | Not started | |
-| 5 | Growth / marketplace strategist | First pass only (**next**) | "First pass" section; now has real numbers to work from (round 6) |
+| 5 | Growth / marketplace strategist | **Done** (round 7); G4, G5, G6, G7 open | G1 to G9, Round 7 |
 | 6 | Conversion and retention analyst | **Done** (round 6); C7, C8 open | C1 to C8, Round 6 |
 | 7 | UX researcher | Not started | |
-| 8 | Localization and language | First pass only | "First pass" section, A7 |
+| 8 | Localization and language | First pass only (**next**) | "First pass" section, A7 |
 | 9 | Brand and copywriter | Not started | |
 | 10 | Accessibility specialist | Not started | |
 | 11 | Backend architect / SRE | **Done** (round 3); R9 is the owner's | R1 to R9 |
@@ -25,16 +25,17 @@ For each role: (1) review as that expert and write the findings with a severity;
 | 15 | Payments and fintech | Not started (plans are switched off) | |
 | 16 | Operations and community manager | Not started | |
 
-**Agreed order:** 2, 3, 1, 14, 11, 13, 6 (all done), then **5, 8**, then 12, 10, 9, 7, 4, 16, and 15 only when plans return.
+**Agreed order:** 2, 3, 1, 14, 11, 13, 6, 5 (all done), then **8**, then 12, 10, 9, 7, 4, 16, and 15 only when plans return.
 
 ## Open items inside finished roles
 - **Code, not yet built:** S4 (one admin key per admin, separate key for ID images, page the overview), S5 (move inline scripts out, use a nonce), Q4 (tests for photos, ID checks, coach, plans, pause and delete by member, browser screens), A7 (language, belongs to role 8).  (Moving the routes out of `server.js` was done in round 5.)
+- **You (owner), new in round 7:** the growth plan in Round 7 below (give each group its own tagged link, recruit the short side first, read the Growth table every two weeks); optionally set `SRC_TAGS` in Render; if you move to your own web address, change `og:url` and `og:image` in the page heads (G7).
 - **You (owner), new in round 6:** read the new "Funnel and retention" panel on the admin page once a week (what to look at is in the Round 6 section); tell the lawyer about the new records in D8 below.
 - **You (owner):** R9 (paid Render database with backups, free uptime monitor on `/healthz`, health check path), D7 (register with the Data Protection Commission, name the responsible person, fill in the breach plan, set `PHOTO_KEY` and back it up), S7 (Render two-step sign-in, few people with access), set a low-balance alert in Arkesel, try the photo-change and browser screens on a phone once after deploying, decide whether to bump the privacy notice version.
 - **Lawyer:** D3, D4, D5, D6 and the notice wording; the two new profile answers (round 4).
 
 ## Current state of the code
-Test run: `npm test` = **189 tests** (97 quick unit tests; the other 92 need a database and are skipped without one). Code layout: `server.js` (about 55 lines, wiring only), `lib/` (shared code), `routes/` (one file per area); see README. Never tested: the real AI and Arkesel services, a real browser, Render, Node 20. Latest zip: `Ndaliri-reviewed-round6.zip`.
+Test run: `npm test` = **203 tests** (101 quick unit tests; the other 102 need a database and are skipped without one). Code layout: `server.js` (about 55 lines, wiring only), `lib/` (shared code), `routes/` (one file per area); see README. Never tested: the real AI and Arkesel services, a real browser, Render, Node 20. Latest zip: `Ndaliri-reviewed-round7.zip`.
 
 ---
 
@@ -276,3 +277,54 @@ Two small additions, so that `stop()` no longer reaches into other parts' privat
 **Not tested:** the panel in a real phone browser (the tables scroll sideways on a narrow screen; please look once), Render itself, Node 20, the real AI and Arkesel services. The daily counters use the database's date (UTC; Ghana is on the same time, so no difference for you).
 
 **D8 (Lawyer, low).** New records: when each member answered a proposal and wrote first (kept with the match, deleted with the account, in "Download my data"), and anonymous daily counters kept for 400 days. They serve the existing purpose (running the matching service), but the privacy notice's list of what is kept may want one sentence. Nothing is sent to any other company.
+
+
+---
+
+## Round 7. Growth and marketplace strategy (role 5)
+
+**The aim:** a two-sided service lives or dies on supply, so this round is about three questions: which side is short, which recruiting channel actually brings people, and what the owner should do next. Like round 6, it adds counts only: no tracking code, no cookies, nothing that identifies a person.
+
+| # | Finding | Sev | Status |
+|---|---|---|---|
+| G1 | **The site cannot see where visitors come from.** The security rules send no referrer (`Referrer-Policy: no-referrer`) and there is no analytics, so a church group, a radio mention and a WhatsApp forward all look the same. You could not tell which recruiting effort works. | Medium | **Fixed:** a link can carry a tag (`/?s=church`). First visits and sign-ups from each tag are counted as numbers. |
+| G2 | **The Invite a friend link was untagged**, so invites from members were invisible among everything else. | Medium | **Fixed:** it now carries the tag `m`. The panel shows how many came from members. |
+| G3 | **The short side was not named.** Round 6 shows ready men and women, but you had to compare the numbers yourself, and there was no weekly view of new men against new women. | Medium | **Fixed:** the panel says which side is short (at least 10 ready members and a gap of 1.5 to 1 or more), and lists new members by week and side. |
+| G4 | **Cold start.** With about 20 to 30 members the first problem is not growth but balance and density: too few of the short side, spread over too many towns. | High | **Owner (plan below).** Not code. |
+| G5 | **Balance by gating** (a waiting list for the bigger side, or a cap) would protect the short side's experience, but it turns people away and is a product and fairness decision. | Medium | **Open, not built.** Decide with role 4 (product) once the panel has a few weeks of data. First try the soft levers below. |
+| G6 | **Invite prompts appear only in the menu and on empty lists**, not at a moment of success (a chat has started, a couple agreed to meet). | Low | **Open** (role 7 and 9: where and how to ask). |
+| G7 | **The address.** `og:url` and `og:image` in the page heads are fixed to `ndaliri.onrender.com`; `SITE_URL` in `.env.example` is not used by any code. A shared link on a new domain would still preview the old address. A long `onrender.com` address also looks less trustworthy than your own, and I believe a free Render web service goes to sleep when idle, so the first person from a forwarded link can wait a long time (verify in Render; it is the same item as R9). | Low | **Open (owner).** |
+| G8 | The invite message is English only. | Low | Open, belongs to role 8. |
+| G9 | **Who invited whom** (a code per member) was considered and **decided against**: it would record in your database that person A brought person B, which is personal data about two people, to answer a question that group-level tags already answer. | Low | **Decided, not built.** |
+
+**What changed in the code.**
+- `lib/filters.js`: `srcTag` and `srcList` (the rule for which tags count). Tags are one short lowercase word. Only `m` and the tags in `SRC_TAGS` are kept; any other well-formed tag is counted as `other`, and anything that is not a plain short word is ignored, so nobody can flood the counters with made-up names. Default list: `church, mosque, alumni, youth, whatsapp, facebook, radio, poster, friend`.
+- New route `POST /api/hello` (limited to 60 an hour per IP, no sign-in needed): counts one first visit for a tag.
+- `POST /api/verify`: a new account adds a sign-up count under its tag and side (`src_signup:church:woman`). A returning member setting a new password is not counted. No tag is counted as `direct`.
+- `public/index.html`: the first time a phone opens a tagged link it sends the tag once and keeps it on the phone until sign-up, then removes it. The member's Invite link is `/?s=m`.
+- `lib/funnel.js` and `public/admin.html`: new part of the Funnel panel, "Growth": which side is short, new members by week and side, a table by tag (opened, men joined, women joined, joined per 10 opened) for the chosen period, and a list of ready-made links.
+- No new table or column. The counters use the existing `daily_counts` (day, name, number), kept 400 days. See `DATA-PROTECTION.md`.
+
+**Growth plan for the owner (not code; my suggestions, adjust to what you know on the ground).**
+1. **Tag every group you recruit from** and give each its own link: one for each church, mosque, alumni group, youth network, radio slot or poster. Copy the links from the Growth table. If you need more than the default tags, set `SRC_TAGS` in Render (short words, comma separated).
+2. **Recruit the short side first.** The panel names it. A person who joins and sees nobody to meet leaves, and tells friends. Do not push hard on the bigger side until the short side has caught up.
+3. **Use soft levers before any gate (G5).** Ask members of the bigger side to invite one person they trust from the short side; use "Invite a friend". Do not offer rewards for invites: they attract fake accounts and pressure people into inviting.
+4. **Go town by town.** Matching works on closeness, so 40 members in Tamale are worth more than 40 spread across the region. Say in your recruiting where you are live.
+5. **Every two weeks, read the Growth table.** Keep the one or two tags with the most joined per 10 opened and the better share of the short side; stop spending time on the tags that bring nobody. Judge only once a tag has about 20 or more opens; fewer is noise.
+6. **Watch cost.** "Codes per new member" (Week by week) times the price of one text is your sign-up text cost per member.
+
+**Limits of the numbers (be honest about these).**
+- A first visit is counted once per phone and only if the phone allows the browser to keep a small note. Someone who opens a link inside WhatsApp's own browser and signs up later in another browser is counted as `direct`. So tagged sign-ups are a **minimum**, and `direct` is partly hidden word of mouth.
+- Members who joined before this version have no tag. Everything starts from the day you deploy it.
+- Per-side sign-up counts per tag per day can be tiny (one person). They hold no identity, but do not share them outside the team.
+
+**Checked.**
+- `npm test` against a real PostgreSQL 16: **203 passing, three runs in a row** (was 189). 14 new tests: tag rules (unit), counting, unlisted and junk tags, made-up-tag flooding, sign-ups by tag and side, returning member, counters hold numbers only, sources in the report, period, short-side rule, paused member not counted as ready, weekly joins, the invite link, admin key. The route list in the wiring test now has `POST /api/hello` (66 routes).
+- **Old bugs put back once:** any tag accepted (caught), returning member counted as new (caught), short-side rule loosened (caught), invite link without its tag (caught), period ignored in the sources table (caught). One of my own new tests was found to be timing-dependent (the counters are written just after the reply) and was fixed to wait for all four counters.
+- The real admin page code was run in a simulated browser against four invented sign-ups: the Growth part drew, and the figures matched.
+
+**Not tested:** the panel and tagged links on a real phone, WhatsApp's own browser, how a link with `?s=m` previews in a WhatsApp chat (it should show the same card as the plain address), Render, Node 20, the real AI and Arkesel services.
+
+**D8 (Lawyer, low), extended.** The privacy notice's list of what is kept may also want one sentence: "we count, without identifying anyone, which kind of link people used to find us."
+
+**Changed:** `lib/filters.js`, `lib/funnel.js`, `routes/auth.js`, `public/index.html`, `public/admin.html`, tests (`test/unit/filters.test.js`, `test/unit/wiring.test.js`, `test/e2e/e2e.test.js`, `test/e2e/helpers.js`), `.env.example`, `README.md`, `DATA-PROTECTION.md`, this file. New setting (optional): `SRC_TAGS`.

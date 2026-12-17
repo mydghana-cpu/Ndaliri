@@ -65,7 +65,7 @@ See `REVIEW.md` for the findings. Code changes in this round:
 
 ## Tests
 - `npm run test:unit` runs the quick tests (no database needed).
-- `npm test` also runs the end-to-end tests if `TEST_DATABASE_URL` points to a Postgres database that can be wiped, for example
+- `npm test` (203 tests since round 7) also runs the end-to-end tests if `TEST_DATABASE_URL` points to a Postgres database that can be wiped, for example
   `TEST_DATABASE_URL=postgres://user@localhost/ndaliri_test npm test`. **Every table in that database is deleted at the start of a run**, so never point it at the real one.
   They use a pretend text service and a pretend AI, so they cost nothing and send nothing.
 - **Where the code is** (since round 5): `server.js` only starts the site and wires the parts together. Shared code is in `lib/` (`core` database, limits and sign-in cookie; `services` texts and AI; `plans`; `photos`; `chatcore` live chat; `coachlib`; `matcher` the hourly matching run and the daily reading; `migrate` the database tables; `funnel` the admin funnel report; `filters` and `matching` the pure rules). The routes are in `routes/`, one file per area: `auth`, `account`, `profiles`, `matches`, `talk`, `photos`, `requests`, `plans`, `coach`, `admin`. Every part is a function that takes `ctx` (the shared toolbox); `test/unit/wiring.test.js` checks that every name a part asks for exists and that every route is registered.
@@ -86,3 +86,6 @@ See `REVIEW.md`. In short: `/api/match` is one database query; the admin overvie
 ## Review round 6 (funnel and retention, role 6)
 - Admin page, new panel **Funnel and retention**: where members drop off (men and women apart), who is waiting for a first proposal, what happens to proposals, whether chats get going, whether members come back, and a week-by-week table. Counts only; there is no tracking code.
 - New database records: six timestamp columns on `matches` and a tiny `daily_counts` table (day, name of the counter, number). `npm test` now runs **189 tests**.
+
+## Review round 7 (growth)
+- Links can carry a tag, like `https://yoursite/?s=church`. Each first visit and each sign-up from a tag is counted as a number (sign-ups also by man or woman); the admin page shows them under "Growth" with a list of ready-made links. The list of tags is `SRC_TAGS` (a comma list of short words; anything not on it counts as "other"). `m` is the link members share with "Invite a friend". New route: `POST /api/hello`. The same panel says which side (men or women) is short.

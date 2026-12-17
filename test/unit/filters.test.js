@@ -66,3 +66,15 @@ describe('optional profile answers',()=>{
   const F=require('../../lib/filters');
   test('children answer keeps only yes, no or open',()=>{for(const v of ['yes','no','open'])assert.equal(F.kids(v),v);for(const v of ['maybe','YES','constructor','__proto__','',null,undefined,5,['yes']])assert.equal(F.kids(v),null)});
   test('marriage answer keeps only this_year, soon or later',()=>{for(const v of ['this_year','soon','later'])assert.equal(F.when(v),v);for(const v of ['now','1-2 years','constructor','',null,undefined,{},['soon']])assert.equal(F.when(v),null)})});
+
+describe('srcTag (growth link tags)',()=>{
+  const env={SRC_TAGS:'church, Mosque,alumni'};
+  test('a tag on the list is kept (case ignored), "m" always works',()=>{
+    assert.equal(F.srcTag('church',env),'church');assert.equal(F.srcTag('  MOSQUE ',env),'mosque');assert.equal(F.srcTag('m',env),'m');assert.equal(F.srcTag('m',{SRC_TAGS:'church'}),'m')});
+  test('a well-formed tag that is not on the list counts as "other"',()=>{assert.equal(F.srcTag('tiktok',env),'other');assert.equal(F.srcTag('direct',env),'other');assert.equal(F.srcTag('other',env),'other')});
+  test('nothing, or something that is not a plain short word, is ignored',()=>{
+    for(const bad of [undefined,null,'',' ',42,{},['church'],'church;drop table','a b','a'.repeat(17),'ch/urch','<script>','é'])assert.equal(F.srcTag(bad,env),null,String(bad))});
+  test('the list is bounded and cleaned',()=>{
+    const l=F.srcList({SRC_TAGS:Array.from({length:80},(_,i)=>'t'+i).join(',')+',bad tag,,m,other,direct,t1'});
+    assert.ok(l.length<=30);assert.equal(l[0],'m');assert.equal(new Set(l).size,l.length);assert.ok(!l.includes('other')&&!l.includes('direct')&&!l.includes('bad tag'));
+    assert.ok(F.srcList({}).includes('church'),'a default list exists')})});

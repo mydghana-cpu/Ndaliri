@@ -82,5 +82,6 @@ Safe browser headers; writes from other websites refused; red admin warning for 
 
 ## Added in review round 6
 - **Funnel and retention page for the team**: made only from counts. New records: when each member answered a proposal and wrote first in a chat, when numbers were swapped, and whether a proposal ended as a "no" or as "no answer" (all kept with the match, deleted with the account). A small table of daily counters (a day, the name of a counter, a number) holds no member id and no phone number and is deleted after 400 days.
+- **Where members come from (growth, round 7)**: a link such as `/?s=church` is counted as a number (per day, per tag, and for sign-ups also per side, man or woman) in the same daily counters. No cookie, no IP address and no member id is stored for it; the tag is kept on the member's phone only until they sign up, then removed. Only tags on the owner's list are kept (everything else is counted as "other"). The same 400-day deletion applies. A member is never told, and the team cannot see, which tag a given person came from.
 - **Download my data** now includes the member's own answer time and first-message time for each match, but not the other person's.
 - No analytics company is used and no tracking code was added.

@@ -49,6 +49,7 @@ const ROUTES=[
   "POST /api/consent",
   "POST /api/details",
   "POST /api/gender",
+  "POST /api/hello",
   "POST /api/idcheck",
   "POST /api/interest",
   "POST /api/login",

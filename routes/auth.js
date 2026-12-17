@@ -1,7 +1,7 @@
 // Routes: auth. Moved out of server.js unchanged; see REVIEW.md ("Round 5").
 const crypto=require('crypto');
 const E=process.env;
-const {phoneOf,goodName}=require('../lib/filters');
+const {phoneOf,goodName,srcTag}=require('../lib/filters');
 module.exports=function(ctx){
 const {app,mkLim,byIp,limPhone,wrap,pool,sign,sms,count,pwOk,hashPw,setSess,okPw,uid}=ctx;
 app.post('/api/otp',mkLim(+E.OTP_IP_HOURLY||20,byIp,{windowMs:3600000}),limPhone(8),wrap(async(q,s)=>{
@@ -20,6 +20,8 @@ app.post('/api/otp',mkLim(+E.OTP_IP_HOURLY||20,byIp,{windowMs:3600000}),limPhone
   count('code_sent');
   s.json({ok:true});
 }));
+// A visitor arrived by a tagged link (/?s=church). Counted once per phone, as a number only: no cookie, no address, no member.
+app.post('/api/hello',mkLim(60,byIp,{windowMs:3600000}),wrap(async(q,s)=>{const t=srcTag(q.body&&q.body.s);if(t)count('src_visit:'+t);s.json({ok:true})}));
 // Step 2 of sign-up: check the code early, so a wrong code is caught before the member types their details. The code stays valid for the final step.
 app.post('/api/otp/peek',limPhone(15),wrap(async(q,s)=>{
   const p=phoneOf(q.body.phone);if(!p)return s.status(400).json({error:'Enter a Ghana phone number, like 024 123 4567.'});
@@ -35,7 +37,8 @@ app.post('/api/verify',limPhone(12),wrap(async(q,s)=>{
   const badCode=await otpTry(p,code,5,true);if(badCode)return s.status(400).json({error:badCode});
   if((await pool.query('select 1 from blocked where phone=$1',[sign('blocked'+p)])).rowCount)return s.status(403).json({error:'This number cannot be used to join. Please contact us.'});
   const u=(await pool.query(`insert into users(phone,name,age,lang,gender,pw,setup,public,matching,consent_at,consent_v) values($1,$2,$3,$4,$5,$6,true,true,true,now(),'2026-12') on conflict(phone) do update set confirmed=users.confirmed and users.name=$2 and users.age=$3,name=$2,age=$3,lang=$4,gender=coalesce(users.gender,$5),pw=$6,pw_fails=0,pw_lock=null,consent_at=now(),consent_v='2026-12',sess=users.sess+1,last_seen=now(),inactive_warned=null returning id,bio,sess,(xmax=0) as fresh`,[p,n,a,lang,gender,await hashPw(q.body.password)])).rows[0];
-  if(u.fresh)count('signup'); // a new account, not a returning member setting a new password
+  if(u.fresh){count('signup'); // a new account, not a returning member setting a new password
+    count('src_signup:'+(srcTag(q.body.s)||'direct')+':'+gender)} // where they came from and which side they are: counted together, no member id
   setSess(s,u.id,q.body.remember!==false,u.sess);
   s.json({ok:true,bio:u.bio});
 }));

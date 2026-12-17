@@ -574,6 +574,64 @@ describe('funnel, retention and daily counters (role 6)',opts,()=>{
     await q('truncate users cascade');await q("delete from daily_counts where k<>'tracking_started'");
     const f=await funnel(30);assert.equal(f.members.all.signed_up,0);assert.deepEqual(f.waiting,{});assert.equal(f.proposals.proposed,0);assert.equal(f.firstProposal.medianHours,null);assert.deepEqual(f.cohorts,[]);assert.deepEqual(f.weeks,[])})});
 
+describe('growth: link tags, supply read (role 5)',opts,()=>{
+  const key=async k=>(await q("select coalesce(sum(n),0)::int n from daily_counts where k=$1",[k])).rows[0].n;
+  const funnel=async(days=0)=>(await api('GET','/api/admin/funnel?days='+days,{headers:ADMIN})).json;
+  const hello=s=>api('POST','/api/hello',{body:{s}});
+  const BIO='I am a gentle, hardworking person who loves family, faith and cooking.';
+  const L='abcdefghijklmnop';
+  const member=async(name,gender)=>{const u=await signUp({name,gender,age:30});await api('POST','/api/bio',{cookie:u.cookie,body:{bio:BIO}});return u};
+  before(async()=>{await q('truncate users cascade');await q("delete from daily_counts where k<>'tracking_started'")});
+
+  test('a tagged link is counted; an unlisted tag goes to "other"; junk is ignored',async()=>{
+    assert.equal((await hello('church')).status,200);assert.equal((await hello('CHURCH')).status,200);assert.equal((await hello('m')).status,200);assert.equal((await hello('tiktok')).status,200);
+    for(const bad of ['','a b','x;drop table users','a'.repeat(40),null,42,undefined])assert.equal((await hello(bad)).status,200);
+    await waitFor(async()=>(await key('src_visit:church'))===2);
+    assert.equal(await key('src_visit:m'),1);assert.equal(await key('src_visit:other'),1);
+    assert.equal((await q("select count(*)::int n from daily_counts where starts_with(k,'src_visit:')")).rows[0].n,3,'only three counters exist: nothing from the junk')});
+  test('made-up tags cannot flood the counters',async()=>{
+    for(let i=0;i<25;i++)await hello('flood'+i);
+    await waitFor(async()=>(await key('src_visit:other'))===26);
+    assert.equal((await q("select count(*)::int n from daily_counts where starts_with(k,'src_visit:')")).rows[0].n,3)});
+  test('a sign-up is counted under its tag and its side; no tag is "direct"; a returning member is not counted again',async()=>{
+    const a=await signUp({name:'FromChurch',gender:'woman',s:'church'});
+    await signUp({name:'FromMember',gender:'man',s:'m'});await signUp({name:'Typed',gender:'man'});await signUp({name:'Odd',gender:'woman',s:'unknownthing'});
+    await waitFor(async()=>(await key('src_signup:direct:man'))+(await key('src_signup:church:woman'))+(await key('src_signup:m:man'))+(await key('src_signup:other:woman'))===4);
+    assert.equal(await key('src_signup:church:woman'),1);assert.equal(await key('src_signup:m:man'),1);assert.equal(await key('src_signup:other:woman'),1);
+    await signUp({name:'FromChurch',gender:'woman',phone:a.phone,s:'church'});await sleep(200);
+    assert.equal(await key('src_signup:church:woman'),1,'the same number again is a returning member, not a new sign-up')});
+  test('the counters hold numbers only: a tag, a side and a count, never a member',async()=>{
+    const rows=(await q("select k from daily_counts where k like 'src\\_%'")).rows.map(r=>r.k);assert.ok(rows.length>=6);
+    for(const k of rows)assert.match(k,/^src_(visit:[a-z0-9]+|signup:[a-z0-9]+:(man|woman))$/,k)});
+  test('the report lists sources with men and women apart, and the link list',async()=>{
+    const g=(await funnel(0)).growth;const by=Object.fromEntries(g.sources.map(r=>[r.tag,r]));
+    assert.deepEqual(by.church,{tag:'church',visits:2,men:0,women:1});assert.deepEqual(by.m,{tag:'m',visits:1,men:1,women:0});
+    assert.deepEqual(by.direct,{tag:'direct',visits:0,men:1,women:0});assert.equal(by.other.visits,26);
+    assert.ok(g.sources.findIndex(r=>r.visits===26)>=0);assert.equal(g.tags[0],'m');assert.ok(g.tags.includes('church'))});
+  test('the period limits the sources; a bad period falls back to 30 days',async()=>{
+    await q("insert into daily_counts(day,k,n) values(current_date-60,'src_signup:radio:woman',4)");
+    const has=async d=>(await funnel(d)).growth.sources.some(r=>r.tag==='radio');
+    assert.equal(await has(30),false);assert.equal(await has(90),true);assert.equal(await has(0),true);assert.equal(await has('1;drop table users'),false);
+    await q("delete from daily_counts where k='src_signup:radio:woman'")});
+  test('which side is short: needs 10 ready members, and a 1.5 to 1 gap',async()=>{
+    await q('truncate users cascade');
+    const s0=(await funnel(0)).growth.supply;assert.equal(s0.short,null);assert.deepEqual(s0.ready,{man:0,woman:0});
+    for(let i=0;i<4;i++)await member('Man'+L[i],'man');for(let i=0;i<2;i++)await member('Woman'+L[i],'woman');
+    assert.equal((await funnel(0)).growth.supply.short,null,'six members are too few to say');
+    for(let i=4;i<8;i++)await member('Man'+L[i],'man');
+    let s=(await funnel(0)).growth.supply;assert.deepEqual(s.ready,{man:8,woman:2});assert.equal(s.short,'woman');assert.equal(s.ratio,4);
+    for(let i=2;i<8;i++)await member('Woman'+L[i],'woman');
+    s=(await funnel(0)).growth.supply;assert.deepEqual(s.ready,{man:8,woman:8});assert.equal(s.short,null);assert.equal(s.ratio,1)});
+  test('a paused or matching-off member is not counted as ready; the weekly joins split by side',async()=>{
+    const id=(await q("select id from users where name='Mana'")).rows[0].id;await q('update users set matching=false where id=$1',[id]);
+    assert.equal((await funnel(0)).growth.supply.ready.man,7);
+    const j=(await funnel(0)).growth.joins;assert.equal(j[0].men,8);assert.equal(j[0].women,8)});
+  test('the invite link members share carries the "m" tag',async()=>{
+    const html=require('node:fs').readFileSync(path.join(__dirname,'..','..','public','index.html'),'utf8');
+    assert.match(html,/location\.origin\+"\/\?s=m"/);assert.match(html,/\/api\/hello/)});
+  test('the growth figures need the admin key',async()=>{
+    const r=await api('GET','/api/admin/funnel?days=0');assert.equal(r.status,403)})});
+
 describe('process roles',opts,()=>{
   const run=(role,port)=>spawn(process.execPath,['server.js'],{cwd:path.join(__dirname,'..','..'),env:{...process.env,ROLE:role,PORT:String(port),DATABASE_URL:H.URL_},stdio:['ignore','pipe','pipe']});
   const get=async port=>{try{return(await fetch('http://127.0.0.1:'+port+'/healthz')).status}catch(e){return 'down'}};

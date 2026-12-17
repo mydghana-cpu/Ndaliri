@@ -442,6 +442,8 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 const $=s=>document.querySelector(s);
 let autoDone=false,moreMode=false,wantFin=false,hist=[],busy=false,bio="",pubFlag=false;
 const api=async(p,b,wait=70000)=>{const r=await fetch(p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{}),signal:AbortSignal.timeout(wait)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Something went wrong. Please try again.");return j};
+// Where did this visitor come from? A link like /?s=church is counted once on this phone, as a number only (no cookie, nothing about the person).
+try{const sp=(new URLSearchParams(location.search).get("s")||"").toLowerCase();if(/^[a-z0-9]{1,16}$/.test(sp)&&!localStorage.getItem("nd_src")){localStorage.setItem("nd_src",sp);fetch("/api/hello",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({s:sp})}).catch(()=>{})}}catch(e){}
 const say=(t,c)=>{const d=document.createElement("div");d.className="b "+c;d.textContent=t;$("#log").append(d);d.scrollIntoView({block:"nearest"});if(c==="ai")aiSaid(t)};
 // progress line and quick answers
 const CHIPS=[[/faith|relig|muslim|christian|pray|church|mosque/i,["I am Muslim","I am Christian","I follow traditional beliefs"]],[/children|kids/i,["I want children","I already have children","I am not sure yet"]],[/where.*(from|live)|which town|your town|hometown/i,["I live in Tamale","I am from Tamale"]]];
@@ -698,7 +700,7 @@ $("#details").addEventListener("submit",async e=>{e.preventDefault();const n=$("
  if(!(a>=22&&a<=45)){$("#e6").textContent="N'Daliri is for people aged 22 to 45.";return}
  if($("#pw").value.length<8){$("#e6").textContent="Choose a password of at least 8 characters.";return}
  $("#e6").textContent="";$("#dgo").disabled=true;
- try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done");pubFlag=true;setAuto(true);const r=await api("/api/verify",{phone:$("#ph").value,code:$("#code").value,name:n,age:a,gender:$("#gender").value,password:$("#pw").value});
+ try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done");pubFlag=true;setAuto(true);let src;try{src=localStorage.getItem("nd_src")||undefined}catch(e){}const r=await api("/api/verify",{phone:$("#ph").value,code:$("#code").value,name:n,age:a,gender:$("#gender").value,password:$("#pw").value,s:src});try{localStorage.removeItem("nd_src")}catch(e){}
   if(r.bio){bio=r.bio;show(n,a)}else photoStep()
  }catch(x){$("#e6").textContent=x.message}
  $("#dgo").disabled=false});
@@ -761,7 +763,7 @@ async function openPerson(p){try{if(p.town===undefined&&p.work===undefined){cons
  history.pushState({person:p.id},"");d.showModal();d.scrollTop=0}
 addEventListener("popstate",()=>{const d=$("#person");if(d.open)d.close()});
 $("#person").addEventListener("cancel",e=>{e.preventDefault();history.back()});$("#person").addEventListener("close",stopSpeech);
-const inviteText="Join me on N'Daliri, a safe place to meet someone serious about marriage in Tamale and the Northern Region: "+location.origin;
+const inviteText="Join me on N'Daliri, a safe place to meet someone serious about marriage in Tamale and the Northern Region: "+location.origin+"/?s=m";
 function invite(){if(navigator.share){navigator.share({text:inviteText}).catch(()=>{})}else window.open("https://wa.me/?text="+encodeURIComponent(inviteText),"_blank","noopener")}
 function invitePrompt(box){const d=el(box,"div","fcard2");el(d,"h4","","More people are on the way");el(d,"p","","New people join every week. Invite a friend you trust to get things started.");const b=el(d,"button","btn alt","Invite a friend on WhatsApp");b.type="button";b.onclick=invite}
 function card(box,p,me){

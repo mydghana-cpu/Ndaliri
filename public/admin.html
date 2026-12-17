@@ -144,6 +144,18 @@ function renderFunnel(F){
  if(!F.weeks.length)box.append(el("p","Nothing recorded yet. The counters fill in as people use the site, and a reading of the whole site is taken once a day.","sub"));
  else box.append(table("From the daily counters. The current week is not finished.",["Week of","Looked at cards","Codes texted","New members","Codes per new member","Left","Members","Active last 7 days","Men ready","Women ready"],F.weeks.map(w=>[w.week,n(w.guests),n(w.codes),n(w.signups),w.signups?(Math.round(10*w.codes/w.signups)/10):"–",n(w.deleted),w.members==null?"–":n(w.members),w.active7==null?"–":n(w.active7),w.ready_men==null?"–":n(w.ready_men),w.ready_women==null?"–":n(w.ready_women)])));
  box.append(el("p","\"Codes per new member\" times the price of one text is what each new member costs you in sign-in texts. Many codes per member means people are stumbling on the sign-up step.","sub muted"));
+ const G=F.growth;box.append(el("strong","Growth: which side is short, and where members come from"));
+ const rd=G.supply.ready;
+ box.append(el("p","Ready to be matched now: "+n(rd.man)+" men and "+n(rd.woman)+" women"+(G.supply.ratio?" (about "+G.supply.ratio+" to 1)":"")+". "+(G.supply.short?"There are far fewer "+(G.supply.short==="woman"?"women":"men")+". Recruit "+(G.supply.short==="woman"?"women":"men")+" first, and ask the other side to invite them.":(rd.man+rd.woman<10?"Too few members to say which side is short.":"The two sides are close to balanced.")),"sub"));
+ if(!G.joins.length)box.append(el("p","Nobody has joined in the last 12 weeks.","sub"));
+ else box.append(table("New members by week and side (only members who still have an account).",["Week of","Men","Women"],G.joins.map(j=>[j.week,n(j.men),n(j.women)])));
+ if(!G.sources.length)box.append(el("p","No tagged link has been opened and no sign-up has been counted in this period yet.","sub"));
+ else{const nm={m:"Shared by a member (menu, Invite a friend)",direct:"No tag (typed the address, or an old link)",other:"A tag that is not on your list"};
+  box.append(table("By link tag, for this period. Opened = phones that opened a tagged link for the first time. Joined = new accounts that came from that tag.",["Tag","Opened","Men joined","Women joined","Joined per 10 opened"],G.sources.map(r=>[nm[r.tag]?[r.tag,nm[r.tag]]:r.tag,r.tag==="direct"?"–":n(r.visits),n(r.men),n(r.women),r.tag==="direct"||!r.visits?"–":(Math.round(100*(r.men+r.women)/r.visits)/10)])))}
+ box.append(el("p","Give each group you recruit from its own link, so you can see which one works. Copy a link below and send it only to that group.","sub muted"));
+ const lk=el("div",null,"ftw"),ltb=el("table",null,"ft");ltb.append(el("caption","Links to share (tags come from SRC_TAGS in Render; the first one is what Invite a friend uses)."));const lb=el("tbody");
+ G.tags.forEach(t=>{const tr=el("tr");tr.append(el("th",t),el("td",location.origin+"/?s="+t));lb.append(tr)});ltb.append(lb);lk.append(ltb);box.append(lk);
+ box.append(el("p","Tags are counted as numbers only, per day, with no member behind them. A member never sees which tag they came from. Opened is counted once per phone, so a member who opens a link again is not counted twice.","sub muted"));
  box.append(el("p","Limits to remember: only members who still have an account are counted (a member who deletes their account disappears from every figure). \"Seen\" is the last day someone opened the site, so it shows who is still around, not how often. Nothing here tracks individuals: there is no tracking code, only counts.","sub muted"))}
 function render(){
  const {users,matches}=data,by=new Map(users.map(u=>[u.id,u])),C=data.counts,pct=(n,d)=>d?Math.round(100*n/d)+"%":"0%";
