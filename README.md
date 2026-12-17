@@ -65,7 +65,7 @@ See `REVIEW.md` for the findings. Code changes in this round:
 
 ## Tests
 - `npm run test:unit` runs the quick tests (no database needed).
-- `npm test` (203 tests since round 7) also runs the end-to-end tests if `TEST_DATABASE_URL` points to a Postgres database that can be wiped, for example
+- `npm test` also runs the end-to-end tests if `TEST_DATABASE_URL` points to a Postgres database that can be wiped, for example
   `TEST_DATABASE_URL=postgres://user@localhost/ndaliri_test npm test`. **Every table in that database is deleted at the start of a run**, so never point it at the real one.
   They use a pretend text service and a pretend AI, so they cost nothing and send nothing.
 - **Where the code is** (since round 5): `server.js` only starts the site and wires the parts together. Shared code is in `lib/` (`core` database, limits and sign-in cookie; `services` texts and AI; `plans`; `photos`; `chatcore` live chat; `coachlib`; `matcher` the hourly matching run and the daily reading; `migrate` the database tables; `funnel` the admin funnel report; `filters` and `matching` the pure rules). The routes are in `routes/`, one file per area: `auth`, `account`, `profiles`, `matches`, `talk`, `photos`, `requests`, `plans`, `coach`, `admin`. Every part is a function that takes `ctx` (the shared toolbox); `test/unit/wiring.test.js` checks that every name a part asks for exists and that every route is registered.
@@ -89,3 +89,6 @@ See `REVIEW.md`. In short: `/api/match` is one database query; the admin overvie
 
 ## Review round 7 (growth)
 - Links can carry a tag, like `https://yoursite/?s=church`. Each first visit and each sign-up from a tag is counted as a number (sign-ups also by man or woman); the admin page shows them under "Growth" with a list of ready-made links. The list of tags is `SRC_TAGS` (a comma list of short words; anything not on it counts as "other"). `m` is the link members share with "Invite a friend". New route: `POST /api/hello`. The same panel says which side (men or women) is short.
+
+## Review round 8 (language)
+- **N'Daliri is English only, by decision.** The site, the AI interview, texts and notices are all in English. The chat filters (phone numbers, money, links) understand Ghanaian English ("double five", "dash me", "load my phone") but work in English only. Texts are sent in plain characters (a Twi letter in a name becomes a plain one in the text), so a message stays one part. The microphone listens for Ghanaian English first. `npm test` runs 216 tests.

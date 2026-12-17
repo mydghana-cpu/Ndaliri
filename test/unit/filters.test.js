@@ -78,3 +78,24 @@ describe('srcTag (growth link tags)',()=>{
     const l=F.srcList({SRC_TAGS:Array.from({length:80},(_,i)=>'t'+i).join(',')+',bad tag,,m,other,direct,t1'});
     assert.ok(l.length<=30);assert.equal(l[0],'m');assert.equal(new Set(l).size,l.length);assert.ok(!l.includes('other')&&!l.includes('direct')&&!l.includes('bad tag'));
     assert.ok(F.srcList({}).includes('church'),'a default list exists')})});
+
+describe('English as Ghanaians write and say it (role 8)',()=>{
+  test('"double", "triple" and "nought" inside a spelled-out phone number are caught',()=>{
+    for(const t of ['two four one double two three four five six','zero two four triple five one two three','call oh double four one two three four five six','nought two four treble five one two three','oh two four double-five one two three four','Two Four One DOUBLE Two Three Four Five Six'])assert.equal(F.numberish(t),true,t)});
+  test('ordinary talk with those words is not blocked',()=>{
+    for(const t of ['double room at the hotel','we could triple the effort','I have two sisters and three brothers, five nieces','call me tomorrow at six','I was born in 1993 and I am 32','three three double two','my sister lives at 24 Hospital Road, 2 blocks away'])assert.equal(F.chatBlock(t),null,t)});
+  test('Ghanaian ways of asking for money are caught',()=>{
+    for(const t of ['dash me small something','please load me some credit','load my phone with 10 cedis','can you help me with some money','buy me credit','buy me data','send me small something for chop','borrow me 50','dash me 20','I need small help urgently with my hospital bill','top up my phone','send me data bundle','i need credit','kindly send me airtime','LOAD ME CREDIT'])assert.equal(F.moneyAsk(t),true,t)});
+  test('friendly talk that uses the same words is not blocked',()=>{
+    for(const t of ['my friend dash me a gift','dash me some jollof','we can load the car and go','help me save money for a house','send me data on your work please','I will buy me a car in 2030','I top up my savings monthly','I need help with my homework','I need data for my research','give me some time','I want to buy a phone for 500 cedis someday'])assert.equal(F.chatBlock(t),null,t)})});
+describe('gsmSafe (text messages stay in plain characters)',()=>{
+  const GSM=/^[A-Za-z0-9 \r\n@£$¥èéùìòÇØøÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ!"#¤%&'()*+,\-./:;<=>?¡ÄÖÑÜ§¿äöñüà^{}\\[~\]|€]*$/;
+  test('Ghanaian letters, curly quotes and dashes become plain ones',()=>{
+    assert.equal(F.gsmSafe('\u0186poku and \u0190mma, \u014Bu'),'Opoku and Emma, ngu');
+    assert.equal(F.gsmSafe('N\u2019Daliri \u2013 \u201Chello\u201D\u2026'),'N\'Daliri - "hello"...')});
+  test('letters that are already in the GSM set are left alone; other accents are stripped',()=>{
+    assert.equal(F.gsmSafe('Kwab\u00e9na caf\u00e9'),'Kwab\u00e9na caf\u00e9');assert.equal(F.gsmSafe('Za\u00efre \u0161'),'Zaire s')});
+  test('the meeting text with such a name is one plain message of at most 160 characters',()=>{
+    const m=F.gsmSafe("N'Daliri: You both want to meet! \u0186poku\u014Bu: +233241234567. Meet in daytime at Jubilee Park and tell someone you trust.");
+    assert.match(m,GSM);assert.ok(m.length<=160,String(m.length))});
+  test('nothing in, nothing out',()=>{assert.equal(F.gsmSafe(null),'');assert.equal(F.gsmSafe(undefined),'');assert.equal(F.gsmSafe(''),'')})});

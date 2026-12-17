@@ -1,6 +1,6 @@
 # N'Daliri review: STATUS BOARD (read this first)
 
-*Last updated: 17 December 2026, after Round 7 (role 5, growth). Any new chat: read this board, then the round sections below, before doing anything. When you finish a role, update this board, add a round section, and bump the test count.*
+*Last updated: 17 December 2026, after Round 8 (role 8, language: English only). Any new chat: read this board, then the round sections below, before doing anything. When you finish a role, update this board, add a round section, and bump the test count.*
 
 ## How the work is done
 For each role: (1) review as that expert and write the findings with a severity; (2) build the fixes; (3) test against a real PostgreSQL (`TEST_DATABASE_URL`, see README), and put an old bug back once to confirm the tests can fail; (4) record what was **not** tested; (5) update this file and the zip. Anything marked **Lawyer** needs a Ghanaian lawyer. Anything marked **You** needs the owner, not code.
@@ -15,27 +15,28 @@ For each role: (1) review as that expert and write the findings with a severity;
 | 5 | Growth / marketplace strategist | **Done** (round 7); G4, G5, G6, G7 open | G1 to G9, Round 7 |
 | 6 | Conversion and retention analyst | **Done** (round 6); C7, C8 open | C1 to C8, Round 6 |
 | 7 | UX researcher | Not started | |
-| 8 | Localization and language | First pass only (**next**) | "First pass" section, A7 |
+| 8 | Localization and language | **Done** (round 8): English only, decided; L8 open | L1 to L9, Round 8 |
 | 9 | Brand and copywriter | Not started | |
 | 10 | Accessibility specialist | Not started | |
 | 11 | Backend architect / SRE | **Done** (round 3); R9 is the owner's | R1 to R9 |
 | 12 | Performance engineer | Not started | |
 | 13 | QA / test engineer | **Done** (round 3); Q4 gaps | Q1 to Q4 |
-| 14 | AI / prompt engineer | **Done** (rounds 2 and 4); A7 open | A1 to A7, Round 4 |
+| 14 | AI / prompt engineer | **Done** (rounds 2 and 4); A7 closed in round 8 | A1 to A7, Round 4 |
 | 15 | Payments and fintech | Not started (plans are switched off) | |
 | 16 | Operations and community manager | Not started | |
 
-**Agreed order:** 2, 3, 1, 14, 11, 13, 6, 5 (all done), then **8**, then 12, 10, 9, 7, 4, 16, and 15 only when plans return.
+**Agreed order:** 2, 3, 1, 14, 11, 13, 6, 5, 8 (all done), then **12**, 10, 9, 7, 4, 16, and 15 only when plans return.
 
 ## Open items inside finished roles
-- **Code, not yet built:** S4 (one admin key per admin, separate key for ID images, page the overview), S5 (move inline scripts out, use a nonce), Q4 (tests for photos, ID checks, coach, plans, pause and delete by member, browser screens), A7 (language, belongs to role 8).  (Moving the routes out of `server.js` was done in round 5.)
+- **Code, not yet built:** S4 (one admin key per admin, separate key for ID images, page the overview), S5 (move inline scripts out, use a nonce), Q4 (tests for photos, ID checks, coach, plans, pause and delete by member, browser screens), A7 (language: closed in round 8, English only).  (Moving the routes out of `server.js` was done in round 5.)
+- **You (owner), new in round 8:** try the microphone button in the interview on a real phone once (it now listens for Ghanaian English first); ask your lawyer to look at the reworded privacy notice (wording only, meaning unchanged; no version bump needed unless the lawyer says so).
 - **You (owner), new in round 7:** the growth plan in Round 7 below (give each group its own tagged link, recruit the short side first, read the Growth table every two weeks); optionally set `SRC_TAGS` in Render; if you move to your own web address, change `og:url` and `og:image` in the page heads (G7).
 - **You (owner), new in round 6:** read the new "Funnel and retention" panel on the admin page once a week (what to look at is in the Round 6 section); tell the lawyer about the new records in D8 below.
 - **You (owner):** R9 (paid Render database with backups, free uptime monitor on `/healthz`, health check path), D7 (register with the Data Protection Commission, name the responsible person, fill in the breach plan, set `PHOTO_KEY` and back it up), S7 (Render two-step sign-in, few people with access), set a low-balance alert in Arkesel, try the photo-change and browser screens on a phone once after deploying, decide whether to bump the privacy notice version.
 - **Lawyer:** D3, D4, D5, D6 and the notice wording; the two new profile answers (round 4).
 
 ## Current state of the code
-Test run: `npm test` = **203 tests** (101 quick unit tests; the other 102 need a database and are skipped without one). Code layout: `server.js` (about 55 lines, wiring only), `lib/` (shared code), `routes/` (one file per area); see README. Never tested: the real AI and Arkesel services, a real browser, Render, Node 20. Latest zip: `Ndaliri-reviewed-round7.zip`.
+Test run: `npm test` = **216 tests** (109 quick unit tests; the other 107 need a database and are skipped without one). Code layout: `server.js` (about 55 lines, wiring only), `lib/` (shared code), `routes/` (one file per area); see README. Never tested: the real AI and Arkesel services, a real browser, Render, Node 20. Latest zip: `Ndaliri-reviewed-round8.zip`.
 
 ---
 
@@ -130,7 +131,7 @@ Built after your instruction: S3, S6, D1, D2, D3, D4, D6, T5, T6, T7. Not change
 | A4 | **Throughput:** about 10 AI calls an hour in the daytime is about 120 people a day, so with 1,000 members one full round takes over a week. | Medium | **Cheaper first step done in Round 4** (see below). Raising `MATCH_CALLS` is still a cost decision: use the cost panel. |
 | A5 | **Children and marriage timeline** are not stored as fields, only inside free-text bios, so they cannot be used in the shortlist. | Medium | **Fixed in Round 4** (see below). |
 | A6 | Faith is used as a small scoring nudge only when both members entered it. It is special data. | Low | **Fixed in Round 4:** the nudge is now 0 (`MATCH_FAITH`). The AI still sees religion when it compares two profiles (D5, lawyer). |
-| A7 | **English only** by design (differs from the earlier Hausa-capable version). | Low | Open, later round (Language). |
+| A7 | **English only** by design (differs from the earlier Hausa-capable version). | Low | **Closed in round 8:** the owner decided English only, for good. See Round 8. |
 
 **Tested** with a mock AI server and real PostgreSQL: batch size, same-town inclusion, pairings saved, usage recorded, admin numbers. Not tested with the real AI provider.
 
@@ -294,7 +295,7 @@ Two small additions, so that `stop()` no longer reaches into other parts' privat
 | G5 | **Balance by gating** (a waiting list for the bigger side, or a cap) would protect the short side's experience, but it turns people away and is a product and fairness decision. | Medium | **Open, not built.** Decide with role 4 (product) once the panel has a few weeks of data. First try the soft levers below. |
 | G6 | **Invite prompts appear only in the menu and on empty lists**, not at a moment of success (a chat has started, a couple agreed to meet). | Low | **Open** (role 7 and 9: where and how to ask). |
 | G7 | **The address.** `og:url` and `og:image` in the page heads are fixed to `ndaliri.onrender.com`; `SITE_URL` in `.env.example` is not used by any code. A shared link on a new domain would still preview the old address. A long `onrender.com` address also looks less trustworthy than your own, and I believe a free Render web service goes to sleep when idle, so the first person from a forwarded link can wait a long time (verify in Render; it is the same item as R9). | Low | **Open (owner).** |
-| G8 | The invite message is English only. | Low | Open, belongs to role 8. |
+| G8 | The invite message is English only. | Low | **Closed:** English only is the decision (round 8). |
 | G9 | **Who invited whom** (a code per member) was considered and **decided against**: it would record in your database that person A brought person B, which is personal data about two people, to answer a question that group-level tags already answer. | Low | **Decided, not built.** |
 
 **What changed in the code.**
@@ -328,3 +329,38 @@ Two small additions, so that `stop()` no longer reaches into other parts' privat
 **D8 (Lawyer, low), extended.** The privacy notice's list of what is kept may also want one sentence: "we count, without identifying anyone, which kind of link people used to find us."
 
 **Changed:** `lib/filters.js`, `lib/funnel.js`, `routes/auth.js`, `public/index.html`, `public/admin.html`, tests (`test/unit/filters.test.js`, `test/unit/wiring.test.js`, `test/e2e/e2e.test.js`, `test/e2e/helpers.js`), `.env.example`, `README.md`, `DATA-PROTECTION.md`, this file. New setting (optional): `SRC_TAGS`.
+
+
+---
+
+## Round 8. Language (role 8): English only
+
+**The decision (owner, 17 December 2026): N'Daliri is in English only, no other language.** So this round does not add languages. It checks that the English works for people in Tamale and the Northern Region: plain words, the chat filters, the text messages, the AI's wording and the voice features. Hausa, Dagbani and Twi are not planned; the first-pass notes about them no longer apply.
+
+| # | Finding | Sev | Status |
+|---|---|---|---|
+| L1 | **The language question was open** (A7, G8). | Low | **Closed:** English only is the decision. The README says so. |
+| L2 | **The chat filters did not know how Ghanaians say things in English.** "Zero two four double five ..." and "triple five" slipped past the phone-number check. Money asks like "dash me small something", "load my phone", "buy me credit", "top up my phone", "send me data bundle" or "I need small help with my hospital bill" slipped past the money check. | Medium | **Fixed.** "Double", "triple", "treble" and "nought" are understood inside spelled-out numbers; the money check has the phrases above. Kept narrow on purpose, so that "my friend dash me a gift", "we can load the car", "help me save money", "send me data on your work" and "I will buy me a car in 2030" still go through (tested both ways). |
+| L3 | **Text messages could silently cost 3 times more.** One letter outside the plain GSM set (a curly quote, or the Twi letters open o, open e and eng in a member's name) turns a whole text into Unicode: 70 characters a part instead of 160. The meeting text carries a name, so it was the one at risk. | Medium | **Fixed:** `gsmSafe` swaps such characters for plain ones (open o becomes o, open e becomes e, eng becomes ng, curly quotes and long dashes become plain) just before sending, for every text. Only the text message changes; the member's name on the site is untouched. Other accents are kept if the GSM set has them (e, e acute) and stripped if not. |
+| L4 | **The AI was only told "simple English".** Nothing on spelling, idioms, understanding Ghanaian English and Pidgin, or what to do when someone answers in Twi or Hausa. | Medium | **Fixed** for the interview, the private coach, the match sentences and the coach notes: British spelling, no slang or idioms, understand Ghanaian English and Pidgin but answer in plain English, and if the person writes in a language it cannot follow, say kindly that N'Daliri works in English only and ask the same question again. |
+| L5 | **Visitors were not told it is English only** until the interview. Someone who cannot read English would find out late. | Low | **Fixed:** one line under the three steps on the first page: "N'Daliri works in English only, in simple words." |
+| L6 | **Voice features:** the microphone listened for British English, and the "hear your profile" button on the sign-up page used a fixed British voice while the rest of the site chose a Ghanaian or Nigerian English voice first. | Low | **Fixed:** the microphone listens for Ghanaian English first and falls back to British English if the phone says it does not have it; one voice choice is used everywhere. **Not tested on a real phone** (see below). |
+| L7 | **Reading level of the privacy notice.** The site's own text is already plain (about grade 5 for the page, 7 for the safety tips, 6 for the notices). But the privacy notice, which people must understand to consent, had 15 sentences of more than 25 words. | Low | **Improved:** long sentences split, nothing added or removed. Notice average grade 6.6 down to 5.8; long sentences 15 down to 8 (the rest are lists). **Lawyer:** wording only, but it is legal text, so please confirm. The notice version was not bumped. |
+| L8 | **The chat filters work in English only.** Members can type to each other in any language. A money ask or a phone number in Twi, Hausa or Dagbani passes the filters. | Medium | **Open, not fixable by me.** I cannot write or check those words reliably, and a wrong list either misses scams or blocks innocent talk. The defences that remain are the reports (money and "rude or threatening" go to the top of the admin queue), the Confirmed badge and pausing. If scams show up in another language, ask a native speaker for a short list of money and number words in that language and add it to `lib/filters.js`. |
+| L9 | The `lang` column on members is always "English" (start-up resets anything else). | Low | **Left alone:** harmless; remove with a database change when convenient. |
+
+**What changed in the code.**
+- `lib/filters.js`: `numberish` (double, triple, treble, nought), the money pattern, and new `gsmSafe`.
+- `lib/services.js`: `sms()` runs every message through `gsmSafe` first.
+- `routes/profiles.js`, `lib/coachlib.js`, `lib/matcher.js`: the language rules in the AI instructions (L4).
+- `public/index.html`: the English-only line, the reworded notice sentences, dictation and read-aloud (L6).
+- No new setting, no database change, nothing new stored.
+
+**Checked.**
+- `npm test` against a real PostgreSQL 16: **216 passing, three runs in a row** (was 203). 13 new tests: spelled-out numbers (caught and not caught, both ways), Ghanaian money phrases (caught and not caught, both ways), plain-character text rules, a chat in which these are refused, a text with Ghanaian letters going out plain, every text sent during the whole run being plain and at most 160 characters, the AI instructions, and the page line and dictation fallback.
+- **Old bugs put back once:** "double/triple" not expanded (caught), texts not made plain (caught), British spelling missing from the interview (caught), "dash me" dropped (caught), the money check made too broad (caught, it blocked "help me save money"), English-only line removed (caught). My first attempt at the "dash me" check changed nothing (a command that did not match), so I did it again properly and it was caught.
+- **Reading level** measured with a simple readability formula over the site's own text, before and after (L7).
+
+**Not tested:** the microphone and read-aloud on real phones (does the phone have a Ghanaian English voice and does speech recognition accept it; the fallback exists but I could not run it), the real AI following the new language instructions (the tests prove the instructions are sent, not how the real AI obeys them: read a few interviews yourself), how a text with a Ghanaian letter in the name looks on a real phone, Render, Node 20, the real Arkesel service.
+
+**Changed:** `lib/filters.js`, `lib/services.js`, `lib/matcher.js`, `lib/coachlib.js`, `routes/profiles.js`, `public/index.html`, tests (`test/unit/filters.test.js`, `test/e2e/e2e.test.js`), `README.md`, this file.

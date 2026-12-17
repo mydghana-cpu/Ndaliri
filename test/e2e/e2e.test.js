@@ -161,6 +161,8 @@ describe('AI matching, chat, and the texts members receive',opts,()=>{
   test('money talk is refused and the chat is marked for the team',async()=>{
     for(const text of ['please send me money','m0mo me','mo-mo me 100'])assert.equal((await api('POST','/api/talk',{cookie:yaw.cookie,body:{id:mid,text}})).status,400,text);
     assert.equal((await q('select chat_flag from matches where id=$1',[mid])).rows[0].chat_flag,true)});
+  test('Ghanaian English is caught too: "double five" in a number, and "dash me" for money',async()=>{
+    for(const text of ['call me on zero two four double five one two three four five six','dash me small something','please load my phone with 10 cedis'])assert.equal((await api('POST','/api/talk',{cookie:yaw.cookie,body:{id:mid,text}})).status,400,text);});
   test('ordinary messages go through, are read by the other person, and unread counts follow',async()=>{
     assert.equal((await api('POST','/api/talk',{cookie:yaw.cookie,body:{id:mid,text:'Good morning Abena'}})).status,200);
     const m=(await api('GET','/api/match',{cookie:abena.cookie})).json;assert.equal(m.chats[0].unread,1);assert.equal(m.chats[0].preview.body,'Good morning Abena');assert.equal(m.chats[0].preview.mine,false);
@@ -631,6 +633,23 @@ describe('growth: link tags, supply read (role 5)',opts,()=>{
     assert.match(html,/location\.origin\+"\/\?s=m"/);assert.match(html,/\/api\/hello/)});
   test('the growth figures need the admin key',async()=>{
     const r=await api('GET','/api/admin/funnel?days=0');assert.equal(r.status,403)})});
+
+describe('English only (role 8)',opts,()=>{
+  const sent=async msg=>{const n=sms.length;await app.ctx.sms('233240000099',msg);return waitFor(()=>sms[n]).then(()=>sms[n].message)};
+  test('a text with Ghanaian letters or curly quotes goes out in plain characters',async()=>{
+    const m=await sent("N\u2019Daliri: You both want to meet! \u0186poku \u025Bmma: +233241234567. Meet in daytime at Jubilee Park \u2013 tell someone you trust.");
+    assert.equal(m,"N'Daliri: You both want to meet! Opoku emma: +233241234567. Meet in daytime at Jubilee Park - tell someone you trust.");assert.ok(m.length<=160)});
+  test('every text this test run sent is plain characters and fits in one message',async()=>{
+    const F=require('../../lib/filters');assert.ok(sms.length>0);
+    for(const x of sms){assert.equal(F.gsmSafe(x.message),x.message,x.message);assert.ok(x.message.length<=160,x.message.length+': '+x.message)}});
+  test('the interview is told: English only, British spelling, understand Ghanaian English and Pidgin',async()=>{
+    const u=await signUp({name:'Language',gender:'woman'});aiCalls.length=0;
+    assert.equal((await api('POST','/api/chat',{cookie:u.cookie,body:{messages:[]}})).status,200);
+    const sys=String(aiCalls.filter(c=>c.kind==='interview').pop().body.system);
+    assert.match(sys,/only in English/);assert.match(sys,/British spelling/);assert.match(sys,/Ghanaian English or Pidgin/);assert.match(sys,/works in English only/)});
+  test('the page tells visitors it is English only, and dictation tries Ghanaian English first',async()=>{
+    const html=require('node:fs').readFileSync(path.join(__dirname,'..','..','public','index.html'),'utf8');
+    assert.match(html,/N'Daliri works in English only/);assert.match(html,/go\("en-GH"\)/);assert.match(html,/language-not-supported/)})});
 
 describe('process roles',opts,()=>{
   const run=(role,port)=>spawn(process.execPath,['server.js'],{cwd:path.join(__dirname,'..','..'),env:{...process.env,ROLE:role,PORT:String(port),DATABASE_URL:H.URL_},stdio:['ignore','pipe','pipe']});
