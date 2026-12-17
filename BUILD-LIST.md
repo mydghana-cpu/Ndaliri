@@ -43,3 +43,19 @@ Rules: no new dependencies, keep the compact code style, run `node --check` on e
 
 ## Later (not part of this round)
 - Dagbani / Hausa interface text or audio prompts
+
+## Agreed ideas list (17 December 2026). Later chats: read this first.
+
+Done (round 15)
+- Marital status and polygamy: built, required before showing interest or being matched.
+
+To do, in this order
+1. UI design with less text: photo-first cards, short tags, one question per screen. Not started.
+2. Chat milestone bar (days, messages, photos, voice) that unlocks number sharing and meeting. Do not score chat quality or label anyone "trusted".
+3. Voice notes, built with the bar. Check what the code already has.
+4. First 100 members: welcome call and early ID check.
+5. Sponsored first dates: GHS 200 per date, 10 dates (GHS 2,000 in all), only for couples who came through our process. Couple chooses the place and gets GHS 200, or we arrange a place costing GHS 200. No fixed minimum chat time, but chat length counts. Still to settle: how much it counts; paying the venue is safer than giving cash.
+
+Dropped
+- Background checks.
+- Founding member badge.
