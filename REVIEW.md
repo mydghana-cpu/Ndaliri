@@ -1,6 +1,6 @@
 # N'Daliri review: STATUS BOARD (read this first)
 
-*Last updated: 17 December 2026, after Round 8 (role 8, language: English only). Any new chat: read this board, then the round sections below, before doing anything. When you finish a role, update this board, add a round section, and bump the test count.*
+*Last updated: 17 December 2026, after Round 9 (role 12, performance). Any new chat: read this board, then the round sections below, before doing anything. When you finish a role, update this board, add a round section, and bump the test count.*
 
 ## How the work is done
 For each role: (1) review as that expert and write the findings with a severity; (2) build the fixes; (3) test against a real PostgreSQL (`TEST_DATABASE_URL`, see README), and put an old bug back once to confirm the tests can fail; (4) record what was **not** tested; (5) update this file and the zip. Anything marked **Lawyer** needs a Ghanaian lawyer. Anything marked **You** needs the owner, not code.
@@ -19,16 +19,17 @@ For each role: (1) review as that expert and write the findings with a severity;
 | 9 | Brand and copywriter | Not started | |
 | 10 | Accessibility specialist | Not started | |
 | 11 | Backend architect / SRE | **Done** (round 3); R9 is the owner's | R1 to R9 |
-| 12 | Performance engineer | Not started | |
+| 12 | Performance engineer | **Done** (round 9); P5 is a watch item | P1 to P9, Round 9 |
 | 13 | QA / test engineer | **Done** (round 3); Q4 gaps | Q1 to Q4 |
 | 14 | AI / prompt engineer | **Done** (rounds 2 and 4); A7 closed in round 8 | A1 to A7, Round 4 |
 | 15 | Payments and fintech | Not started (plans are switched off) | |
 | 16 | Operations and community manager | Not started | |
 
-**Agreed order:** 2, 3, 1, 14, 11, 13, 6, 5, 8 (all done), then **12**, 10, 9, 7, 4, 16, and 15 only when plans return.
+**Agreed order:** 2, 3, 1, 14, 11, 13, 6, 5, 8, 12 (all done), then **10**, 9, 7, 4, 16, and 15 only when plans return.
 
 ## Open items inside finished roles
 - **Code, not yet built:** S4 (one admin key per admin, separate key for ID images, page the overview), S5 (move inline scripts out, use a nonce), Q4 (tests for photos, ID checks, coach, plans, pause and delete by member, browser screens), A7 (language: closed in round 8, English only).  (Moving the routes out of `server.js` was done in round 5.)
+- **You (owner), new in round 9:** after deploying, check that compression is on (`curl -sI -H "Accept-Encoding: br" https://your-address/ | grep -i content-encoding` should say `br`) and open the site once on a phone; keep an eye on P5 (the member list) once you pass about 10,000 members. Nothing to set.
 - **You (owner), new in round 8:** try the microphone button in the interview on a real phone once (it now listens for Ghanaian English first); ask your lawyer to look at the reworded privacy notice (wording only, meaning unchanged; no version bump needed unless the lawyer says so).
 - **You (owner), new in round 7:** the growth plan in Round 7 below (give each group its own tagged link, recruit the short side first, read the Growth table every two weeks); optionally set `SRC_TAGS` in Render; if you move to your own web address, change `og:url` and `og:image` in the page heads (G7).
 - **You (owner), new in round 6:** read the new "Funnel and retention" panel on the admin page once a week (what to look at is in the Round 6 section); tell the lawyer about the new records in D8 below.
@@ -36,7 +37,7 @@ For each role: (1) review as that expert and write the findings with a severity;
 - **Lawyer:** D3, D4, D5, D6 and the notice wording; the two new profile answers (round 4).
 
 ## Current state of the code
-Test run: `npm test` = **216 tests** (109 quick unit tests; the other 107 need a database and are skipped without one). Code layout: `server.js` (about 55 lines, wiring only), `lib/` (shared code), `routes/` (one file per area); see README. Never tested: the real AI and Arkesel services, a real browser, Render, Node 20. Latest zip: `Ndaliri-reviewed-round8.zip`.
+Test run: `npm test` = **244 tests** (128 quick unit tests; the other 116 need a database and are skipped without one). Code layout: `server.js` (about 60 lines, wiring only), `lib/` (shared code, now including `compress.js`), `routes/` (one file per area); see README. Never tested: the real AI and Arkesel services, a real browser or phone, Render, Node 20. Latest zip: `Ndaliri-reviewed-round9.zip`.
 
 ---
 
@@ -364,3 +365,40 @@ Two small additions, so that `stop()` no longer reaches into other parts' privat
 **Not tested:** the microphone and read-aloud on real phones (does the phone have a Ghanaian English voice and does speech recognition accept it; the fallback exists but I could not run it), the real AI following the new language instructions (the tests prove the instructions are sent, not how the real AI obeys them: read a few interviews yourself), how a text with a Ghanaian letter in the name looks on a real phone, Render, Node 20, the real Arkesel service.
 
 **Changed:** `lib/filters.js`, `lib/services.js`, `lib/matcher.js`, `lib/coachlib.js`, `routes/profiles.js`, `public/index.html`, tests (`test/unit/filters.test.js`, `test/e2e/e2e.test.js`), `README.md`, this file.
+
+
+---
+
+## Round 9. Performance (role 12)
+
+**The aim:** find out what is actually slow or heavy before touching anything. I filled a PostgreSQL 16 database with invented members (3,000, then 20,000, with chats, messages, interests, photos for a third of them) and timed the busy routes, the hourly jobs and the start-up, then fixed what the numbers pointed at. The numbers are from my own machine with invented data: they show the shape (what grows, what does not), not what Render will give you.
+
+**What the measurements said.** At 3,000 members nothing is slow: member routes answer in 10 to 60 ms with 10 people at once, the hourly matcher takes a few seconds, the server starts in 0.4 s. The costs were in the **bytes**: every page and reply went out uncompressed with no caching, and the code read members' encrypted photos from the database when it only needed a name. On a slow mobile connection the first matters most.
+
+| # | Finding | Sev | Status |
+|---|---|---|---|
+| P1 | **Nothing was compressed.** The home page is 118 KB of text and travelled in full on every visit. The admin overview was 390 KB. | Medium | **Fixed:** pages, scripts and styles are compressed once at start-up (brotli and gzip) and sent from memory; big JSON replies are gzipped (in worker threads, so a big reply does not hold up others). Home page 117,835 bytes to **29,346** (brotli) or 33,756 (gzip). The admin overview 389,896 to 13,909, **but that is on my invented, repetitive data; real data will shrink less** (the home page is the real figure). Browsers that do not ask for compression, or refuse it (`q=0`), get the plain file. |
+| P2 | **No caching rules.** Every visit asked the server for everything again; fonts and pictures never stayed on the phone. | Medium | **Fixed:** pages are revalidated with an ETag (a repeat visit gets a tiny "not changed", each encoding has its own tag), fonts are kept a year, pictures a week. **Know this:** a font file must get a new name if it ever changes; a replaced picture can take up to a week to appear on phones that already have it. |
+| P3 | **`select *` pulled photos out of the database.** `person()` (used all over the code), the AI interview (every turn), the Matches tab and the hourly matcher (up to 300 people, 60 candidates each) all read the whole member row, including the encrypted photo (up to 400 KB). | Medium | **Fixed:** `person()` and the matcher now read every column except `photo` and `voice` (the list is read from the database once, so a column added later is included automatically); `/api/match` reads only the three fields it uses. At 3,000 members, the hourly matching run went from **3.7 s to 2.1 s**, its memory growth from +50 MB to about 0, and the process peak from 207 MB to 165 MB (one run each; treat as a rough guide). |
+| P4 | **The admin overview is big** (200 matches with every column). | Low | **Open, left alone:** it is opened by one person, and compression cuts the download. Trim the columns if it ever feels slow on a poor connection. |
+| P5 | **The member list grows with the number of members.** `/api/profiles` ranks every visible member of the other gender for each request. One request: about 8 ms at 3,000 members. With 20,000 members and 10 requests at once: about 400 to 500 ms each. | Low now, Medium later | **Watch item, not built.** I tried a rewrite (look up the member's own chats and blocks once instead of once per row): about twice as fast (8 to 4 ms) but the same ordering rules in new SQL is a risk not worth taking for a speed-up nobody can feel at your size. **Revisit above about 10,000 members**, or if the Matches/Browse screens feel slow. |
+| P6 | **Funnel and retention panel:** about 0.1 s at 3,000 members, 1.0 s at 20,000. | Low | **Accepted:** one person opens it once a week. |
+| P7 | **Hourly matcher:** 2 s for 300 people at 3,000 members, 11 s at 20,000 (database work only; the real AI calls are extra and capped by `MATCH_CALLS`). The text-sending step (`propose`) took 4.7 s at 20,000 with the pretend text service. | Low | **Accepted.** It does not block members (the work is in the database). If it ever does, use `ROLE=worker` (R4). |
+| P8 | **Start-up and cold start.** The site itself starts in 0.4 s (including compressing the pages). The long wait a first visitor can have after the site has been idle is Render's own wake-up of a sleeping free web service (I believe free services sleep when idle; verify in Render). | Medium | **Open (owner):** same item as R9 and G7: a paid plan, or a free uptime monitor on `/healthz` to keep it awake. I cannot see or change Render. |
+| P9 | **Looked at and left alone, on purpose:** the sign-in check reads the database on every request (R5: a cache would make "pause" and "sign out" slow to take effect); rate limits write one row to the database per limited call (cheap at this size, cleaned daily); chat "waiting" requests hold no database connection while they wait (checked in the code); the page's script is inside `index.html`, so it cannot be cached on its own (moving it out is S5, and after compression plus "not changed" answers the gain is small); the service worker only keeps the offline page (keeping more risks showing an old page after a deploy). | Low | Left as is. |
+
+**What changed in the code.**
+- New `lib/compress.js` (no new package, Node's own `zlib`): `accepts` (reads the browser's Accept-Encoding, honours `q=0`), `jsonReplies` (wraps `s.json`), `staticFiles` (pages, scripts, styles from memory; only files found at start-up are ever served, so no address from a browser reaches the disk), `assetHeaders` (long cache for fonts and pictures).
+- `server.js`: wires them in; `public/` is now found from the folder the file is in, not from the folder the site was started in (this is why my first benchmark showed the home page as an error).
+- `lib/services.js`: `person()` and a new `userCols()`; `lib/matcher.js`, `routes/profiles.js` (interview), `routes/matches.js` use them.
+- **Because pages are read at start-up, restart the site after changing a file in `public/`** (a Render deploy does it by itself). Nothing else changes for members. No new setting, no database change, nothing new stored (so nothing new for the lawyer).
+
+**Checked.**
+- `npm test` against a real PostgreSQL 16: **244 passing, three runs in a row** (was 216). 28 new tests: 19 quick ones (which encoding is chosen, `q=0`, brotli and gzip and plain all unpack to the same file, tiny files left alone, "not changed" answers and separate tags per encoding, HEAD, addresses that try to leave the folder, POST, cache headers, JSON compressed and identical after unpacking, small and non-asking replies left alone, status codes kept) and 9 against the database (the real home page and every page, script and style compressed and identical after unpacking, repeat visit, fonts and pictures cached, big JSON identical, a wrong admin key still refused, `person()` returns every column except the two big ones, the Matches tab, the interview and the hourly run read **zero bytes of photo** with 200 KB photos in the database, and the hourly run still makes its matches).
+- **Old bugs put back once, to see if the tests can fail:** no compressed pages (caught), no JSON compression (caught), `person()` back to `select *` (caught), matcher back to `u.*` (caught), no long cache for fonts and pictures (caught), `/api/match` reading the whole row (caught), the interview reading the whole row (caught), no "not changed" answer (caught), one tag shared by every encoding (caught), `q=0` ignored (caught), tiny replies compressed (caught), gzip header with an unpacked body (caught), status code lost on a compressed error reply (caught). One of my own bug edits did nothing at first (the text I tried to change was not there), so I redid it properly and it was caught.
+- Timings and sizes: measured before and after on the same invented databases (3,000 members; 20,000 for the growth check). Raw timing runs are not part of the zip.
+
+**Not tested:** a real phone on a real slow network (I measured bytes, not seconds on 3G); Render itself, including whether its front door passes brotli and gzip through untouched (I believe so; the `curl` check in the status board settles it in ten seconds); a real browser; Node 20 (tested on Node 22; the `zlib` calls used exist in Node 20); real photo sizes (I used 70 KB random data for a third of members); the real AI and Arkesel services.
+
+**Changed:** new `lib/compress.js`, `test/unit/compress.test.js`; `server.js`, `lib/services.js`, `lib/matcher.js`, `routes/profiles.js`, `routes/matches.js`, `test/e2e/e2e.test.js`, `README.md`, this file.
+

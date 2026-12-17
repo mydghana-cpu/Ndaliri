@@ -9,7 +9,7 @@ app.post('/api/matching',lim(20),signedIn,wrap(async(q,s)=>{
   s.json({ok:true});
 }));
 app.get('/api/match',signedIn,wrap(async(q,s)=>{
-  const me=await person(q.me);if(!me)return s.json({});
+  const me=(await pool.query('select matching,flagged,bio from users where id=$1',[q.me])).rows[0];if(!me)return s.json({});
   // One query for the whole list (it used to run three more queries per chat, up to 50 chats): the other person, the unread count and the last message come back with each row.
   const rows=(await pool.query(`select m.*,o.name o_name,o.age o_age,o.gender o_gender,o.tagline o_tagline,o.town o_town,o.religion o_religion,o.work o_work,o.confirmed o_confirmed,o.bio o_bio,o.phone o_phone,o.flagged o_flagged,
       (select count(*)::int from messages x where x.match_id=m.id and x.from_id=o.id and x.at>coalesce(case when m.a=$1 then m.a_seen else m.b_seen end,'epoch')) unread,

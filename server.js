@@ -1,5 +1,5 @@
 // N'Daliri server. This file only starts the site and wires the parts together; the code itself lives in:
-//   lib/      shared code, loaded in this order (each part may use the ones before it): core, services, plans, photos, chatcore, coachlib, matcher, migrate, funnel
+//   lib/      shared code, loaded in this order (each part may use the ones before it): core, services, plans, photos, chatcore, coachlib, matcher, migrate, funnel (compress.js is plain helpers, loaded below)
 //   routes/   one file per area of the site (sign-in, account, profiles, matches, talk, photos, requests, plans, coach, admin)
 // Every part is a function that takes `ctx`, the shared toolbox, and (for lib/) hands back what the later parts may use.
 const express=require('express');
@@ -16,7 +16,11 @@ Object.assign(ctx,require('./lib/migrate')(ctx));
 Object.assign(ctx,require('./lib/funnel')(ctx));
 const {secure,sessionCheck,pool,migrate,snapshot,listen,stopListening,runMatching,coachDigests,cancelMatchSoon,evaluate,propose,retention,followUp,suggestDigest}=ctx;
 
-const app=express();app.set('trust proxy',1);app.disable('x-powered-by');app.use(secure);app.use('/api/photo',express.json({limit:'600kb'}));app.use('/api/idcheck',express.json({limit:'2500kb'}));app.use(express.json({limit:'50kb'}));app.use(express.static('public',{extensions:['html']}));app.use('/api',sessionCheck);
+const path=require('path'),{jsonReplies,staticFiles,assetHeaders}=require('./lib/compress');
+const PUB=path.join(__dirname,'public'); // anchored to this file, so the site finds its pages whatever folder it is started from
+const app=express();app.set('trust proxy',1);app.disable('x-powered-by');app.use(secure);app.use(jsonReplies);app.use('/api/photo',express.json({limit:'600kb'}));app.use('/api/idcheck',express.json({limit:'2500kb'}));app.use(express.json({limit:'50kb'}));
+// pages, scripts and styles come from memory, already compressed (see lib/compress.js); fonts and pictures get long cache times
+app.use(staticFiles(PUB));app.use(express.static(PUB,{extensions:['html'],setHeaders:assetHeaders}));app.use('/api',sessionCheck);
 ctx.app=app;
 for(const r of ['auth','account','profiles','admin','matches','talk','photos','requests','plans','coach'])require('./routes/'+r)(ctx);
 

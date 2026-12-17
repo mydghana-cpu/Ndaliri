@@ -651,6 +651,70 @@ describe('English only (role 8)',opts,()=>{
     const html=require('node:fs').readFileSync(path.join(__dirname,'..','..','public','index.html'),'utf8');
     assert.match(html,/N'Daliri works in English only/);assert.match(html,/go\("en-GH"\)/);assert.match(html,/language-not-supported/)})});
 
+describe('performance (role 12)',opts,()=>{
+  const http=require('node:http'),zlib=require('node:zlib'),fs=require('node:fs');
+  const raw=(p,headers={})=>new Promise((ok,bad)=>{const u=new URL(process.env.BASE||'http://127.0.0.1:'+srv.address().port);
+    http.get({host:u.hostname,port:u.port,path:p,headers},res=>{const b=[];res.on('data',d=>b.push(d));res.on('end',()=>ok({status:res.statusCode,headers:res.headers,body:Buffer.concat(b)}))}).on('error',bad)});
+  const PUB=path.join(__dirname,'..','..','public');
+  // Count the bytes of binary columns (photos, voice) that come back from the database while `fn` runs.
+  async function blobBytes(fn){
+    const real=app.pool.query;let n=0;
+    app.pool.query=function(...a){const r=real.apply(this,a);return Promise.resolve(r).then(x=>{for(const row of (x&&x.rows)||[])for(const v of Object.values(row))if(Buffer.isBuffer(v))n+=v.length;return x})};
+    try{await fn()}finally{app.pool.query=real}
+    return n}
+  const PHOTO=Buffer.concat([Buffer.from('ENC1'),require('node:crypto').randomBytes(200000)]);
+
+  test('the home page is sent compressed: far fewer bytes, identical after unpacking',async()=>{
+    const file=fs.readFileSync(path.join(PUB,'index.html'));
+    const br=await raw('/',{'accept-encoding':'br, gzip'}),gz=await raw('/',{'accept-encoding':'gzip'}),id=await raw('/',{'accept-encoding':'identity'});
+    assert.equal(br.headers['content-encoding'],'br');assert.equal(gz.headers['content-encoding'],'gzip');
+    assert.ok(zlib.brotliDecompressSync(br.body).equals(file));assert.ok(zlib.gunzipSync(gz.body).equals(file));assert.ok(id.body.equals(file));
+    assert.ok(br.body.length<file.length*0.35,'brotli '+br.body.length+' of '+file.length);assert.ok(gz.body.length<file.length*0.4,'gzip '+gz.body.length);
+    assert.match(br.headers['content-security-policy'],/default-src 'self'/)}); // the safety headers still go out with it
+  test('every page, script and style of the site is served compressed',async()=>{
+    for(const f of fs.readdirSync(PUB).filter(x=>/\.(html|css|js)$/.test(x))){
+      const size=fs.statSync(path.join(PUB,f)).size,r=await raw('/'+f,{'accept-encoding':'gzip'});
+      assert.equal(r.status,200,f);if(size>=1024)assert.equal(r.headers['content-encoding'],'gzip',f);
+      const back=r.headers['content-encoding']?zlib.gunzipSync(r.body):r.body;assert.ok(back.equals(fs.readFileSync(path.join(PUB,f))),f+' changed on the way')}});
+  test('a repeat visit costs a "not changed" answer, and the pages are never kept without asking',async()=>{
+    const a=await raw('/',{'accept-encoding':'br'});assert.equal(a.headers['cache-control'],'no-cache');
+    const b=await raw('/',{'accept-encoding':'br','if-none-match':a.headers.etag});assert.equal(b.status,304);assert.equal(b.body.length,0)});
+  test('fonts are kept a year and pictures a week; the home page is not a path out of the folder',async()=>{
+    const f=await raw('/fonts/figtree-400.woff2');assert.equal(f.status,200);assert.equal(f.headers['cache-control'],'public, max-age=31536000, immutable');
+    const i=await raw('/couple-480.webp');assert.equal(i.status,200);assert.equal(i.headers['cache-control'],'public, max-age=604800');
+    const out=await raw('/../package.json');assert.notEqual(out.status,200)});
+  test('big JSON replies are compressed and unpack to the same data; small ones are left alone',async()=>{
+    for(let i=0;i<6;i++)await seedUser({name:'Perf'+i,gender:i%2?'man':'woman',age:25+i});
+    const g=await raw('/api/admin/people?size=100',{'accept-encoding':'gzip','x-admin-key':ADMIN['x-admin-key']}),p=await raw('/api/admin/people?size=100',{'accept-encoding':'identity','x-admin-key':ADMIN['x-admin-key']});
+    assert.equal(g.status,200);assert.equal(g.headers['content-encoding'],'gzip');assert.deepEqual(JSON.parse(zlib.gunzipSync(g.body)),JSON.parse(p.body.toString()));assert.ok(g.body.length<p.body.length*0.6);
+    const h=await raw('/healthz',{'accept-encoding':'gzip'});assert.equal(h.headers['content-encoding'],undefined);assert.equal(JSON.parse(h.body).ok,true)});
+  test('the admin key check still comes first (a compressed reply is never sent to a wrong key)',async()=>{
+    const r=await raw('/api/admin/overview',{'accept-encoding':'gzip','x-admin-key':'wrong'});assert.equal(r.status,403);assert.ok(!/users|matches/.test(r.body.toString()))});
+
+  test('person() leaves out photo and voice and keeps every other column',async()=>{
+    const id=await seedUser({name:'Plain',gender:'woman'});await q('update users set photo=$1 where id=$2',[PHOTO,id]);
+    let p;const n=await blobBytes(async()=>{p=await app.ctx.person(id)});
+    assert.equal(n,0,'person() read '+n+' bytes of photo or voice');
+    const cols=(await q("select column_name from information_schema.columns where table_schema=current_schema() and table_name='users'")).rows.map(x=>x.column_name).filter(c=>c!=='photo'&&c!=='voice').sort();
+    assert.deepEqual(Object.keys(p).sort(),cols);assert.equal(p.name,'Plain');assert.ok(p.phone)});
+  test('the Matches tab and the interview do not read the member photo',async()=>{
+    const me=await signUp({name:'Photo',gender:'man'}),id=await idOf(me.phone);await q('update users set photo=$1 where id=$2',[PHOTO,id]);
+    const n=await blobBytes(async()=>{const r=await api('GET','/api/match',{cookie:me.cookie});assert.equal(r.status,200)});
+    assert.equal(n,0,'/api/match read '+n+' bytes of photo');
+    const n2=await blobBytes(async()=>{await api('POST','/api/chat',{cookie:me.cookie,body:{messages:[{role:'user',content:'Hello'}]}})});
+    assert.equal(n2,0,'the interview read '+n2+' bytes of photo')});
+  test('the hourly matching run does not read photos, and still makes its matches',async()=>{
+    await q('delete from matches where status in (\'ready\',\'weak\')');
+    const ids=[];for(let i=0;i<8;i++)ids.push(await seedUser({name:'Hourly'+i,gender:i%2?'man':'woman',age:28+i%3,town:'Wa',matching:false}));
+    await q('update users set photo=$1 where id=any($2)',[PHOTO,ids]); // 8 members x 200 KB: reading them would cost 1.6 MB
+    await q('update users set matching=true,eval_at=null,ai_at=null where id=any($1)',[ids]);
+    await q("update users set matching=false where id<>all($1)",[ids]); // only these eight take part
+    aiCalls.length=0;const n=await blobBytes(()=>app.evaluate());
+    assert.ok(aiCalls.some(c=>c.kind==='matching'),'the AI was never asked');
+    assert.equal(n,0,'the hourly run read '+n+' bytes of photo');
+    assert.ok((await q('select count(*)::int c from matches where a=any($1) and b=any($1)',[ids])).rows[0].c>0)});
+});
+
 describe('process roles',opts,()=>{
   const run=(role,port)=>spawn(process.execPath,['server.js'],{cwd:path.join(__dirname,'..','..'),env:{...process.env,ROLE:role,PORT:String(port),DATABASE_URL:H.URL_},stdio:['ignore','pipe','pipe']});
   const get=async port=>{try{return(await fetch('http://127.0.0.1:'+port+'/healthz')).status}catch(e){return 'down'}};
