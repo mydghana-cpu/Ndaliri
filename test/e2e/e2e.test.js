@@ -365,8 +365,12 @@ describe('cheaper matching, optional answers and the faith nudge',opts,()=>{
   const reset=async()=>{await q('truncate users cascade');aiCalls.length=0};
   test('the SQL rule and the code rule agree on every combination',async()=>{
     for(const ak of KIDS)for(const aw of WHEN)for(const bk of KIDS)for(const bw of WHEN){
-      const r=(await q(`select ${conflictSql('a','b')} as c from (select $1::text want_children,$2::text marry_when) a,(select $3::text want_children,$4::text marry_when) b`,[ak,aw,bk,bw])).rows[0].c;
+      const r=(await q(`select ${conflictSql('a','b')} as c from (select $1::text want_children,$2::text marry_when,null::text marital,null::text polygamy) a,(select $3::text want_children,$4::text marry_when,null::text marital,null::text polygamy) b`,[ak,aw,bk,bw])).rows[0].c;
       assert.equal(r,conflict({want_children:ak,marry_when:aw},{want_children:bk,marry_when:bw}),[ak,aw,bk,bw].join('/'))}
+    const M=[null,'single','married'],P=[null,'no','either','yes'];
+    for(const am of M)for(const ap of P)for(const bm of M)for(const bp of P){
+      const r=(await q(`select ${conflictSql('a','b')} as c from (select null::text want_children,null::text marry_when,$1::text marital,$2::text polygamy) a,(select null::text want_children,null::text marry_when,$3::text marital,$4::text polygamy) b`,[am,ap,bm,bp])).rows[0].c;
+      assert.equal(r,conflict({marital:am,polygamy:ap},{marital:bm,polygamy:bp}),[am,ap,bm,bp].join('/'))}
     assert.equal(conflict({want_children:'yes'},{want_children:'no'}),true);assert.equal(conflict({want_children:'yes'},{want_children:'open'}),false);
     assert.equal(conflict({marry_when:'this_year'},{marry_when:'soon'}),false);assert.equal(conflict({marry_when:'this_year'},{marry_when:'later'}),true)});
   test('the details route keeps only valid answers, leaves them alone when not sent, and shows them to their owner',async()=>{
@@ -847,3 +851,16 @@ describe('operations (round 14)',opts,()=>{
   test('the admin page shows the overdue banner and the failed-texts card',async()=>{
     const h=(await api('GET','/admin')).text;assert.match(h,/Waiting longer than we promised members/);assert.match(h,/Texts that failed/);assert.match(h,/check your Arkesel balance/)});
 });
+
+describe('marital status and polygamy',opts,()=>{
+  test('a married man is only shown to, and matched with, someone open to polygamy',async()=>{
+    const man=await signUp({name:'Wed',gender:'man'}),no=await signUp({name:'Mono',gender:'woman'}),ok=await signUp({name:'Open',gender:'woman'});
+    for(const u of [man,no,ok])await api('POST','/api/bio',{cookie:u.cookie,body:{bio:'I am a gentle person who loves family and cooking.'}});
+    await q('update users set public=true where phone=any($1)',[[man.e164,no.e164,ok.e164]]);
+    const set=(u,body)=>api('POST','/api/details',{cookie:u.cookie,body});
+    await set(man,{marital:'married',polygamy:'yes'});await set(no,{polygamy:'no'});await set(ok,{polygamy:'yes'});
+    assert.equal((await q('select polygamy from users where phone=$1',[ok.e164])).rows[0].polygamy,'either');
+    await set(ok,{marital:'married'});
+    assert.equal((await q('select marital from users where phone=$1',[ok.e164])).rows[0].marital,null);
+    const names=async u=>{const r=await api('GET','/api/profiles',{cookie:u.cookie});return JSON.stringify(r)};
+    assert.ok(!(await names(no)).includes('"Wed"'));assert.ok((await names(ok)).includes('"Wed"'))})});

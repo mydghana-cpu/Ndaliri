@@ -11,7 +11,7 @@ app.post('/api/matching',lim(20),signedIn,wrap(async(q,s)=>{
 app.get('/api/match',signedIn,wrap(async(q,s)=>{
   const me=(await pool.query('select matching,flagged,bio from users where id=$1',[q.me])).rows[0];if(!me)return s.json({});
   // One query for the whole list (it used to run three more queries per chat, up to 50 chats): the other person, the unread count and the last message come back with each row.
-  const rows=(await pool.query(`select m.*,o.name o_name,o.age o_age,o.gender o_gender,o.tagline o_tagline,o.town o_town,o.religion o_religion,o.work o_work,o.confirmed o_confirmed,o.bio o_bio,o.phone o_phone,o.flagged o_flagged,
+  const rows=(await pool.query(`select m.*,o.name o_name,o.age o_age,o.gender o_gender,o.tagline o_tagline,o.town o_town,o.religion o_religion,o.marital o_marital,o.polygamy o_polygamy,o.work o_work,o.confirmed o_confirmed,o.bio o_bio,o.phone o_phone,o.flagged o_flagged,
       (select count(*)::int from messages x where x.match_id=m.id and x.from_id=o.id and x.at>coalesce(case when m.a=$1 then m.a_seen else m.b_seen end,'epoch')) unread,
       lm.body lm_body,lm.at lm_at,lm.from_id lm_from,lm.kind lm_kind
     from matches m join users o on o.id=case when m.a=$1 then m.b else m.a end
@@ -23,7 +23,7 @@ app.get('/api/match',signedIn,wrap(async(q,s)=>{
     if(m.o_flagged)continue;
     const seen=mine?m.b_seen:m.a_seen;
     const preview=m.lm_at?{body:m.lm_kind==='number'?'Phone number shared':m.lm_kind==='photo'?(m.lm_from===q.me?'You sent your photo':'Sent you their photo'):m.lm_body,at:m.lm_at,mine:m.lm_from===q.me,read:!!seen&&new Date(seen)>=new Date(m.lm_at)}:null;
-    const x={preview,id:m.id,status:m.status,name:m.o_name,age:m.o_age,gender:m.o_gender,tagline:m.o_tagline,town:m.o_town,religion:m.o_religion,work:m.o_work,confirmed:m.o_confirmed,bio:m.o_bio,common:mine?m.common_a:m.common_b,answered:!!(mine?m.a_yes:m.b_yes),theyAnswered:!!(mine?m.b_yes:m.a_yes),feedback:said,checkin:!!m.checkin_at,phone:m.meet_at?'+'+m.o_phone:null,place:m.meet_at?MEET:null,ended:!!m.ended_at,unread:m.unread};
+    const x={...(m.o_marital&&{marital:m.o_marital}),...(m.o_polygamy&&{polygamy:m.o_polygamy}),preview,id:m.id,status:m.status,name:m.o_name,age:m.o_age,gender:m.o_gender,tagline:m.o_tagline,town:m.o_town,religion:m.o_religion,work:m.o_work,confirmed:m.o_confirmed,bio:m.o_bio,common:mine?m.common_a:m.common_b,answered:!!(mine?m.a_yes:m.b_yes),theyAnswered:!!(mine?m.b_yes:m.a_yes),feedback:said,checkin:!!m.checkin_at,phone:m.meet_at?'+'+m.o_phone:null,place:m.meet_at?MEET:null,ended:!!m.ended_at,unread:m.unread};
     if(!current&&!m.ended_at&&['proposed','connected'].includes(m.status))current=x;
     if(!last&&m.connected_at)last=x;
     if(m.connected_at&&(!m.ended_at||m.meet_at))chats.push(x);

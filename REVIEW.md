@@ -578,3 +578,7 @@ Two small additions, so that `stop()` no longer reaches into other parts' privat
 **Not tested, say so plainly:** **a real text arriving on a real phone**, and the real Arkesel behaviour when the balance is empty (I made texts fail by pointing at a port with nothing on it); **whether you will act on the reminder** (it is one text a day; if you start ignoring it, it has failed); the admin page on a real phone; **any real member**: whether the phone-call advice in `OPERATIONS.md` works with your members, and whether a welcome call is welcome, are not known; the times in it are mine. `test/a11y/` was not re-run (it does not cover the admin page). Render, Node 20 (I ran 22), the real AI and Arkesel.
 
 **Changed:** see "What changed in the code".
+
+## Round 15: marital status and polygamy
+
+Two optional, self-declared answers, shown to signed-in members only. Hard filter: "one wife only" never meets "plans polygamy"; a married man meets only someone who chose open. A married woman is refused. Not verified: whether anyone tells the truth. Open: make the answers required; lawyer to check privacy notice and terms (an Ordinance marriage cannot take a second wife). Existing chats are not closed. New admin page fields: none.

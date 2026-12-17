@@ -1,11 +1,11 @@
 // Routes: account. Moved out of server.js unchanged; see REVIEW.md ("Round 5").
-const {tagText,faith,kids,when}=require('../lib/filters');
+const {tagText,faith,kids,when,marital,polygamy}=require('../lib/filters');
 const {conflictSql}=require('../lib/matching');
 module.exports=function(ctx){
 const {app,wrap,uid,pool,PLANS_ON,signedIn0,lim,matchSoon,person,okPw,sign,count}=ctx;
 app.get('/api/me',wrap(async(q,s)=>{const id=uid(q);if(!id)return s.json({});
   await pool.query("update users set last_seen=now(),inactive_warned=null where id=$1 and (last_seen is null or last_seen<now()-interval '1 day' or inactive_warned is not null)",[id]);
-  s.json({plans:PLANS_ON,...(await pool.query("select name,age,lang,bio,public,gender,matching,town,religion,work,want_children,marry_when,setup,paused,exported_at,confirmed,(select status from id_checks where user_id=users.id) as id_status,(select note from id_checks where user_id=users.id and status='rejected') as id_note,(coalesce(privacy_ack,consent_at,created_at)<now()-interval '365 days') as remind,case when tier_until>now() then tier else 'free' end as tier,badge_paid from users where id=$1",[id])).rows[0]||{}})}));
+  s.json({plans:PLANS_ON,...(await pool.query("select name,age,lang,bio,public,gender,matching,town,religion,work,want_children,marry_when,marital,polygamy,setup,paused,exported_at,confirmed,(select status from id_checks where user_id=users.id) as id_status,(select note from id_checks where user_id=users.id and status='rejected') as id_note,(coalesce(privacy_ack,consent_at,created_at)<now()-interval '365 days') as remind,case when tier_until>now() then tier else 'free' end as tier,badge_paid from users where id=$1",[id])).rows[0]||{}})}));
 app.post('/api/privacy/ack',signedIn0,wrap(async(q,s)=>{await pool.query('update users set privacy_ack=now() where id=$1',[q.me]);s.json({ok:true})}));
 // Pause my profile: hidden and no new matches, with one tap to go back to how things were
 app.post('/api/pause',lim(20),signedIn0,wrap(async(q,s)=>{
@@ -29,10 +29,15 @@ app.get('/api/next',signedIn0,wrap(async(q,s)=>{
 app.post('/api/consent',wrap(async(q,s)=>{const id=uid(q);if(!id)return s.status(401).json({error:'Please sign in first.'});await pool.query('update users set public=$1 and not flagged and not paused where id=$2',[!!q.body.public,id]);s.json({ok:true})}));
 app.post('/api/details',lim(30),wrap(async(q,s)=>{
   const id=uid(q);if(!id)return s.status(401).json({error:'Please sign in first.'});
-  const b=q.body||{},hasK='want_children' in b,hasW='marry_when' in b; // an older open page that does not send these must not wipe them
+  const b=q.body||{},hasK='want_children' in b,hasW='marry_when' in b,hasM='marital' in b,hasP='polygamy' in b; // an older open page that does not send these must not wipe them
+  const g=(await pool.query('select gender from users where id=$1',[id])).rows[0],woman=g&&g.gender==='woman';
+  if(woman&&b.marital==='married')return s.status(400).json({error:'N\'Daliri cannot accept a woman who is already married.'});
+  const poly=woman&&b.polygamy==='yes'?'either':polygamy(b.polygamy);
+  await pool.query('update users set marital=case when $2 then $3 else marital end,polygamy=case when $4 then $5 else polygamy end where id=$1',[id,hasM,marital(b.marital),hasP,poly]);
   await pool.query('update users set town=$1,religion=$2,work=$3,want_children=case when $5 then $4 else want_children end,marry_when=case when $7 then $6 else marry_when end where id=$8',[tagText(b.town),faith(b.religion),tagText(b.work),kids(b.want_children),hasK,when(b.marry_when),hasW,id]);
   // suggestions already made that now clash with the new answers are dropped, so nobody is proposed a pair the filter would have kept apart
-  if(hasK||hasW)await pool.query(`delete from matches m using users me,users o where me.id=$1 and m.status in ('ready','weak') and ((m.a=me.id and o.id=m.b) or (m.b=me.id and o.id=m.a)) and ${conflictSql('me','o')}`,[id]);
+  if(hasM||hasP)await pool.query(`update matches m set status='closed' from users me,users o where me.id=$1 and m.status='proposed' and ((m.a=me.id and o.id=m.b) or (m.b=me.id and o.id=m.a)) and ${conflictSql('me','o')}`,[id]);
+  if(hasK||hasW||hasM||hasP)await pool.query(`delete from matches m using users me,users o where me.id=$1 and m.status in ('ready','weak') and ((m.a=me.id and o.id=m.b) or (m.b=me.id and o.id=m.a)) and ${conflictSql('me','o')}`,[id]);
   s.json({ok:true});
 }));
 app.post('/api/setup',lim(20),wrap(async(q,s)=>{
@@ -58,7 +63,7 @@ app.post('/api/account/delete',lim(10),wrap(async(q,s)=>{
 }));
 // A copy of what we hold about the member, as a file they can keep
 app.get('/api/account/export',lim(10),signedIn0,wrap(async(q,s)=>{
-  const u=(await pool.query('select id,phone,name,age,gender,bio,tagline,town,religion,work,want_children,marry_when,public,matching,confirmed,created_at,profile_at,consent_at,consent_v,photo is not null as has_photo from users where id=$1',[q.me])).rows[0];
+  const u=(await pool.query('select id,phone,name,age,gender,bio,tagline,town,religion,work,want_children,marry_when,marital,polygamy,public,matching,confirmed,created_at,profile_at,consent_at,consent_v,photo is not null as has_photo from users where id=$1',[q.me])).rows[0];
   if(!u)return s.status(404).json({error:'We could not find your account. Please sign in again.'});
   const liked=(await pool.query('select to_id,created_at from interests where from_id=$1',[q.me])).rows;
   const chats=(await pool.query('select m.id,m.created_at,m.connected_at,m.ended_at,m.status,(select u2.name from users u2 where u2.id=case when m.a=$1 then m.b else m.a end) as with_name from matches m where (m.a=$1 or m.b=$1) and m.connected_at is not null',[q.me])).rows;
