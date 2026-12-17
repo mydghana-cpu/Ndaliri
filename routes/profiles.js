@@ -64,9 +64,10 @@ app.post('/api/interest',lim(60),wrap(async(q,s)=>{
   const id=uid(q),to=+q.body.id;if(!id)return s.status(401).json({error:'Please sign in first.'});
   if(!Number.isInteger(to)||to<1||to>2147483647||to===id)return s.status(400).json({error:'That profile is not available.'});
   if(!q.body.on){await pool.query('delete from interests where from_id=$1 and to_id=$2',[id,to]);return s.json({ok:true})}
-  const me=(await pool.query('select bio,gender,flagged from users where id=$1',[id])).rows[0];if(!me||!me.bio)return s.status(400).json({error:'Finish your own profile first.'});
+  const me=(await pool.query('select bio,gender,flagged,marital,polygamy from users where id=$1',[id])).rows[0];if(!me||!me.bio)return s.status(400).json({error:'Finish your own profile first.'});
+  if(!me.marital||!me.polygamy)return s.status(400).json({error:'First answer marital status and polygamy in Profile settings.'});
   if(me.flagged)return s.status(403).json({error:'Your account is paused.'});
-  const them=(await pool.query(`select 1 from users where id=$1 and public and bio is not null and gender<>$2 and not exists(select 1 from blocks bl where (bl.from_id=$3 and bl.to_id=$1) or (bl.from_id=$1 and bl.to_id=$3)) and not exists(select 1 from users me where me.id=$3 and ${conflictSql('users','me')})`,[to,me.gender,id])).rows[0];if(!them)return s.status(404).json({error:'That profile is not available.'});
+  const them=(await pool.query(`select 1 from users where id=$1 and public and bio is not null and marital is not null and polygamy is not null and gender<>$2 and not exists(select 1 from blocks bl where (bl.from_id=$3 and bl.to_id=$1) or (bl.from_id=$1 and bl.to_id=$3)) and not exists(select 1 from users me where me.id=$3 and ${conflictSql('users','me')})`,[to,me.gender,id])).rows[0];if(!them)return s.status(404).json({error:'This person cannot receive interest yet, or is not available.'});
   // a daily ceiling on new interests, so nobody can message-blast the whole list (harassment and scraping both look like this)
   if((await pool.query("select count(*)::int n from interests where from_id=$1 and created_at>now()-interval '24 hours'",[id])).rows[0].n>=(+E.INTEREST_DAILY||25))return s.status(429).json({error:'You have shown interest in many people today. Please come back tomorrow.'});
   await pool.query('insert into interests(from_id,to_id) values($1,$2) on conflict do nothing',[id,to]);

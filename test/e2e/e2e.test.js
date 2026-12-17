@@ -28,7 +28,7 @@ after(async()=>{if(!H.enabled)return;await app.stop(srv);smsSrv.close();aiSrv.cl
 
 const q=(text,params)=>app.pool.query(text,params);
 async function seedUser(o){
-  return (await q(`insert into users(phone,name,age,lang,gender,bio,town,religion,public,matching,flagged,setup,consent_at,consent_v,want_children,marry_when) values($1,$2,$3,'English',$4,$5,$6,$7,true,$8,$9,true,now(),'2026-12',$10,$11) returning id`,
+  return (await q(`insert into users(phone,name,age,lang,gender,bio,town,religion,public,matching,flagged,setup,consent_at,consent_v,want_children,marry_when,marital,polygamy) values($1,$2,$3,'English',$4,$5,$6,$7,true,$8,$9,true,now(),'2026-12',$10,$11,'single','either') returning id`,
     [o.phone||H.newPhone().replace(/^0/,'233'),o.name,o.age||30,o.gender,o.bio===undefined?'I am a seeded person who loves family and faith.':o.bio,o.town||null,o.religion||null,o.matching!==false,!!o.flagged,o.kids||null,o.when||null])).rows[0].id}
 async function seedChat(a,b,{messages=[],flaggedOther=false}={}){
   const [x,y]=a<b?[a,b]:[b,a];
@@ -274,7 +274,7 @@ describe('reliability: query counts and bounded replies',opts,()=>{
       const unread=(await q('select count(*)::int n from messages where match_id=$1 and from_id=$2 and at>coalesce($3::timestamptz,\'epoch\')',[m.id,o.id,mine?m.a_seen:m.b_seen])).rows[0].n;
       const lm=(await q('select body,at,from_id,kind from messages where match_id=$1 order by id desc limit 1',[m.id])).rows[0],seen=mine?m.b_seen:m.a_seen;
       const preview=lm?{body:lm.kind==='number'?'Phone number shared':lm.kind==='photo'?(lm.from_id===meId?'You sent your photo':'Sent you their photo'):lm.body,at:lm.at,mine:lm.from_id===meId,read:!!seen&&new Date(seen)>=new Date(lm.at)}:null;
-      const x={preview,id:m.id,status:m.status,name:o.name,age:o.age,gender:o.gender,tagline:o.tagline,town:o.town,religion:o.religion,work:o.work,confirmed:o.confirmed,bio:o.bio,common:mine?m.common_a:m.common_b,answered:!!(mine?m.a_yes:m.b_yes),theyAnswered:!!(mine?m.b_yes:m.a_yes),feedback:said,checkin:!!m.checkin_at,phone:m.meet_at?'+'+o.phone:null,place:m.meet_at?'Test Park':null,ended:!!m.ended_at,unread};
+      const x={...(o.marital&&{marital:o.marital}),...(o.polygamy&&{polygamy:o.polygamy}),preview,id:m.id,status:m.status,name:o.name,age:o.age,gender:o.gender,tagline:o.tagline,town:o.town,religion:o.religion,work:o.work,confirmed:o.confirmed,bio:o.bio,common:mine?m.common_a:m.common_b,answered:!!(mine?m.a_yes:m.b_yes),theyAnswered:!!(mine?m.b_yes:m.a_yes),feedback:said,checkin:!!m.checkin_at,phone:m.meet_at?'+'+o.phone:null,place:m.meet_at?'Test Park':null,ended:!!m.ended_at,unread};
       if(!current&&!m.ended_at&&['proposed','connected'].includes(m.status))current=x;
       if(!last&&m.connected_at)last=x;
       if(m.connected_at&&(!m.ended_at||m.meet_at))chats.push(x)}
@@ -861,6 +861,9 @@ describe('marital status and polygamy',opts,()=>{
     await set(man,{marital:'married',polygamy:'yes'});await set(no,{polygamy:'no'});await set(ok,{polygamy:'yes'});
     assert.equal((await q('select polygamy from users where phone=$1',[ok.e164])).rows[0].polygamy,'either');
     await set(ok,{marital:'married'});
-    assert.equal((await q('select marital from users where phone=$1',[ok.e164])).rows[0].marital,null);
+    assert.equal((await q('select marital from users where phone=$1',[ok.e164])).rows[0].marital,'single');
+    await q('update users set marital=null where phone=$1',[man.e164]);
+    const r=await api('POST','/api/interest',{cookie:man.cookie,body:{id:1,on:true}});assert.equal(r.status,400);assert.match(r.text,/marital status/);
+    await set(man,{marital:'married',polygamy:'yes'});
     const names=async u=>{const r=await api('GET','/api/profiles',{cookie:u.cookie});return JSON.stringify(r)};
     assert.ok(!(await names(no)).includes('"Wed"'));assert.ok((await names(ok)).includes('"Wed"'))})});

@@ -581,4 +581,4 @@ Two small additions, so that `stop()` no longer reaches into other parts' privat
 
 ## Round 15: marital status and polygamy
 
-Two optional, self-declared answers, shown to signed-in members only. Hard filter: "one wife only" never meets "plans polygamy"; a married man meets only someone who chose open. A married woman is refused. Not verified: whether anyone tells the truth. Open: make the answers required; lawyer to check privacy notice and terms (an Ordinance marriage cannot take a second wife). Existing chats are not closed. New admin page fields: none.
+Two self-declared answers, required before showing interest or being matched,, shown to signed-in members only. Hard filter: "one wife only" never meets "plans polygamy"; a married man meets only someone who chose open. A married woman is refused. Not verified: whether anyone tells the truth. Open: lawyer to check privacy notice and terms (an Ordinance marriage cannot take a second wife). Existing chats are not closed. New admin page fields: none.

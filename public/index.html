@@ -393,6 +393,7 @@ input,select,textarea,.filter button,.lspeed{border-color:var(--edge)}
 <h2 id="pn"></h2>
 <p class="muted" id="pa"></p>
 <div id="nextstep" class="fcard2" hidden><h3 style="margin-top:0">Your profile is ready</h3><p>Open <strong>People</strong> and press <strong>Interested</strong> on anyone you like. Your interest stays private unless they are interested too.</p><p>We are also looking for matches for you, and we will text you when we find one. This can take a few days.</p><div class="actions"><a class="btn" href="#home">See people</a><a class="btn alt" href="#match">My matches</a></div></div>
+<div id="needm" class="fcard2" hidden><strong>Two answers needed.</strong> Open <strong>Profile settings</strong> and choose your marital status and polygamy view. Until then you cannot show interest or be matched.</div>
 <p id="pb" class="clamp"></p><button class="more small" id="pbmore" type="button" aria-expanded="false" hidden>Read more</button>
 <div id="ed" hidden><label for="eb">Your bio</label><textarea id="eb" rows="7" maxlength="1200"></textarea><div class="actions" style="margin:8px 0 16px"><button class="btn" id="save" type="button">Save</button><button class="btn alt" id="cancel" type="button">Cancel</button></div></div>
 <p class="err" id="e5" role="alert"></p>
@@ -400,7 +401,7 @@ input,select,textarea,.filter button,.lspeed{border-color:var(--edge)}
 <div id="settings" hidden>
 <p style="margin:8px 0">Your photo. Only a chat partner sees it, when you both swap.</p>
 <div id="setphoto" style="margin-bottom:24px"></div>
-<p style="margin:8px 0">The tags people see on your card. All of them are optional. Religion is sensitive personal information: add it only if you are happy for other members to see it. We never ask for it when you join.</p>
+<p style="margin:8px 0">The tags people see on your card. Marital status and polygamy are required to show interest or be matched. The rest are optional. Religion is sensitive personal information: add it only if you are happy for other members to see it. We never ask for it when you join.</p>
 <div class="row">
 <div><label for="dmarital">Marital status (shown to members)</label><select id="dmarital"><option value="">Choose</option><option value="single">Single</option><option value="divorced">Divorced</option><option value="separated">Separated</option><option value="widowed">Widowed</option><option value="married">Married man (customary or Islamic)</option></select></div>
 <div><label for="dpoly">Polygamy (shown to members)</label><select id="dpoly"><option value="">Choose</option><option value="no">No, one wife only</option><option value="either">Open to it</option><option value="yes">I am a man and plan more than one wife</option></select></div>
@@ -840,8 +841,8 @@ try{let R,l=[];for(let n=1;n<=shownPages;n++){R=await (await fetch("/api/profile
  $("#plive").textContent=shown.length+(shown.length===1?" person shown":" people shown");
  shown.forEach((p,i)=>{card(b,p,me);if(!me&&(i===2||(i===shown.length-1&&shown.length<3))){const j=el(b,"a","btn block","Join N'Daliri. It is free.");j.href="#start"}});if(R.more){const mb=el(b,"button","btn alt block","Show more people");mb.type="button";mb.onclick=()=>loadPeople(true)}if(me&&shown.length<4)invitePrompt(b)}catch(e){b.textContent="Could not load profiles. Please refresh the page."}}
 document.querySelectorAll("#filter button").forEach(x=>x.onclick=()=>{only=x.dataset.f;document.querySelectorAll("#filter button").forEach(y=>y.setAttribute("aria-pressed",y===x));loadPeople(false)});
-async function fillTags(){try{const u=await (await fetch("/api/me")).json();["town","religion","work"].forEach(k=>$("#d"+k).value=u[k]||"");$("#dkids").value=u.want_children||"";$("#dwhen").value=u.marry_when||"";$("#dmarital").value=u.marital||"";$("#dpoly").value=u.polygamy||"";$("#dmsg").textContent=""}catch(e){}}
-$("#dsave").onclick=async()=>{try{await api("/api/details",{town:$("#dtown").value,religion:$("#dreligion").value,work:$("#dwork").value,want_children:$("#dkids").value,marry_when:$("#dwhen").value,marital:$("#dmarital").value,polygamy:$("#dpoly").value});$("#dmsg").textContent="Saved."}catch(x){$("#dmsg").textContent=x.message}};
+async function fillTags(){try{const u=await (await fetch("/api/me")).json();["town","religion","work"].forEach(k=>$("#d"+k).value=u[k]||"");$("#dkids").value=u.want_children||"";$("#dwhen").value=u.marry_when||"";$("#dmarital").value=u.marital||"";$("#dpoly").value=u.polygamy||"";$("#needm").hidden=!!(u.marital&&u.polygamy);$("#dmsg").textContent=""}catch(e){}}
+$("#dsave").onclick=async()=>{try{await api("/api/details",{town:$("#dtown").value,religion:$("#dreligion").value,work:$("#dwork").value,want_children:$("#dkids").value,marry_when:$("#dwhen").value,marital:$("#dmarital").value,polygamy:$("#dpoly").value});$("#dmsg").textContent="Saved.";fillTags()}catch(x){$("#dmsg").textContent=x.message}};
 // ---- photos ----
 // shrinking on the phone also removes the location details cameras hide inside pictures
 const shrink=file=>new Promise((ok,no)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{const k=Math.min(1,720/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext("2d").drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL("image/jpeg",.82))};i.onerror=()=>{URL.revokeObjectURL(u);no(new Error("That file could not be opened. Try a JPG or PNG photo."))};i.src=u});
