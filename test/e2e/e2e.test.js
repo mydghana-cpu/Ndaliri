@@ -511,6 +511,16 @@ describe('funnel, retention and daily counters (role 6)',opts,()=>{
     for(const u of [n1,n2])await api('POST','/api/talk/number',{cookie:u.cookie,body:{id}});
     assert.ok((await q('select numbers_at from matches where id=$1',[id])).rows[0].numbers_at);
     await q('delete from users where id=any($1)',[[n1.id,n2.id]])});
+  test('both pressing "we both want to meet" is a number swap too (the texts carry the numbers), so the funnel counts it',async()=>{
+    const n1=await member('MeetM','man'),n2=await member('MeetW','woman');const [a,b]=[Math.min(n1.id,n2.id),Math.max(n1.id,n2.id)];
+    const id=(await q("insert into matches(a,b,rating,status,a_yes,b_yes,proposed_at,connected_at) values($1,$2,'strong','connected',true,true,now(),now()) returning id",[a,b])).rows[0].id;
+    const before=(await funnel(0)).chats.swapped,row=async()=>(await q('select numbers_at,meet_at from matches where id=$1',[id])).rows[0];
+    await api('POST','/api/talk/meet',{cookie:n1.cookie,body:{id}});
+    assert.equal((await row()).numbers_at,null,'one person asking is not a swap');
+    await api('POST','/api/talk/meet',{cookie:n2.cookie,body:{id}});
+    const r=await row();assert.ok(r.meet_at&&r.numbers_at);
+    assert.equal((await funnel(0)).chats.swapped,before+1);
+    await q('delete from users where id=any($1)',[[n1.id,n2.id]])});
 
   test('the funnel counts each step, men and women apart',async()=>{
     const f=await funnel(0);

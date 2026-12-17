@@ -47,7 +47,8 @@ app.post('/api/talk/meet',lim(20),signedIn,wrap(async(q,s)=>{
   const m=await mineMatch(q);if(!m||!m.connected_at||m.ended_at||m.reported_at)return s.status(400).json({error:'This chat is closed.'});
   const col=m.a===q.me?'a_meet':'b_meet',other=m.a===q.me?m.b:m.a;
   await pool.query(`update matches set ${col}=true where id=$1`,[m.id]);
-  const both=await pool.query('update matches set meet_at=now() where id=$1 and a_meet and b_meet and meet_at is null returning id',[m.id]);
+  // both agreeing is also a swap of numbers (the two texts below carry them), so the funnel counts it as one (round 13)
+  const both=await pool.query('update matches set meet_at=now(),numbers_at=coalesce(numbers_at,now()) where id=$1 and a_meet and b_meet and meet_at is null returning id',[m.id]);
   const me=await person(q.me),o=await person(other);
   if(both.rowCount){
     text(me,`You both want to meet! ${o.name}: +${o.phone}. Meet in daytime at ${MEET} and tell someone you trust.`,'#chat-'+m.id);

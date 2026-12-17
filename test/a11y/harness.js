@@ -19,6 +19,7 @@ const fs=require('fs');
   await q(`update users set bio=$1,setup=true,public=true,consent_at=now(),consent_v='2026-12',town='Tamale' where name='Kofi'`,[bio]);
   const kid=(await q(`select id from users where name='Kofi'`)).rows[0].id;
   const mk=async(w,msgs)=>{const [x,y]=kid<w?[kid,w]:[w,kid];const m=(await q(`insert into matches(a,b,rating,status,a_yes,b_yes,proposed_at,connected_at,common_a,common_b) values($1,$2,'strong','connected',true,true,now(),now(),'You share faith.','You share faith.') returning id`,[x,y])).rows[0].id;for(const [f,b] of msgs)await q('insert into messages(match_id,from_id,body) values($1,$2,$3)',[m,f,b]);return m};
+  await mk(women[2],[[null,'Welcome, Kofi and Fati. You both said yes. Take your time, and share your number only when you are ready.']]); // an empty chat (seeded first, so it sits lower in the list): only the welcome line
   await mk(women[0],[[women[0],'Hello Kofi, nice to meet you.'],[kid,'Hello Ama! How is your week?'],[women[0],'Busy but good. And yours?']]);
   // a proposed match for the Matches tab
   const [x,y]=kid<women[1]?[kid,women[1]]:[women[1],kid];

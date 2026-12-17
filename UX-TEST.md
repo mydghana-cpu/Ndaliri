@@ -19,11 +19,11 @@ Five people who are not on N'Daliri yet and are not your friends. Aim for: two w
 4. "Answer the questions until your profile is written." *(Watch: do they know it is an AI? do they use the microphone or the quick answers? do they stop early? how long does it take?)*
 5. "Your profile is written. What do you think happens now?" *(Watch: do they say anything close to the truth? do they look for People or Matches by themselves?)*
 6. "Show interest in someone." Then: "What happened?" *(Watch: do they notice the heart change? do they know whether the other person was told?)*
-7. A seeded chat is open for them. "Say hello, then ask to meet." *(Watch: Let's meet, the confirm box, what they think happens next, Share my number.)*
+7. A seeded chat is open for them. "Say hello, then ask to meet." *(Watch: do they use the three starter questions or the "what you have in common" line, or type their own, or freeze? Then Let's meet, the confirm box, what they think happens next, Share my number.)*
 8. Close the browser. A day later, text them: "Sign in again." *(Watch: how long to find Sign in; do they use the password or the code.)*
 
 ## What to write down for each person
-Where they stopped. What they said. What they pressed first. Time for tasks 3 and 4. Anything they asked "is it safe?" about. Whether they would give this to a sister or friend, and why or why not.
+Where they stopped. What they said. What they pressed first. In the first chat: how long before the first message, and whether a starter question was used. Time for tasks 3 and 4. Anything they asked "is it safe?" about. Whether they would give this to a sister or friend, and why or why not.
 
 ## How to read it
 - One person stuck is a story. **Three of five** stuck in the same place is a bug in the design: fix that first.

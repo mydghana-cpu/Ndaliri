@@ -62,6 +62,21 @@ with sync_playwright() as p:
         ok("profile" in (pg.get_attribute('#person','aria-label') or ''),'profile dialog is named after the person: '+str(pg.get_attribute('#person','aria-label')))
         axe(pg,scheme+' profile dialog'); pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
         ctx.close()
+    # a chat nobody has written in yet shows the first-message help (round 13); nothing is sent, so both colour schemes see the same chat
+    for scheme in ['light','dark']:
+        ctx=b.new_context(viewport={'width':375,'height':812},color_scheme=scheme); ctx.add_cookies([{'name':ck[0],'value':ck[1],'url':B}])
+        pg=ctx.new_page(); pg.goto(B+'/'); pg.wait_for_timeout(1200)
+        cid=pg.evaluate("fetch('/api/match').then(r=>r.json()).then(j=>(j.chats.find(c=>c.name==='Fati')||{}).id)")
+        pg.evaluate("location.hash='#chat-%s'"%cid); pg.wait_for_timeout(1500)
+        print('[%s] empty chat'%scheme)
+        ok(pg.locator('.opener').is_visible(),'an empty chat shows the first-message help')
+        ok(pg.locator('.opener .chips button').count()==3 and 'You share faith.' in pg.inner_text('.opener'),'three questions and the common-ground line')
+        axe(pg,scheme+' empty chat with opener')
+        ok(all(h>=40 for h in pg.locator('.opener .chips button').evaluate_all("a=>a.map(x=>x.getBoundingClientRect().height)")),'each question is a big enough tap target')
+        pg.locator('.opener .chips button').first.click(); pg.wait_for_timeout(300)
+        ok(pg.input_value('.wa .send input')=='What is a weekend like for you?' and 'INPUT' in active(pg),'tapping a question fills the box and moves focus to it: '+active(pg))
+        ok(not pg.locator('.opener').is_visible(),'the help steps aside while the member types')
+        ctx.close()
     # colours that axe cannot see
     ctx=b.new_context(viewport={'width':375,'height':812},color_scheme='dark'); ctx.add_cookies([{'name':ck[0],'value':ck[1],'url':B}]); pg=ctx.new_page(); pg.goto(B+'/'); pg.wait_for_timeout(1200)
     ok(pg.evaluate("getComputedStyle(document.querySelector('#ph')).borderTopColor")=='rgb(138, 121, 184)','dark: field border uses the 3:1 edge colour')

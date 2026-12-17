@@ -507,6 +507,8 @@ const bioToggle=(box,name,text)=>{const b=document.createElement("button"),w=doc
  b.onclick=()=>{w.hidden=!w.hidden;if(w.hidden)stopSpeech();b.textContent=(w.hidden?"View ":"Hide ")+name+"'s bio";b.setAttribute("aria-expanded",!w.hidden)};box.append(b,w)};
 const hm=d=>d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
 const dayName=d=>{const t=new Date(),y=new Date(Date.now()-864e5);return d.toDateString()===t.toDateString()?"Today":d.toDateString()===y.toDateString()?"Yesterday":d.toLocaleDateString([], {day:"numeric",month:"short"})};
+// Three easy first questions, shown only while nobody has written yet (round 13, U5). Tapping one fills the message box; the member can change it before sending.
+const OPENERS=["What is a weekend like for you?","What do you enjoy doing most?","What was growing up like for you?"];
 function chatView(box,m){
  viewChat=m.id;
  const w=document.createElement("div");w.className="wa";
@@ -520,6 +522,12 @@ function chatView(box,m){
  w.addEventListener("keydown",e=>{if(e.key==="Escape"&&!menu.hidden){e.preventDefault();e.stopPropagation();shut()}});
  dots.onclick=()=>{menu.hidden=!menu.hidden;dots.setAttribute("aria-expanded",!menu.hidden);if(!menu.hidden){const f=menu.querySelector("button:not([hidden])");if(f)f.focus()}};
  list.onclick=inp.onfocus=shut;
+ // Help with a first message: what the two have in common (when we have a line for it) and three questions to start with. Gone as soon as anyone writes, and out of the way while the keyboard is open.
+ let talked=false,typing=false;const op=document.createElement("div");op.className="opener";op.hidden=true;
+ {if(m.common){const k=document.createElement("p");k.className="kicker";k.textContent="What you have in common";const c=document.createElement("p");c.textContent=m.common;op.append(k,c)}
+  const k2=document.createElement("p");k2.className="kicker";k2.textContent=m.common?"Or start with a question":"Start with a question";const cs=document.createElement("div");cs.className="chips";
+  OPENERS.forEach(t=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.onclick=()=>{inp.value=t;inp.focus()};cs.append(b)});op.append(k2,cs);list.after(op)}
+ const sync=()=>{op.hidden=talked||typing};inp.addEventListener("focus",()=>{typing=true;sync()});inp.addEventListener("blur",()=>{typing=false;sync()});
  const leave=async()=>{dead=true;stopSpeech();location.hash="#chats";await loadMatch()};
  const lk=(t,f)=>{const b=document.createElement("button");b.type="button";b.className="mi";b.textContent=t;b.onclick=()=>{shut();f()};menu.append(b);return b};
  const shr=lk("Share my number",async()=>{if(!confirm("Share your phone number with "+m.name+"?"))return;try{await api("/api/talk/number",{id:m.id});await poll()}catch(x){err.textContent=x.message}});
@@ -537,7 +545,7 @@ function chatView(box,m){
  box.append(w);setTitle("Chat with "+m.name);q(".wname").focus({preventScroll:true});
  let live=false;
  const draw=ms=>{const near=list.scrollHeight-list.scrollTop-list.clientHeight<80,first=!last;let added=false,mine=false;
-  ms.forEach(x=>{if(x.id<=last)return;last=x.id;added=true;mine=mine||x.mine;const at=new Date(x.at),dn=dayName(at);
+  ms.forEach(x=>{if(x.id<=last)return;last=x.id;added=true;mine=mine||x.mine;if(!x.med)talked=true;const at=new Date(x.at),dn=dayName(at);
    if(dn!==day){day=dn;const s=document.createElement("div");s.className="day";s.textContent=dn;list.append(s)}
    const b=document.createElement("div");b.className="cm "+(x.mine?"me":x.med?"med":"them");
    if(x.kind==="photo"){const side=x.mine?"mine":"theirs";if(photoMsg[side])photoMsg[side].remove();photoMsg[side]=b;b.className="cm photo "+(x.mine?"me":"them");const pb=document.createElement("div");pb.className="pbody";b.append(pb)}
@@ -546,7 +554,7 @@ function chatView(box,m){
    if(!x.med){const s=document.createElement("span");s.className="meta";s.textContent=hm(at);if(x.mine){const k=document.createElement("span");k.className="tick";k.dataset.at=x.at;tickSet(k,false);s.append(k)}b.append(s)}
    if(!x.med){const who=document.createElement("span");who.className="sr";who.textContent=x.mine?"You: ":m.name+": ";b.prepend(who)}
    list.append(b)});
-  if(added&&(first||near||mine))list.scrollTop=list.scrollHeight;
+  sync();if(added&&(first||near||mine))list.scrollTop=list.scrollHeight;
   // the old messages are not read out; only messages that arrive after the first load are
   if(!live){live=true;setTimeout(()=>{list.setAttribute("role","log");list.setAttribute("aria-live","polite");list.setAttribute("aria-label","Messages with "+m.name)},0)}};
  const tickSet=(k,read)=>{k.textContent="";const g=document.createElement("span");g.setAttribute("aria-hidden","true");g.textContent=read?" ✓✓":" ✓";const t=document.createElement("span");t.className="sr";t.textContent=read?", read":", sent";k.append(g,t);if(read)k.dataset.read="1"};

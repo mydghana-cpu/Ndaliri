@@ -111,3 +111,9 @@ See `REVIEW.md`. In short: `/api/match` is one database query; the admin overvie
 - The first page has a words-only "Already a member? Sign in" link; a new member sees a "Your profile is ready" card that says what happens next; waiting screens say how long (matching can take a few days; a proposal has 7 days).
 - `UX-TEST.md` is a one-hour script for watching five real people use the site. The code review cannot replace it.
 - `npm test` now runs **278 tests** (159 quick). `test/unit/ux.test.js` guards the above. No new setting, no database change, nothing new stored.
+
+## Product (round 13)
+- `PRODUCT.md` is the one-page product guide: the one number that matters (chats that led to a meeting), the worry measures, when the 20 to 30 person trial is "done", a 15-minute weekly routine, the decisions already made, and what is parked. The targets in it are suggestions; the owner sets them.
+- A new chat with no messages yet shows a "What you have in common" line (when we have one) and three optional starter questions; it goes away as soon as anyone writes. Page only: nothing new on the server.
+- Fix: when both people press "Let's meet", the two texts carry their numbers, so the funnel now counts it as a number swap (it did not before).
+- `test/a11y/` now also checks an empty chat (64 checks). `npm test` now runs **290 tests** (170 quick). No new setting, no database change, nothing new stored.
