@@ -97,3 +97,7 @@ See `REVIEW.md`. In short: `/api/match` is one database query; the admin overvie
 - **Smaller downloads.** Pages, scripts and styles are compressed once when the site starts (brotli and gzip) and sent from memory; big JSON replies are gzipped. The home page goes from 118 KB to about 29 KB, a repeat visit costs a small "not changed" answer (ETag), fonts are kept by the phone for a year and pictures for a week. Code: `lib/compress.js`, wired in `server.js`. No new package. **Because the files are read at start-up, restart the site after changing anything in `public/`** (a Render deploy does this by itself). The site now finds `public/` from the folder `server.js` is in, not from the folder it was started in.
 - **Less data read from the database.** Reading a member (`person()`), the interview, the Matches tab and the hourly matcher no longer pull the encrypted photo (up to 400 KB) when they only need a name or a bio. `person()` now returns every column except `photo` and `voice`, so use a direct query when you really need the photo.
 - No new setting, no database change, nothing new stored. `npm test` now runs **244 tests**.
+
+## Accessibility (round 10)
+- `npm test` now runs **255 tests**. It includes `test/unit/a11y.test.js` (colour contrast of the real palette in light and dark, and the markup rules screen readers depend on). No browser needed.
+- `test/a11y/` is a real-browser check (axe-core, keyboard focus, chat overlay, forced colours). It is run by hand, not by `npm test`: see `test/a11y/README.md`.

@@ -1,6 +1,6 @@
 # N'Daliri review: STATUS BOARD (read this first)
 
-*Last updated: 17 December 2026, after Round 9 (role 12, performance). Any new chat: read this board, then the round sections below, before doing anything. When you finish a role, update this board, add a round section, and bump the test count.*
+*Last updated: 17 December 2026, after Round 10 (role 10, accessibility). Any new chat: read this board, then the round sections below, before doing anything. When you finish a role, update this board, add a round section, and bump the test count.*
 
 ## How the work is done
 For each role: (1) review as that expert and write the findings with a severity; (2) build the fixes; (3) test against a real PostgreSQL (`TEST_DATABASE_URL`, see README), and put an old bug back once to confirm the tests can fail; (4) record what was **not** tested; (5) update this file and the zip. Anything marked **Lawyer** needs a Ghanaian lawyer. Anything marked **You** needs the owner, not code.
@@ -17,7 +17,7 @@ For each role: (1) review as that expert and write the findings with a severity;
 | 7 | UX researcher | Not started | |
 | 8 | Localization and language | **Done** (round 8): English only, decided; L8 open | L1 to L9, Round 8 |
 | 9 | Brand and copywriter | Not started | |
-| 10 | Accessibility specialist | Not started | |
+| 10 | Accessibility specialist | **Done** (round 10); X8, X9, X10 open | X1 to X11, Round 10 |
 | 11 | Backend architect / SRE | **Done** (round 3); R9 is the owner's | R1 to R9 |
 | 12 | Performance engineer | **Done** (round 9); P5 is a watch item | P1 to P9, Round 9 |
 | 13 | QA / test engineer | **Done** (round 3); Q4 gaps | Q1 to Q4 |
@@ -25,7 +25,7 @@ For each role: (1) review as that expert and write the findings with a severity;
 | 15 | Payments and fintech | Not started (plans are switched off) | |
 | 16 | Operations and community manager | Not started | |
 
-**Agreed order:** 2, 3, 1, 14, 11, 13, 6, 5, 8, 12 (all done), then **10**, 9, 7, 4, 16, and 15 only when plans return.
+**Agreed order:** 2, 3, 1, 14, 11, 13, 6, 5, 8, 12, 10 (all done), then **9**, 7, 4, 16, and 15 only when plans return.
 
 ## Open items inside finished roles
 - **Code, not yet built:** S4 (one admin key per admin, separate key for ID images, page the overview), S5 (move inline scripts out, use a nonce), Q4 (tests for photos, ID checks, coach, plans, pause and delete by member, browser screens), A7 (language: closed in round 8, English only).  (Moving the routes out of `server.js` was done in round 5.)
@@ -37,7 +37,7 @@ For each role: (1) review as that expert and write the findings with a severity;
 - **Lawyer:** D3, D4, D5, D6 and the notice wording; the two new profile answers (round 4).
 
 ## Current state of the code
-Test run: `npm test` = **244 tests** (128 quick unit tests; the other 116 need a database and are skipped without one). Code layout: `server.js` (about 60 lines, wiring only), `lib/` (shared code, now including `compress.js`), `routes/` (one file per area); see README. Never tested: the real AI and Arkesel services, a real browser or phone, Render, Node 20. Latest zip: `Ndaliri-reviewed-round9.zip`.
+Test run: `npm test` = **255 tests** (139 quick unit tests; the other 116 need a database and are skipped without one). Code layout: `server.js` (about 60 lines, wiring only), `lib/` (shared code, now including `compress.js`), `routes/` (one file per area); see README. Never tested: the real AI and Arkesel services, a real phone or a real screen reader (TalkBack, VoiceOver), Render, Node 20. Browser check (by hand, not in `npm test`): `test/a11y/`, see its README. Latest zip: `Ndaliri-reviewed-round10.zip`.
 
 ---
 
@@ -402,3 +402,33 @@ Two small additions, so that `stop()` no longer reaches into other parts' privat
 
 **Changed:** new `lib/compress.js`, `test/unit/compress.test.js`; `server.js`, `lib/services.js`, `lib/matcher.js`, `routes/profiles.js`, `routes/matches.js`, `test/e2e/e2e.test.js`, `README.md`, this file.
 
+## Round 10. Accessibility (role 10)
+
+**The aim:** find out who the site fails today (a screen reader user, someone using only a keyboard, someone with low vision or on a bright street, someone who zooms) and fix what stops them, measured in a real browser rather than guessed from the code. Most people here are on Android phones, so TalkBack matters most; I could not run TalkBack (see Not tested).
+
+**How I checked.** I booted the real site with the pretend text and AI services, signed in a seeded member, and drove Chromium (375 px phone width, then 320 px, light and dark, plus Windows-style forced colours). I ran axe-core (an automated checker) on every screen, then did what axe cannot: walked the keyboard through each flow, read the browser's accessibility tree (what a screen reader is given), computed every colour pair in both themes, and tested zoom, text spacing and tap size. Round 8 and earlier work held up well: axe found **no violations on any screen at the start**, tap targets, reduced motion, the zoom and 320 px reflow, dialogs (native `<dialog>`, focus inside, Esc, focus back) and form labels were already right. What was wrong was behaviour that axe cannot see.
+
+| # | Finding | Sev | Status |
+|---|---|---|---|
+| X1 | **Nothing told you where you were.** Changing tab or opening a chat left focus on the page body, kept the same page title and had no heading at all on member screens (the only `h1` was in the welcome block, which disappears for members and after 3 seconds for guests). | High | **Fixed:** one page heading (`h1`, hidden visually) that always names the screen (People, Matches, Chats, My profile, Join or sign in, Your interview, Add your photo, Chat with Ama); focus moves to it when you change screen (not on first load); the page title follows it. The guest home keeps its full search and sharing title. The welcome line became an `h2` that looks identical. |
+| X2 | **An open chat was not a real overlay.** It covers the screen, but Tab walked out of it onto the menu button and tab bar hidden behind it (and screen readers still read the page behind). Focus was lost on opening and on Back. Esc did not close the chat's menu, and opening the menu left focus outside it. | High | **Fixed:** while a chat is open everything behind it is switched off (`inert`); focus goes to the person's name on opening and back to that chat's row on Back; the menu takes focus when opened, Esc closes it and returns focus. The chat is named "Chat with Ama". |
+| X3 | **Screen readers could not tell who said what.** Your messages and hers differed only by colour and side. | High | **Fixed:** each message starts with hidden "You:" or her name. |
+| X4 | **The "Interested" button threw focus away.** It redraws the whole list, so a keyboard user landed back at the top of the page after every press (same in the profile dialog). The 30-second refresh did the same on Chats and Matches. | High | **Fixed:** focus returns to the same button after pressing it, and refreshes keep your place. |
+| X5 | **The whole people list was one live region**, so every filter or "Interested" re-read all the cards. | Medium | **Fixed:** no live region on the list; a small status line says "6 people shown". |
+| X6 | **Current tab not exposed** (`aria-current` was empty, which is ignored), **sent/read ticks** had their name on a plain `span` (often not read), **the Chats badge** read "Chats 2", **the chat log** announced the whole history on opening. | Medium | **Fixed:** `aria-current="page"`; the ticks have real hidden words ("sent", "read"); the badge says "2 unread"; the log only announces messages that arrive after it first loads. The AI coach conversation is now announced too. |
+| X7 | **Buttons did not say who they were for**: six "Interested", six "Read more", six "Message" in a row. The profile dialog was always called "Profile". | Medium | **Fixed:** "Interested in Abena", "Read more about Abena", "Message Abena"; each card is named "Abena, 25"; the dialog is "Abena's profile". The visible words are still at the start of each name. |
+| X8 | **Colour, where axe could not look.** (a) In dark mode the locked-photo tiles showed white text on a light purple and pink gradient: **2.4 to 3.0 : 1** for the line that tells you how to see the photo. (b) The focus ring on the chat header was the same purple as the header (**invisible**) in light mode. (c) Field borders and filter pills were **1.4 : 1** against the page (the standard needs 3 : 1 to see where a field is). (d) Nothing for Windows high-contrast mode: pressed and current states vanished. | High | **Fixed:** the tiles use a fixed darker gradient (white on it: 6.9 and 5.9 : 1); the header ring is white; one new colour `--edge` for field and pill borders (4.2 to 5.8 : 1 in both themes); forced-colours rules mark pressed and current states. All text pairs were already 4.5 : 1 or better, checked for both themes. |
+| X9 | **Sign-up errors** were announced but not tied to the field. | Low | **Fixed:** the field is marked invalid, linked to its message and focused. |
+| X10 | **The one-minute photo viewer.** A shared photo is deliberately shown for one minute (privacy). Someone who needs longer cannot extend it. | Low | **Open, deliberate:** this is a safety rule (WCAG treats security limits as allowed), and the photo can be opened again. Say so in plain words if a member asks. |
+| X11 | **Looked at and fine:** zoom to 400 % and 320 px wide (no sideways scrolling), text spacing raised (nothing clipped), tap sizes (the only small target is the inline "Sign in" link, now given a bigger tap area), reduced motion, the 3-second welcome collapse (under 5 s), speech input (typing always works), forms and labels, `lang`, the admin page and how-it-works. | | Checked. |
+
+**What changed in the code.** `public/index.html` (screen heading and title, focus handling, chat overlay, labels, colour tokens, forced-colours rules), `public/coach.js` (announce replies), `public/coach.css` (bigger "Sign in" link area). No server change, no new package, no setting, no database change, nothing new stored. Restart after the deploy as always (pages are read at start-up).
+
+**Checked.**
+- `npm test` against PostgreSQL 16: **255 passing** (was 244). 11 new quick tests in `test/unit/a11y.test.js`: they read the colour variables from the page and check each pair in light and dark (4.5 : 1 for text, 3 : 1 for field borders and the focus ring), and guard the markup a screen reader depends on (one `h1`, no empty `aria-current`, no big live region, sender words, `inert`, no `aria-label` on plain spans, alt text, `lang`).
+- A browser check, `test/a11y/` (run by hand, needs Playwright and axe-core, see its README): **52 checks pass** in light and dark: axe on every screen, focus after every move, Tab never leaving a chat, the sender words, the ticks, Esc, Back, the colours, forced colours.
+- **Old bugs put back once to see if the checks can fail: 12 for the browser check** (empty current tab, no `inert`, no sender words, old dark tile colours, focus lost after "Interested", no focus move on tab change, invisible header ring, Esc not closing the menu, tick with only an `aria-label`, faint field borders, unnamed profile dialog, field not marked invalid) **and 8 for the quick tests** (tile colours, light and dark colour values, empty `aria-current`, a second `h1`, live list, no sender words, header ring): **all caught.** (My first run of the browser check also caught three mistakes of mine in the check itself, which I corrected.)
+
+**Not tested, say so plainly:** **a real screen reader** (TalkBack on Android, VoiceOver on iPhone): I read the browser's accessibility tree, which is what they are given, but I did not listen to them; **a real phone**, including the on-screen keyboard covering the message box; **Windows high-contrast mode itself** (I emulated forced colours and saw the states hold, not on a real machine); Firefox and Safari (only Chromium; `inert` needs Chrome 102, Safari 15.5 or Firefox 112, on older phones the chat simply is not switched off behind and nothing else changes); the admin page beyond axe. **Please try it with TalkBack once** (Settings, Accessibility, TalkBack): open People, press Interested, open a chat and listen for the sender words. That is ten minutes and the best next check.
+
+**Changed:** `public/index.html`, `public/coach.js`, `public/coach.css`, new `test/unit/a11y.test.js`, new `test/a11y/` (`harness.js`, `check.py`, `run.sh`, `README.md`), `README.md`, `.gitignore`, this file.

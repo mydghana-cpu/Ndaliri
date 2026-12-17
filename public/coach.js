@@ -72,7 +72,7 @@ function interview(body,tr){
   inp.maxLength=800;inp.setAttribute("aria-label","Your answer");inp.autocomplete="off";err.setAttribute("role","alert");
   row.append(inp,go);body.append(el("p","muted","Private. The AI is the only one who reads this, and the exact words are deleted a few days after you finish."),log,row,fin,err);
   const say=(t,me)=>{const b=el("div","b "+(me?"me":"ai"),t);log.append(b);b.scrollIntoView({block:"nearest"})};
-  tr.forEach(m=>say(m.content,m.role==="user"));
+  tr.forEach(m=>say(m.content,m.role==="user"));log.setAttribute("aria-live","polite");
   let busy=false;
   async function send(finish){
     if(busy)return;const t=finish?"":inp.value.trim();if(!finish&&!t&&tr.length)return;
