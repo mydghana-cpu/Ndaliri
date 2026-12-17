@@ -3,7 +3,7 @@ const crypto=require('crypto');
 const E=process.env;
 const {own}=require('../lib/filters');
 module.exports=function(ctx){
-const {mkLim,byIp,app,wrap,pool,funnelReport,fees,PRICES,secWarnings,audit,sign,openPhoto,text,runMatching,TIER_DAYS,person,tierOf,TIERS}=ctx;
+const {mkLim,byIp,app,wrap,pool,funnelReport,fees,PRICES,secWarnings,audit,sign,overdue,adminPhones,openPhoto,text,runMatching,TIER_DAYS,person,tierOf,TIERS}=ctx;
 const admin=[mkLim(20,byIp,{skipSuccessfulRequests:true}),(q,s,next)=>{
   const h=v=>crypto.createHash('sha256').update(String(v||'')).digest();
   if(!E.ADMIN_KEY||!crypto.timingSafeEqual(h(q.headers['x-admin-key']),h(E.ADMIN_KEY)))return s.status(403).json({error:'That key is not right.'});
@@ -27,7 +27,10 @@ app.get('/api/admin/overview',admin,wrap(async(q,s)=>{
   // only the people the lists above mention (the full list is /api/admin/people, one page at a time), so this reply stays small however many members there are
   const need=[...new Set([...matches.flatMap(m=>[m.a,m.b,m.reported_by]),...requests.flatMap(r=>[r.user_id,r.with_id]),...reports.flatMap(r=>[r.from_id,r.to_id])].filter(Number.isInteger))];
   const users=need.length?(await pool.query('select id,name,age,gender,lang,phone,public,matching,flagged,created_at,town,photo is not null as has_photo,confirmed,bio is not null as has_bio,tier,tier_until,badge_paid from users where id=any($1::int[]) order by created_at desc',[need])).rows:[];
-  s.json({users,matches,waiting,reports,requests,fees:fees(),prices:PRICES,counts:{...counts,...pipe,mutual,...open},security:secWarnings(),audit:trail,ai:{usage:aiUse,funnel:aiFunnel,members:counts.total}});
+  // round 14: what has waited too long, how many of our own texts failed this week, and whether anyone would be texted at all
+  const late=await overdue(),smsFailed=(await pool.query("select coalesce(sum(n),0)::int n from daily_counts where k='sms_fail' and day>current_date-7")).rows[0].n;
+  const ops=[...(adminPhones().length?[]:['ADMIN_PHONE is not set, so nobody is texted when a member reports someone or asks for help. Add your number (and, if you can, a second person\'s, separated by a comma) in Render.'])];
+  s.json({users,matches,waiting,reports,requests,fees:fees(),prices:PRICES,counts:{...counts,...pipe,mutual,...open,sms_failed7:smsFailed},overdue:late,security:[...secWarnings(),...ops],audit:trail,ai:{usage:aiUse,funnel:aiFunnel,members:counts.total}});
 }));
 // Funnel and retention: counts only (no names, no phone numbers). days = 7, 30, 90 or 0 (everything)
 app.get('/api/admin/funnel',admin,wrap(async(q,s)=>{s.json(await funnelReport(q.query.days))}));

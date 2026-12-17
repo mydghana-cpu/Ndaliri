@@ -2,7 +2,7 @@
 const E=process.env;
 const {phoneOf}=require('../lib/filters');
 module.exports=function(ctx){
-const {app,signedIn,wrap,person,tierOf,pool,TIERS,PRICES,lim,text}=ctx;
+const {app,signedIn,wrap,person,tierOf,pool,TIERS,PRICES,lim,text,adminText}=ctx;
 const finite=n=>isFinite(n)?n:null;
 app.get('/api/plans',signedIn,wrap(async(q,s)=>{
   const me=await person(q.me),t=tierOf(me);
@@ -19,7 +19,7 @@ app.post('/api/plans/request',lim(10),signedIn,wrap(async(q,s)=>{
   const old=(await pool.query('select id from requests where user_id=$1 and kind=$2 and not done',[q.me,kind])).rows[0];
   if(old)await pool.query('update requests set note=$1 where id=$2',[note,old.id]);
   else{await pool.query('insert into requests(user_id,kind,note) values($1,$2,$3)',[q.me,kind,note]);
-    if(E.ADMIN_PHONE)text({id:0,phone:phoneOf(E.ADMIN_PHONE)},`A member asked for ${plan==='badge'?'the Confirmed badge':'the '+TIERS[plan].label+' plan'}. See the admin page.`)}
+    adminText(`A member asked for ${plan==='badge'?'the Confirmed badge':'the '+TIERS[plan].label+' plan'}. See the admin page.`)}
   s.json({ok:true,again:!!old,ref:'ND'+q.me,pay:E.PAY_INFO||null,price:plan==='badge'?PRICES.badge:PRICES[plan]});
 }));
 };

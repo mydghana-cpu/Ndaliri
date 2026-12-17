@@ -751,3 +751,99 @@ describe('process roles',opts,()=>{
   test('SIGTERM ends the process cleanly',async()=>{
     const p=run('web',38213);await waitFor(async()=>(await get(38213))===200,8000);
     const code=await new Promise(r=>{p.on('exit',c=>r(c));p.kill('SIGTERM')});assert.equal(code,0)})});
+
+describe('operations (round 14)',opts,()=>{
+  const ctx=()=>app.ctx;
+  const adminTexts=from=>sms.slice(from).filter(x=>x.to==='233249990000'||x.to==='233248880000');
+  before(async()=>{ // start from a clean queue, so the counts below are exact
+    await q('delete from reports');await q('delete from requests');await q('delete from id_checks');await q("update matches set report_done=true where reported_at is not null");await q("delete from daily_counts where k in ('admin_nudge','sms_fail')");
+  });
+  test('nothing is overdue when nothing has waited, and no reminder text is sent',async()=>{
+    const o=await ctx().overdue();assert.deepEqual(o,{urgent:0,reports:0,requests:0,idchecks:0});
+    const from=sms.length;assert.equal(await ctx().adminNudge(true),false);await sleep(100);assert.equal(adminTexts(from).length,0)});
+  test('things that are fresh are not counted; things past the promised time are, each with its own limit',async()=>{
+    const a=await seedUser({name:'Rep1',gender:'man'}),b=await seedUser({name:'Rep2',gender:'woman'}),c=await seedUser({name:'Rep3',gender:'man'});
+    // profile reports: money 30 hours old (overdue), money 5 hours old (fine), other 30 hours old (fine: limit is 2 days), other 3 days old (overdue)
+    await q("insert into reports(from_id,to_id,reason,category,at) values($1,$2,'x','money',now()-interval '30 hours'),($2,$1,'x','money',now()-interval '5 hours'),($3,$1,'x','other',now()-interval '30 hours'),($3,$2,'x','other',now()-interval '3 days')",[a,b,c]);
+    // a chat report about threats, 2 days old, still undecided (overdue), and one already decided (not counted)
+    const m1=await seedChat(a,b),m2=await seedChat(a,c);
+    await q("update matches set status='closed',reported_by=$2,reported_at=now()-interval '2 days',report_cat='rude' where id=$1",[m1,a]);
+    await q("update matches set status='closed',reported_by=$2,reported_at=now()-interval '2 days',report_cat='rude',report_done=true where id=$1",[m2,a]);
+    // help requests: one 3 days old and open (overdue), one 3 days old but done, one 1 day old
+    await q("insert into requests(user_id,kind,note,at,done) values($1,'contact','a',now()-interval '3 days',false),($1,'contact','b',now()-interval '3 days',true),($1,'counsel','c',now()-interval '1 day',false)",[a]);
+    // ID checks: 4 days old (overdue), 1 day old (fine), 4 days old but already without images (not counted: nothing to review)
+    await q("insert into id_checks(user_id,id_img,selfie,submitted_at) values($1,'\\x01','\\x01',now()-interval '4 days'),($2,'\\x01','\\x01',now()-interval '1 day')",[a,b]);
+    await q("insert into id_checks(user_id,id_img,selfie,submitted_at,status) values($1,null,null,now()-interval '4 days','rejected')",[c]);
+    const o=await ctx().overdue();
+    assert.deepEqual(o,{urgent:2,reports:1,requests:1,idchecks:1});
+    const ov=await api('GET','/api/admin/overview',{headers:ADMIN});assert.deepEqual(ov.json.overdue,o)});
+  test('the reminder is one text to the team, with counts only (no names, no numbers), and only once a day',async()=>{
+    const from=sms.length;assert.equal(await ctx().adminNudge(true),true);
+    const t=await waitFor(()=>adminTexts(from)[0]);
+    assert.match(t.message,/2 urgent reports, 1 report, 1 request, 1 ID check/);
+    assert.doesNotMatch(t.message,/Rep1|Rep2|Rep3|\+?233\d{9}|0\d{9}/);
+    assert.ok(t.message.length<=160,'one text part, length '+t.message.length);
+    assert.equal(await ctx().adminNudge(true),false,'second call the same day');await sleep(100);assert.equal(adminTexts(from).length,1);
+    // the next day it reminds again while the items are still waiting
+    await q("update daily_counts set day=current_date-1 where k='admin_nudge'");
+    const from2=sms.length;assert.equal(await ctx().adminNudge(true),true);await waitFor(()=>adminTexts(from2)[0])});
+  test('the hourly matching run sends the reminder too (forced run)',async()=>{
+    await q("delete from daily_counts where k='admin_nudge'");const from=sms.length;
+    await ctx().runMatching(true);await waitFor(()=>adminTexts(from).find(x=>/Waiting longer than promised/.test(x.message)))});
+  test('without force, the reminder waits for daytime (08:00 to 20:00 Ghana time) and never wakes anyone at night',async()=>{
+    await q("delete from daily_counts where k='admin_nudge'");
+    const a=await seedUser({name:'Night1',gender:'man'});await q("insert into requests(user_id,kind,note,at) values($1,'contact','late',now()-interval '3 days')",[a]);
+    const from=sms.length;
+    assert.equal(await ctx().adminNudge(false,3),false);assert.equal(await ctx().adminNudge(false,21),false);assert.equal(await ctx().adminNudge(false,7),false);await sleep(100);assert.equal(adminTexts(from).length,0);
+    assert.equal(await ctx().adminNudge(false,8),true);await waitFor(()=>adminTexts(from).length===1)});
+  test('clearing the queue stops the reminders',async()=>{
+    await q('delete from reports');await q('delete from requests');await q('delete from id_checks');await q('update matches set report_done=true where reported_at is not null');
+    await q("delete from daily_counts where k='admin_nudge'");const from=sms.length;
+    assert.equal(await ctx().adminNudge(true),false);await sleep(100);assert.equal(adminTexts(from).length,0)});
+  test('ADMIN_PHONE can hold more than one number: every alert goes to each person, at most three',async()=>{
+    const old=process.env.ADMIN_PHONE;
+    try{
+      process.env.ADMIN_PHONE='0249990000, 0248880000;0249990000 ,024 777 0000,0246660000';
+      assert.deepEqual(ctx().adminPhones(),['233249990000','233248880000','233247770000'],'duplicates dropped, capped at three');
+      process.env.ADMIN_PHONE='0249990000, 0248880000';
+      const u=await signUp({name:'Needs',gender:'woman'});const from=sms.length;
+      const r=await api('POST','/api/request',{cookie:u.cookie,body:{kind:'contact',note:'Please help me with my account.'}});assert.equal(r.status,200);
+      await waitFor(()=>adminTexts(from).length>=2);
+      assert.deepEqual([...new Set(adminTexts(from).map(x=>x.to))].sort(),['233248880000','233249990000']);
+      assert.ok(adminTexts(from).every(x=>/See the admin page/.test(x.message)&&!/Needs/.test(x.message)),'no name in the text');
+    }finally{process.env.ADMIN_PHONE=old}
+    assert.deepEqual(ctx().adminPhones(),['233249990000'])});
+  test('with no ADMIN_PHONE the site still works and the admin page says nobody is being texted',async()=>{
+    const old=process.env.ADMIN_PHONE;
+    try{
+      delete process.env.ADMIN_PHONE;assert.deepEqual(ctx().adminPhones(),[]);
+      const u=await signUp({name:'Quiet',gender:'man'});
+      assert.equal((await api('POST','/api/request',{cookie:u.cookie,body:{kind:'counsel',note:'hello'}})).status,200);
+      const ov=await api('GET','/api/admin/overview',{headers:ADMIN});assert.equal(ov.status,200);
+      assert.ok(ov.json.security.some(x=>/ADMIN_PHONE is not set/.test(x)));
+    }finally{process.env.ADMIN_PHONE=old}
+    const ov=await api('GET','/api/admin/overview',{headers:ADMIN});assert.ok(!ov.json.security.some(x=>/ADMIN_PHONE/.test(x)),'no warning when it is set')});
+  test('texts that fail are counted, as a number only, and shown on the admin page',async()=>{
+    const old=process.env.SMS_URL;
+    try{
+      process.env.SMS_URL='http://127.0.0.1:1/sms'; // nothing listens here: every text fails, as with an empty Arkesel balance
+      const r=await api('POST','/api/otp',{body:{phone:H.newPhone()}});assert.equal(r.status,502);
+      const v=await seedUser({name:'Texted',gender:'woman'});await ctx().text(await ctx().person(v),'hello');
+      await waitFor(async()=>(await q("select coalesce(sum(n),0)::int n from daily_counts where k='sms_fail'")).rows[0].n>=2);
+    }finally{process.env.SMS_URL=old}
+    const ov=await api('GET','/api/admin/overview',{headers:ADMIN});assert.ok(ov.json.counts.sms_failed7>=2);
+    const rows=(await q("select * from daily_counts where k='sms_fail'")).rows;assert.ok(rows.every(x=>Object.keys(x).join()==='day,k,n'),'a day, a name and a number: nothing about a member')});
+  test('a paused member can still write to us (an appeal), other requests are refused, and the appeal shows in the admin queue marked as paused',async()=>{
+    const u=await signUp({name:'Pausedwoman',gender:'woman'}),id=await idOf(u.phone);
+    assert.equal((await api('POST','/api/admin/user',{headers:ADMIN,body:{id,action:'pause'}})).status,200);
+    assert.deepEqual((await api('GET','/api/me',{cookie:u.cookie})).json,{},'the old sign-in is cancelled');
+    const si=await api('POST','/api/signin',{body:{phone:u.phone,password:u.pw}});assert.equal(si.status,200,'a paused member can still sign in to see the notice and ask');
+    assert.equal((await api('POST','/api/request',{cookie:si.cookie,body:{kind:'counsel',note:'hello'}})).status,403);
+    assert.equal((await api('POST','/api/request',{cookie:si.cookie,body:{kind:'contact',note:'I think this was a mistake, please look again.'}})).status,200);
+    const ov=await api('GET','/api/admin/overview',{headers:ADMIN});
+    assert.ok(ov.json.requests.some(r=>r.user_id===id&&r.kind==='contact'&&!r.done));assert.equal(ov.json.users.find(x=>x.id===id).flagged,true);
+    assert.equal((await api('POST','/api/admin/user',{headers:ADMIN,body:{id,action:'unpause'}})).status,200);
+    assert.equal((await q('select flagged from users where id=$1',[id])).rows[0].flagged,false)});
+  test('the admin page shows the overdue banner and the failed-texts card',async()=>{
+    const h=(await api('GET','/admin')).text;assert.match(h,/Waiting longer than we promised members/);assert.match(h,/Texts that failed/);assert.match(h,/check your Arkesel balance/)});
+});

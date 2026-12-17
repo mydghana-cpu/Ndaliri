@@ -160,13 +160,20 @@ function renderFunnel(F){
 function render(){
  const {users,matches}=data,by=new Map(users.map(u=>[u.id,u])),C=data.counts,pct=(n,d)=>d?Math.round(100*n/d)+"%":"0%";
  const w=$("#warn");w.textContent="";if((data.security||[]).length){const c=el("div",null,"card warn");c.append(el("strong","Fix this soon: your site is not as safe as it should be"));data.security.forEach(t=>c.append(el("p",t)));w.append(c)}
+ const od=data.overdue||{},odn=(od.urgent||0)+(od.reports||0)+(od.requests||0)+(od.idchecks||0);
+ if(odn){const c=el("div",null,"card warn");c.append(el("strong","Waiting longer than we promised members"));const bits=[];
+  if(od.urgent)bits.push(od.urgent+(od.urgent===1?" urgent report (money or threats) is":" urgent reports (money or threats) are")+" over 1 day old");
+  if(od.reports)bits.push(od.reports+(od.reports===1?" report is":" reports are")+" over 2 days old");
+  if(od.requests)bits.push(od.requests+(od.requests===1?" help request is":" help requests are")+" over 2 days old");
+  if(od.idchecks)bits.push(od.idchecks+(od.idchecks===1?" ID check is":" ID checks are")+" over 3 days old");
+  bits.forEach(t=>c.append(el("p",t)));w.append(c)}
  const st=$("#stats");st.textContent="";
  const jump=id=>()=>$(id).scrollIntoView({behavior:"smooth",block:"start"}),filt=(g,x)=>()=>{$("#who").value=g||"";$("#status").value=x||"";page=1;people();$("#find").scrollIntoView({behavior:"smooth",block:"center"})},mf=f=>()=>{mfilter=f;mshown=12;$("#mwrap").open=true;renderMatches();$("#mat-h").scrollIntoView({behavior:"smooth"})};
  const group=(title,cards)=>{st.append(el("h3",title,"gh"));const g=el("div",null,"stats");
   cards.forEach(([label,n,sub,go,hot])=>{const x=el("button",null,"stat"+(hot&&n?" alert":""));x.type="button";x.append(el("span",label,"sl"),el("b",(n||0).toLocaleString()),el("small",sub||"","muted"));if(go)x.onclick=go;else x.disabled=true;if(label==="Men"||label==="Women"){const sp=el("span",null,"split"),m=C.men,f=C.women,t=Math.max(1,m+f);const i1=el("i"),i2=el("i");i1.style.width=(100*m/t)+"%";i2.style.width=(100*f/t)+"%";sp.append(i1,i2);if(label==="Men")x.append(sp)}g.append(x)});st.append(g)};
  group("People",[["People",C.total,"+"+C.new_week+" in the last 7 days",filt("","")],["Men",C.men,pct(C.men,C.total)+" of people",filt("man","")],["Women",C.women,pct(C.women,C.total)+" of people",filt("woman","")],["Profile written",C.profiles,(C.total-C.profiles)+" still to write",filt("","noprofile")],["Visible to others",C.visible,"shown on Browse",filt("","public")],["Have a photo",C.photos,(C.total-C.photos)+" without",filt("","nophoto")],["Confirmed",C.confirmed,"badge given",filt("","confirmed")]]);
  group("Matching",[["Matching on",C.matching_on,"want matches",filt("","matching")],["Picked, waiting",C.suggested,"AI picks not sent yet"],["Awaiting answers",C.awaiting,"sent, no reply yet",mf("proposed")],["Both said yes",C.connected,"chats opened",mf("yes")],["Liked each other",C.mutual,"mutual interest"],["Couples to call",C.to_call,C.couples+" agreed to meet",jump("#cpl-h"),1]]);
- group("Needs your attention",[["ID checks",C.id_pending,"waiting for review",jump("#idc-h"),1],["Profile reports",C.profile_reports,"open",jump("#rep-h"),1],["Help requests",C.requests,"open",jump("#req-h"),1],["Reported chats",C.reported_matches,"waiting for your decision",mf("reported"),1],["Paused accounts",C.paused,"",filt("","flagged")]]);
+ group("Needs your attention",[["ID checks",C.id_pending,"waiting for review",jump("#idc-h"),1],["Profile reports",C.profile_reports,"open",jump("#rep-h"),1],["Help requests",C.requests,"open",jump("#req-h"),1],["Reported chats",C.reported_matches,"waiting for your decision",mf("reported"),1],["Paused accounts",C.paused,"",filt("","flagged")],["Texts that failed",C.sms_failed7,"last 7 days: if not 0, check your Arkesel balance",null,1]]);
  const rb=$("#reports");rb.textContent="";
  const CAT={money:"Asked for money",fake:"Fake profile",rude:"Rude or threatening",married:"Married or not single",other:"Something else"},hot=c=>c==="money"||c==="rude";
  const waiting=d=>{const n=Math.floor((Date.now()-new Date(d))/864e5);return n<1?"Today":n===1?"1 day waiting":n+" days waiting"};

@@ -85,3 +85,6 @@ Safe browser headers; writes from other websites refused; red admin warning for 
 - **Where members come from (growth, round 7)**: a link such as `/?s=church` is counted as a number (per day, per tag, and for sign-ups also per side, man or woman) in the same daily counters. No cookie, no IP address and no member id is stored for it; the tag is kept on the member's phone only until they sign up, then removed. Only tags on the owner's list are kept (everything else is counted as "other"). The same 400-day deletion applies. A member is never told, and the team cannot see, which tag a given person came from.
 - **Download my data** now includes the member's own answer time and first-message time for each match, but not the other person's.
 - No analytics company is used and no tracking code was added.
+
+## Added in review round 14
+- **Reminders to the team**: when a report, help request or ID check has waited longer than promised, the team's phone(s) get one text a day with counts only (no names, no numbers). `ADMIN_PHONE` may hold up to three numbers. The day it was sent is kept as one plain number in the daily counters (`admin_nudge`), and a count of failed texts (`sms_fail`) the same way: a day, a name and a number, no member id and no phone number, deleted after 400 days like the other counters. Nothing else is stored.

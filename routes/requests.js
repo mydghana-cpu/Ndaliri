@@ -2,7 +2,7 @@
 const E=process.env;
 const {phoneOf}=require('../lib/filters');
 module.exports=function(ctx){
-const {app,signedIn,fees,lim,wrap,person,pool,text,openChat}=ctx;
+const {app,signedIn,fees,lim,wrap,person,pool,text,openChat,adminText}=ctx;
 // Members can also reach the team directly, outside the site
 const REPLY_TIME=E.REPLY_TIME||'2 working days';
 app.get('/api/contact',signedIn,(q,s)=>{const p=E.CONTACT_PHONE&&phoneOf(E.CONTACT_PHONE);s.json({phone:p?'+'+p:null,email:E.CONTACT_EMAIL||null,reply:REPLY_TIME})});
@@ -17,7 +17,7 @@ app.post('/api/request',lim(10),signedIn,wrap(async(q,s)=>{
     const o=(await pool.query("select id,note from requests where user_id=$1 and kind='contact' and not done",[q.me])).rows[0];
     if(o)await pool.query('update requests set note=$1 where id=$2',[(o.note+'\n---\n'+msg).slice(0,2000),o.id]);
     else await pool.query("insert into requests(user_id,kind,note) values($1,'contact',$2)",[q.me,msg]);
-    if(E.ADMIN_PHONE)text({id:0,phone:phoneOf(E.ADMIN_PHONE)},'A member sent a message about their account. See the admin page.');
+    adminText('A member sent a message about their account. See the admin page.');
     return s.json({ok:true,again:!!o,reply:REPLY_TIME});
   }
   const m=kind==='meet'&&q.body.id?await openChat(q.body.id,q.me):null;
@@ -25,7 +25,7 @@ app.post('/api/request',lim(10),signedIn,wrap(async(q,s)=>{
   const old=(await pool.query('select id from requests where user_id=$1 and kind=$2 and not done and match_id is not distinct from $3',[q.me,kind,m?m.id:null])).rows[0];
   if(old){await pool.query('update requests set note=$1 where id=$2',[note,old.id]);return s.json({ok:true,again:true})}
   await pool.query('insert into requests(user_id,match_id,kind,note) values($1,$2,$3,$4)',[q.me,m?m.id:null,kind,note]);
-  if(E.ADMIN_PHONE)text({id:0,phone:phoneOf(E.ADMIN_PHONE)},`A member asked for ${kind==='meet'?'help arranging a meeting':'counselling'}. See the admin page.`);
+  adminText(`A member asked for ${kind==='meet'?'help arranging a meeting':'counselling'}. See the admin page.`);
   s.json({ok:true});
 }));
 };

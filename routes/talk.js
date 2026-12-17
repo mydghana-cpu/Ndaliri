@@ -2,7 +2,7 @@
 const E=process.env;
 const {chatBlock,phoneOf}=require('../lib/filters');
 module.exports=function(ctx){
-const {app,signedIn,wrap,pool,waiters,PHOTO_SECS,lim,mineMatch,ping,wake,person,text,MEET,matchSoon}=ctx;
+const {app,signedIn,wrap,pool,waiters,PHOTO_SECS,lim,mineMatch,ping,wake,person,text,MEET,matchSoon,adminText}=ctx;
 app.get('/api/talk',signedIn,wrap(async(q,s)=>{
   const m=(await pool.query('select * from matches where id=$1 and (a=$2 or b=$2)',[parseInt(q.query.id,10)||0,q.me])).rows[0];
   if(!m||!m.connected_at)return s.status(404).json({error:'This chat is not available any more.'});
@@ -40,7 +40,7 @@ app.post('/api/talk/number',lim(10),signedIn,wrap(async(q,s)=>{
   const both=(await pool.query("select count(distinct from_id)::int n from messages where match_id=$1 and kind='number'",[m.id])).rows[0].n===2;
   if(both){await pool.query('update matches set numbers_at=now() where id=$1 and numbers_at is null',[m.id]);
     const r=await pool.query('update matches set meet_at=now() where id=$1 and meet_at is null returning id',[m.id]);
-    if(r.rowCount&&E.ADMIN_PHONE){const o=await person(m.a===q.me?m.b:m.a);text({id:0,phone:phoneOf(E.ADMIN_PHONE)},'A couple exchanged numbers. See the admin page.')}}
+    if(r.rowCount)adminText('A couple exchanged numbers. See the admin page.')}
   ping(m,q.me).catch(()=>{});wake(m.id);s.json({ok:true});
 }));
 app.post('/api/talk/meet',lim(20),signedIn,wrap(async(q,s)=>{
@@ -53,7 +53,7 @@ app.post('/api/talk/meet',lim(20),signedIn,wrap(async(q,s)=>{
   if(both.rowCount){
     text(me,`You both want to meet! ${o.name}: +${o.phone}. Meet in daytime at ${MEET} and tell someone you trust.`,'#chat-'+m.id);
     text(o,`You both want to meet! ${me.name}: +${me.phone}. Meet in daytime at ${MEET} and tell someone you trust.`,'#chat-'+m.id);
-    if(E.ADMIN_PHONE)text({id:0,phone:phoneOf(E.ADMIN_PHONE)},'Couple agreed to meet, see the admin page.');
+    adminText('Couple agreed to meet, see the admin page.');
   }else text(o,'Someone you are chatting with would like to meet you. Sign in to answer.','#chat-'+m.id);
   s.json({ok:true});
 }));

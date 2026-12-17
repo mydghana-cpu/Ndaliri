@@ -29,7 +29,7 @@ Watch these too, so that chasing the main number does not hurt something else. "
 | Supply is balanced | **Growth**, "Ready to be matched now", and **Waiting for a first proposal** | one side's median wait is over 7 days |
 | Members come back | **Do members come back?**, "Came back after a week" | fewer than 1 in 4 |
 | Sign-up is not a struggle | **Week by week**, "Codes per new member" | more than 2 |
-| People are safe | the reports list on the admin page | any report about money or threats left unread past the next day |
+| People are safe | the reports list on the admin page; since round 14 a red box "Waiting longer than we promised members" and one text a day tell you | any report about money or threats left unread past the next day |
 
 ## 4. When is the 20 to 30 person trial "done"?
 Suggested: review after **8 weeks**, or sooner if 20 members are ready to be matched.
@@ -41,7 +41,7 @@ Suggested: review after **8 weeks**, or sooner if 20 members are ready to be mat
 ## 5. Your 15 minutes each week
 Do these in order, then pick **one** thing to change. More than one change at a time and you will not know what worked.
 
-1. Read the reports and the ID checks. Urgent ones first.
+1. Read the reports and the ID checks. Urgent ones first. (What to do about each, and the daily 10 minutes, are in `OPERATIONS.md`.)
 2. Read the one number (section 3), then the worry table.
 3. Read which side is short, and who is waiting.
 4. Look at the biggest drop in **Where do members get stuck?**

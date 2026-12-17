@@ -2,7 +2,7 @@
 const E=process.env;
 const {phoneOf,URGENT_CATS,REPORT_CATS,catOf}=require('../lib/filters');
 module.exports=function(ctx){
-const {app,lim,signedIn,wrap,pool,matchSoon,person,MEET,mineMatch,text,starter}=ctx;
+const {app,lim,signedIn,wrap,pool,matchSoon,person,MEET,mineMatch,text,starter,adminText}=ctx;
 app.post('/api/matching',lim(20),signedIn,wrap(async(q,s)=>{
   await pool.query('update users set matching=$1 where id=$2 and not flagged and not paused',[!!q.body.on,q.me]);
   if(q.body.on)matchSoon();else await pool.query("update matches set status='closed' where status in ('proposed','ready') and (a=$1 or b=$1)",[q.me]);
@@ -66,7 +66,7 @@ app.post('/api/match/feedback',lim(30),signedIn,wrap(async(q,s)=>{
   if(f==='not_for_me')matchSoon();s.json({ok:true});
 }));
 // Report buttons. 'money' and 'rude' (threats) go to the top of the admin queue.
-const reportSms=c=>text({id:0,phone:phoneOf(E.ADMIN_PHONE)},(URGENT_CATS.includes(c)?'URGENT report: ':'A report: ')+REPORT_CATS[c].toLowerCase()+'. Please read it on the admin page.');
+const reportSms=c=>adminText((URGENT_CATS.includes(c)?'URGENT report: ':'A report: ')+REPORT_CATS[c].toLowerCase()+'. Please read it on the admin page.');
 app.post('/api/match/report',lim(10),signedIn,wrap(async(q,s)=>{
   const m=await mineMatch(q);if(!m||!m.proposed_at||m.reported_at||!['connected','proposed','closed','declined'].includes(m.status))return s.status(400).json({error:'This match is no longer open.'});
   const other=m.a===q.me?m.b:m.a;
@@ -75,7 +75,7 @@ app.post('/api/match/report',lim(10),signedIn,wrap(async(q,s)=>{
   // The chat ends and the two never meet again, but the reported person is NOT paused: the team reads the report and decides.
   await pool.query('insert into blocks(from_id,to_id) values($1,$2) on conflict do nothing',[q.me,other]);
   await pool.query('delete from interests where (from_id=$1 and to_id=$2) or (from_id=$2 and to_id=$1)',[q.me,other]);
-  if(E.ADMIN_PHONE)await reportSms(cat);
+  await reportSms(cat);
   s.json({ok:true});
 }));
 app.post('/api/report',lim(10),signedIn,wrap(async(q,s)=>{
@@ -84,7 +84,7 @@ app.post('/api/report',lim(10),signedIn,wrap(async(q,s)=>{
   if(!t)return s.status(400).json({error:'This profile is not available. If your own profile is not finished yet, please finish it first.'});
   const cat=catOf(q.body.category);
   const r=await pool.query('insert into reports(from_id,to_id,reason,category) values($1,$2,$3,$4) on conflict do nothing',[q.me,to,String(q.body.reason||'').slice(0,500),cat]);
-  if(r.rowCount&&E.ADMIN_PHONE)await reportSms(cat);
+  if(r.rowCount)await reportSms(cat);
   s.json({ok:true});
 }));
 };

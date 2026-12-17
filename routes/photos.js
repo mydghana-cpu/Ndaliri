@@ -2,7 +2,7 @@
 const E=process.env;
 const {phoneOf}=require('../lib/filters');
 module.exports=function(ctx){
-const {app,lim,signedIn,wrap,jpegSize,checkPhoto,pool,sealPhoto,forgetShares,person,TIERS,tierOf,PRICES,idJpeg,text,sendPhoto,openPhoto,openChat,PHOTO_SECS,wake,ping}=ctx;
+const {app,lim,signedIn,wrap,jpegSize,checkPhoto,pool,sealPhoto,forgetShares,person,TIERS,tierOf,PRICES,idJpeg,text,sendPhoto,openPhoto,openChat,PHOTO_SECS,wake,ping,adminText}=ctx;
 app.post('/api/photo',lim(12),signedIn,wrap(async(q,s)=>{
   const data=String(q.body.data||'').replace(/^data:image\/jpeg;base64,/,'');
   const buf=/^[A-Za-z0-9+/]+=*$/.test(data)?Buffer.from(data,'base64'):null;
@@ -23,7 +23,7 @@ app.post('/api/idcheck',lim(5),signedIn,wrap(async(q,s)=>{
   const a=idJpeg(q.body.id),b=idJpeg(q.body.selfie);
   if(!a||!b)return s.status(400).json({error:'Please add a clear photo of your Ghana Card and a clear selfie.'});
   await pool.query("insert into id_checks(user_id,id_img,selfie,status,submitted_at,decided_at,note) values($1,$2,$3,'pending',now(),null,null) on conflict(user_id) do update set id_img=$2,selfie=$3,status='pending',submitted_at=now(),decided_at=null,note=null",[q.me,sealPhoto(a),sealPhoto(b)]);
-  if(E.ADMIN_PHONE)await text({id:0,phone:phoneOf(E.ADMIN_PHONE)},'A member sent an ID check. Please review it on the admin page.');
+  await adminText('A member sent an ID check. Please review it on the admin page.');
   s.json({ok:true})}));
 app.post('/api/photo/remove',lim(10),signedIn,wrap(async(q,s)=>{await pool.query('update users set photo=null where id=$1',[q.me]);await forgetShares(q.me);s.json({ok:true})}));
 app.get('/api/photo/mine',signedIn,wrap(async(q,s)=>{const u=(await pool.query('select photo from users where id=$1',[q.me])).rows[0];if(!u||!u.photo)return s.status(404).end();sendPhoto(s,openPhoto(u.photo))}));

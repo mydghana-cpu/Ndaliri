@@ -15,7 +15,7 @@ Without an Arkesel key, the SMS code prints in the terminal.
 4. Add the variables from `.env.example`. Register your sender ID with Arkesel first.
 
 Tables are created automatically. Interview conversations are not stored on the server; only the finished profile is. Chats between matches are deleted after 30 days.
-Admin page: `/admin` (needs `ADMIN_KEY`).
+Admin page: `/admin` (needs `ADMIN_KEY`). How to run it day to day: `OPERATIONS.md`.
 Text messages carry no links. The server remembers what each text was about (a chat, the match card, or the picked-for-you list) and the app takes the member straight there the next time they open it. A more important page (a match or a chat message) is never replaced by a lesser one.
 Profiles the AI picks for each other are ranked first on Browse with a short reason. Members get one text (at most every `SUGGEST_DAYS` days, daytime only, no names) when new picks arrive.
 Matching skips anyone who is already connected or waiting for an answer, never rates the same pair twice, and gives everyone a fair turn. Rated pairs stay saved and are used for picks and proposals.
@@ -111,6 +111,12 @@ See `REVIEW.md`. In short: `/api/match` is one database query; the admin overvie
 - The first page has a words-only "Already a member? Sign in" link; a new member sees a "Your profile is ready" card that says what happens next; waiting screens say how long (matching can take a few days; a proposal has 7 days).
 - `UX-TEST.md` is a one-hour script for watching five real people use the site. The code review cannot replace it.
 - `npm test` now runs **278 tests** (159 quick). `test/unit/ux.test.js` guards the above. No new setting, no database change, nothing new stored.
+
+## Operations (round 14)
+- `OPERATIONS.md` is the guide for running the site day to day: what members have been told, a 15-minute set-up, a 10-minute daily list, what to do for each kind of report or request, and a monthly check.
+- The admin page shows a red box "Waiting longer than we promised members" when a report about money or threats is over 1 day old, another report, a help request or an ID check is over 2 days old (3 for ID checks), and the site texts the team once a day (daytime only) until the queue is clear. The text has counts only.
+- `ADMIN_PHONE` can hold up to three numbers separated by commas (no spaces if you load `.env` with `xargs`); every alert goes to each. The admin page warns when it is empty.
+- The admin page has a new card **Texts that failed** (last 7 days). It is a plain daily number (`sms_fail`, with no member and no number in it): if it is not 0, check the Arkesel balance. `npm test` now runs **301 tests** (170 quick). No new package, no new database column.
 
 ## Product (round 13)
 - `PRODUCT.md` is the one-page product guide: the one number that matters (chats that led to a meeting), the worry measures, when the 20 to 30 person trial is "done", a 15-minute weekly routine, the decisions already made, and what is parked. The targets in it are suggestions; the owner sets them.

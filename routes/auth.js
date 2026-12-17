@@ -16,7 +16,7 @@ app.post('/api/otp',mkLim(+E.OTP_IP_HOURLY||20,byIp,{windowMs:3600000}),limPhone
   await pool.query('insert into otp_log(h) values($1)',[oh]);
   const code=String(crypto.randomInt(100000,1000000));
   await pool.query(`insert into otps(phone,hash,expires,tries,sent) values($1,$2,now()+interval '10 minutes',0,now()) on conflict(phone) do update set hash=$2,expires=now()+interval '10 minutes',tries=0,sent=now()`,[p,sign(p+code)]);
-  try{await sms(p,`Your N'Daliri code is ${code}. It expires in 10 minutes.`)}catch(e){console.error(e);return s.status(502).json({error:'We could not send the code. Please try again later.'})}
+  try{await sms(p,`Your N'Daliri code is ${code}. It expires in 10 minutes.`)}catch(e){console.error(e);count('sms_fail');return s.status(502).json({error:'We could not send the code. Please try again later.'})}
   count('code_sent');
   s.json({ok:true});
 }));
