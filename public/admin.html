@@ -50,6 +50,8 @@ button.stat.alert{border-color:#C2185B;background:color-mix(in srgb,#C2185B 9%,v
 details.mwrap{border:1px solid var(--line);border-radius:14px;padding:0 12px 12px;background:var(--surface)}details.mwrap>summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;align-items:center;list-style:none}details.mwrap>summary::-webkit-details-marker{display:none}
 details.mwrap>summary::after{content:"";margin-left:auto;width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg)}details.mwrap[open]>summary::after{transform:rotate(-135deg)}
 .mrow .pmain strong{white-space:normal}.mrow>summary{min-height:50px}.mrow .pills .tag{font-size:.74rem;padding:1px 8px}.sub{font-size:.85rem;margin:2px 0}
+.ft{width:100%;border-collapse:collapse;font-size:.88rem}.ft caption{text-align:left;color:var(--muted);font-size:.82rem;padding:0 0 4px}.ft th,.ft td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}.ft th{font-weight:600;color:var(--muted)}.ft th:first-child,.ft td:first-child{text-align:left;white-space:normal}.ftw{overflow-x:auto}.ft td small{color:var(--muted)}
+#fun>strong{display:block;margin:18px 0 4px}#fun>strong:first-of-type{margin-top:8px}
 .log{font-size:.82rem;line-height:1.5}.log p{margin:2px 0;max-width:none}
 </style>
 </head>
@@ -69,6 +71,7 @@ details.mwrap>summary::after{content:"";margin-left:auto;width:9px;height:9px;bo
 <div class="card runbox"><div class="act" style="margin:0;align-items:center"><button id="run" type="button" class="main">Run matching now</button><span id="runnote" class="muted" role="status">People who are already connected or waiting for an answer are skipped.</span></div><div id="runsum"></div></div>
 <details class="mwrap" id="mwrap"><summary id="msum">Matches</summary><div class="chips" id="mchips"></div><div class="list" id="matches"></div><div class="pager" id="mmore"></div></details>
 <h2 id="ai-h">AI quality and cost</h2><div class="card" id="aiq"></div>
+<h2 id="fun-h">Funnel and retention</h2><div class="card" id="fun"><p class="muted">Loading…</p></div>
 <h2 id="ppl-h">Profiles</h2>
 <div class="bar"><input id="find" type="search" placeholder="Search name, town or phone" aria-label="Search">
 <select id="who" aria-label="Man or woman"><option value="">Everyone</option><option value="man">Men</option><option value="woman">Women</option><option value="none">Not set</option></select>
@@ -103,6 +106,45 @@ function renderAiQ(){
  if(!rows.length)box.append(el("p","No ratings yet.","muted"));
  rows.forEach(f=>{const pc=(x)=>f.rated?Math.round(100*x/f.rated)+"%":"0%";box.append(el("p",f.rating+": "+n(f.rated)+" rated, "+n(f.proposed)+" proposed ("+pc(f.proposed)+"), "+n(f.chats)+" chats ("+pc(f.chats)+"), "+n(f.meetings)+" agreed to meet ("+pc(f.meetings)+"), "+n(f.going_well)+" going well","sub"))});
  box.append(el("p","If \"strong\" does not lead to chats and meetings more often than \"possible\", the ratings are not adding value. Judge this only once there are dozens of proposals; small numbers mislead.","sub muted"))}
+let funDays=30;
+async function loadFunnel(){const box=$("#fun");try{renderFunnel(await api("funnel?days="+funDays))}catch(x){box.textContent="";box.append(el("p","The funnel could not be loaded: "+x.message,"muted"))}}
+function renderFunnel(F){
+ const box=$("#fun");box.textContent="";
+ const n=x=>Number(x||0).toLocaleString(),pc=(a,b)=>b?Math.round(100*a/b)+"%":"–",dur=x=>x==null?"–":x<48?(Math.round(x*10)/10)+" hours":(Math.round(x/2.4)/10)+" days";
+ const table=(cap,head,rows)=>{const w=el("div",null,"ftw"),tb=el("table",null,"ft");tb.append(el("caption",cap));const tr=el("tr");head.forEach(h=>{const c=el("th",h);c.scope="col";tr.append(c)});const th=el("thead");th.append(tr);tb.append(th);const body=el("tbody");
+  rows.forEach(r=>{const x=el("tr");r.forEach((c,i)=>{const d=el(i?"td":"th",null);if(!i)d.scope="row";if(Array.isArray(c)){d.append(el("span",c[0]),el("small"," "+c[1]))}else d.textContent=c;x.append(d)});body.append(x)});tb.append(body);w.append(tb);return w};
+ const bar=el("div",null,"bar"),sel=el("select");sel.setAttribute("aria-label","Period");
+ [[7,"Last 7 days"],[30,"Last 30 days"],[90,"Last 90 days"],[0,"Everything"]].forEach(([v,l])=>{const o=el("option",l);o.value=v;if(v===F.days)o.selected=true;sel.append(o)});
+ sel.onchange=()=>{funDays=+sel.value;loadFunnel()};bar.append(sel,el("span","Members who joined in this period, and proposals and chats that started in it.","muted sub"));box.append(bar);
+ const A=F.members.all,M=F.members.man,W=F.members.woman;
+ if(A.signed_up<20)box.append(el("p","Only "+n(A.signed_up)+" members joined in this period. Percentages from numbers this small are a rough guide, not a result.","sub muted"));
+ box.append(el("strong","Where do members get stuck?"));
+ const cell=(g,k,of)=>[n(g[k]),pc(g[k],of==null?g.signed_up:g[of])];
+ const steps=[["Joined","signed_up",null],["Wrote a profile","profile","signed_up"],["Added a photo","photo","signed_up"],["Was proposed a match","proposed","profile"],["Said yes to a proposal","said_yes","proposed"],["Got into a chat","chat","said_yes"],["Sent a message in the chat","spoke","chat_tracked"],["Agreed to meet or swapped numbers","meet","chat"],["Said it is going well","going_well","chat"]];
+ box.append(table("Each cell: how many members, and the share of the step shown in the last column.",["Step","Everyone","Men","Women","Share of"],steps.map(([l,k,of])=>{const base=k==="spoke"?"chat_tracked":"signed_up";return[l,cell(A,k,base),cell(M,k,base),cell(W,k,base),k==="signed_up"?"":pc(A[k],A[of])+" of "+(of==="chat_tracked"?"members in newly started chats":(steps.find(s=>s[1]===of)||["","members"])[0].toLowerCase())]})));
+ box.append(el("p","In the first three columns the percentage is out of everyone who joined; the last column is out of the step before. \"Sent a message\" only counts chats that started on or after "+(F.trackingSince||"the day the new measurements began")+" (earlier chats did not record who wrote first), so its percentages are out of the members in those chats, and a dash means there are none yet.","sub muted"));
+ box.append(el("strong","Waiting for a first proposal"));
+ const wt=[["man","Men"],["woman","Women"]].filter(([g])=>F.waiting[g]);
+ if(!wt.length)box.append(el("p","Nobody who is ready to be matched is waiting for a first proposal.","sub"));
+ else box.append(table("Ready to be matched (profile written, matching on, not paused), never yet proposed to.",["","Waiting","Under 3 days","3 to 7 days","Over 7 days","Median wait"],wt.map(([g,l])=>{const w=F.waiting[g];return[l,n(w.n),n(w.under3),n(w.d3to7),n(w.over7),w.medianDays==null?"–":w.medianDays+" days"]})));
+ box.append(el("p",F.firstProposal.n?"Members who did get a first proposal waited a median of "+dur(F.firstProposal.medianHours)+" after their profile was ready ("+n(F.firstProposal.n)+" members).":"No member has had a first proposal in this period yet.","sub"));
+ box.append(el("p","Many more people waiting on one side than the other is the supply problem. Recruit that side, as the growth notes say.","sub muted"));
+ const P=F.proposals;box.append(el("strong","What happens to proposals"));
+ if(!P.proposed)box.append(el("p","No proposals were made in this period.","sub"));
+ else{box.append(table("Proposals made in this period.",["","Proposals","Share"],[["Both said yes, chat started",n(P.connected),pc(P.connected,P.proposed)],["Someone said no",n(P.said_no),pc(P.said_no,P.proposed)],["Nobody answered in 7 days",n(P.no_answer),pc(P.no_answer,P.proposed)],["Still waiting for an answer",n(P.open),pc(P.open,P.proposed)],["Ended before we recorded why",n(P.declined_unknown),pc(P.declined_unknown,P.proposed)]]));
+  box.append(el("p","People take a median of "+dur(P.medianAnswerHours)+" to answer ("+n(P.answered)+" answers recorded since "+(F.trackingSince||"the start")+", older proposals have no answer times). A proposal that leads to a chat took a median of "+dur(P.med_to_chat)+" from proposal to chat. If \"nobody answered\" is large, the text message or the 7-day window is the problem, not the matches.","sub"))}
+ const C=F.chats;box.append(el("strong","Do chats get going?"));
+ if(!C.chats)box.append(el("p","No chat has started on or after "+(F.trackingSince||"the day the new measurements began")+" in this period, so there is nothing to show here yet.","sub"));
+ else box.append(el("p",n(C.chats)+" chats started: both people wrote in "+n(C.both_spoke)+" ("+pc(C.both_spoke,C.chats)+"), only one in "+n(C.one_spoke)+", nobody in "+n(C.none_spoke)+". Numbers swapped in "+n(C.swapped)+" ("+pc(C.swapped,C.chats)+"). First message after a median of "+dur(C.med_first_msg)+"; numbers swapped after "+dur(C.med_to_numbers)+".","sub"));
+ box.append(el("p",n(C.quiet)+" open chats have had no message for a week and no meeting agreed. "+(F.toMeet.n?n(F.toMeet.n)+" chats led to a meeting, after a median of "+dur(F.toMeet.medianHours)+".":"No chat in this period has led to a meeting yet."),"sub"));
+ box.append(el("strong","Do members come back?"));
+ if(!F.cohorts.length)box.append(el("p","No members joined in the last 8 weeks.","sub"));
+ else box.append(table("By the week they joined (Monday). \"Came back\" means the member was seen again at least that long after joining.",["Week of","Joined","Came back after a day","Came back after a week","Seen in last 7 days"],F.cohorts.map(c=>[c.week,n(c.size),c.eligible1?[n(c.back1),pc(c.back1,c.eligible1)]:"too new",c.eligible7?[n(c.back7),pc(c.back7,c.eligible7)]:"too new",[n(c.active7),pc(c.active7,c.size)]])));
+ box.append(el("strong","Week by week"));
+ if(!F.weeks.length)box.append(el("p","Nothing recorded yet. The counters fill in as people use the site, and a reading of the whole site is taken once a day.","sub"));
+ else box.append(table("From the daily counters. The current week is not finished.",["Week of","Looked at cards","Codes texted","New members","Codes per new member","Left","Members","Active last 7 days","Men ready","Women ready"],F.weeks.map(w=>[w.week,n(w.guests),n(w.codes),n(w.signups),w.signups?(Math.round(10*w.codes/w.signups)/10):"–",n(w.deleted),w.members==null?"–":n(w.members),w.active7==null?"–":n(w.active7),w.ready_men==null?"–":n(w.ready_men),w.ready_women==null?"–":n(w.ready_women)])));
+ box.append(el("p","\"Codes per new member\" times the price of one text is what each new member costs you in sign-in texts. Many codes per member means people are stumbling on the sign-up step.","sub muted"));
+ box.append(el("p","Limits to remember: only members who still have an account are counted (a member who deletes their account disappears from every figure). \"Seen\" is the last day someone opened the site, so it shows who is still around, not how often. Nothing here tracks individuals: there is no tracking code, only counts.","sub muted"))}
 function render(){
  const {users,matches}=data,by=new Map(users.map(u=>[u.id,u])),C=data.counts,pct=(n,d)=>d?Math.round(100*n/d)+"%":"0%";
  const w=$("#warn");w.textContent="";if((data.security||[]).length){const c=el("div",null,"card warn");c.append(el("strong","Fix this soon: your site is not as safe as it should be"));data.security.forEach(t=>c.append(el("p",t)));w.append(c)}
@@ -143,7 +185,7 @@ function render(){
   const row=el("div",null,"act");row.style.alignItems="center";row.append(l,b);c.append(n,row);host.append(c)};
  joined.filter(m=>!m.called).forEach(m=>mk(m,cb));
  const dn=joined.filter(m=>m.called);if(dn.length){const d=el("details");d.append(el("summary","Already called ("+dn.length+")"));dn.forEach(m=>mk(m,d));cb.append(d)}
- renderAiQ(); renderMatches();loadIdChecks();
+ renderAiQ(); renderMatches();loadIdChecks();loadFunnel();
  const au=$("#audit");au.textContent="";if(!(data.audit||[]).length)au.append(el("p","Nothing yet.","muted"));data.audit.forEach(a=>au.append(el("p",new Date(a.at).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+" \u00b7 "+a.action+(a.target?" \u00b7 #"+a.target:"")+(a.detail?" \u00b7 "+a.detail:""))));
  people()}
 const KIND={contact:"Message about their account",meet:"Arrange a meeting",counsel:"Counselling",badge:"Confirmed badge payment","plan:plus":"Plus plan payment","plan:premium":"Premium plan payment"};

@@ -443,6 +443,137 @@ describe('cheaper matching, optional answers and the faith nudge',opts,()=>{
     assert.equal(await run(undefined),'id-first','with no setting, the same faith must not be ranked higher');
     assert.equal(await run('5'),'faith-first','with MATCH_FAITH set, the same faith should rank higher')})});
 
+describe('funnel, retention and daily counters (role 6)',opts,()=>{
+  const day=async k=>(await q("select coalesce(sum(n),0)::int n from daily_counts where k=$1 and day=current_date",[k])).rows[0].n;
+  const funnel=async(days=0)=>(await api('GET','/api/admin/funnel?days='+days,{headers:ADMIN})).json;
+  const BIO='I am a gentle, hardworking person who loves family, faith and cooking.';
+  const member=async(name,gender)=>{const u=await signUp({name,gender,age:30});await api('POST','/api/bio',{cookie:u.cookie,body:{bio:BIO}});await api('POST','/api/details',{cookie:u.cookie,body:{town:'Tamale',religion:'Christian'}});u.id=await idOf(u.phone);return u};
+  const M={};
+  before(async()=>{await q('truncate users cascade');await q("delete from daily_counts where k<>'tracking_started'");sms.length=0});
+
+  test('the counters hold numbers only: a day, a name of the counter and a count',async()=>{
+    const cols=(await q("select column_name from information_schema.columns where table_name='daily_counts' order by 1")).rows.map(x=>x.column_name);assert.deepEqual(cols,['day','k','n'])});
+  test('a code texted and a new account are counted; a returning member setting a new password is not a new account',async()=>{
+    const c0=await day('code_sent'),s0=await day('signup');
+    const u=await signUp({name:'Counter',gender:'man'});
+    await waitFor(async()=>(await day('signup'))===s0+1);assert.equal(await day('code_sent'),c0+1);
+    await signUp({name:'Counter',gender:'man',phone:u.phone});   // same number again: a returning member
+    await waitFor(async()=>(await day('code_sent'))===c0+2);await sleep(150);assert.equal(await day('signup'),s0+1)});
+  test('a visitor looking at the cards is counted once per visit to page 1; members and later pages are not',async()=>{
+    const g0=await day('guest_browse');
+    await api('GET','/api/profiles');await waitFor(async()=>(await day('guest_browse'))===g0+1);
+    await api('GET','/api/profiles?page=2');
+    const m=await signUp({name:'Looker',gender:'woman'});await api('GET','/api/profiles',{cookie:m.cookie});
+    await sleep(200);assert.equal(await day('guest_browse'),g0+1)});
+  test('deleting an account is counted',async()=>{
+    const d0=await day('deleted');const u=await signUp({name:'Leaver',gender:'man'});
+    assert.equal((await api('POST','/api/account/delete',{cookie:u.cookie,body:{password:u.pw}})).status,200);
+    await waitFor(async()=>(await day('deleted'))===d0+1)});
+
+  test('six members, three proposals: one both-yes, one no, one that is never answered',async()=>{
+    await q('truncate users cascade');
+    for(const [n,g] of [['Kofi','man'],['Yaw','man'],['Kojo','man'],['Ama','woman'],['Abena','woman'],['Akua','woman']])M[n]=await member(n,g);
+    // one run only looks at a few people and makes a few proposals, so run it until all three pairs are proposed
+    for(let i=0;i<8&&(await q("select count(*)::int n from matches where status='proposed'")).rows[0].n<3;i++){const r=await app.runMatching(true);assert.deepEqual(r.errors,[])}
+    const ms=(await q("select * from matches where status='proposed' order by id")).rows;assert.equal(ms.length,3);
+    const who=m=>[m.a,m.b].map(id=>Object.values(M).find(u=>u.id===id));
+    M.both=ms[0];M.no=ms[1];M.ignored=ms[2];M.bothPeople=who(M.both);M.noPeople=who(M.no)});
+  test('answers get a time; a no is recorded as a no',async()=>{
+    const [x,y]=M.bothPeople;
+    for(const u of [x,y])assert.equal((await api('POST','/api/match/answer',{cookie:u.cookie,body:{id:M.both.id,yes:true}})).status,200);
+    const a=(await q('select * from matches where id=$1',[M.both.id])).rows[0];
+    assert.equal(a.status,'connected');assert.ok(a.a_answer_at&&a.b_answer_at);assert.equal(a.declined_how,null);
+    const [n1]=M.noPeople;await api('POST','/api/match/answer',{cookie:n1.cookie,body:{id:M.no.id,yes:false}});
+    const b=(await q('select * from matches where id=$1',[M.no.id])).rows[0];
+    assert.equal(b.status,'declined');assert.equal(b.declined_how,'no');
+    const col=b.a===n1.id?'a_answer_at':'b_answer_at',other=b.a===n1.id?'b_answer_at':'a_answer_at';assert.ok(b[col]);assert.equal(b[other],null)});
+  test('a proposal nobody answers in 7 days ends as "no answer", not as a no',async()=>{
+    await q("update matches set proposed_at=now()-interval '8 days' where id=$1",[M.ignored.id]);
+    await app.followUp();
+    const c=(await q('select status,declined_how from matches where id=$1',[M.ignored.id])).rows[0];assert.deepEqual(c,{status:'declined',declined_how:'no_answer'})});
+  test('the first message of each person and the swap of numbers are stamped, and survive the messages being deleted',async()=>{
+    const [x,y]=M.bothPeople,id=M.both.id,row=async()=>(await q('select a_spoke_at,b_spoke_at,numbers_at,meet_at,a,b from matches where id=$1',[id])).rows[0];
+    await api('POST','/api/talk',{cookie:x.cookie,body:{id,text:'Good morning'}});
+    let r=await row();const xs=r.a===x.id?'a_spoke_at':'b_spoke_at',ys=r.a===x.id?'b_spoke_at':'a_spoke_at';
+    assert.ok(r[xs]);assert.equal(r[ys],null);
+    await api('POST','/api/talk',{cookie:y.cookie,body:{id,text:'Good morning to you'}});await api('POST','/api/talk',{cookie:x.cookie,body:{id,text:'How is your day?'}});
+    r=await row();assert.ok(r[ys]);const first=r[xs];
+    await api('POST','/api/talk',{cookie:x.cookie,body:{id,text:'Another one'}});assert.equal((await row())[xs].toISOString(),first.toISOString(),'the first message time is not overwritten');
+    assert.equal(r.numbers_at,null);
+    await api('POST','/api/talk/number',{cookie:x.cookie,body:{id}});assert.equal((await row()).numbers_at,null,'one person sharing is not a swap');
+    await api('POST','/api/talk/number',{cookie:y.cookie,body:{id}});r=await row();assert.ok(r.numbers_at);assert.ok(r.meet_at);
+    await q('delete from messages where match_id=$1',[id]);r=await row();assert.ok(r[xs]&&r[ys]&&r.numbers_at)});
+  test('numbers swapped after the "we both want to meet" buttons are still stamped',async()=>{
+    const n1=await member('ExtraM','man'),n2=await member('ExtraW','woman');const [a,b]=[Math.min(n1.id,n2.id),Math.max(n1.id,n2.id)];
+    const id=(await q("insert into matches(a,b,rating,status,a_yes,b_yes,proposed_at,connected_at,meet_at,a_meet,b_meet) values($1,$2,'strong','connected',true,true,now(),now(),now(),true,true) returning id",[a,b])).rows[0].id;
+    for(const u of [n1,n2])await api('POST','/api/talk/number',{cookie:u.cookie,body:{id}});
+    assert.ok((await q('select numbers_at from matches where id=$1',[id])).rows[0].numbers_at);
+    await q('delete from users where id=any($1)',[[n1.id,n2.id]])});
+
+  test('the funnel counts each step, men and women apart',async()=>{
+    const f=await funnel(0);
+    assert.equal(f.members.all.signed_up,6);assert.equal(f.members.man.signed_up,3);assert.equal(f.members.woman.signed_up,3);
+    assert.equal(f.members.all.profile,6);assert.equal(f.members.all.proposed,6);assert.equal(f.members.all.said_yes,2);
+    assert.equal(f.members.all.chat,2);assert.equal(f.members.all.spoke,2);assert.equal(f.members.all.meet,2);assert.equal(f.members.all.going_well,0);
+    assert.equal(f.members.man.chat+f.members.woman.chat,2);
+    assert.equal(f.members.all.chat_tracked,2,'both chat members are in chats that started after the new measurements began')});
+  test('proposals: what became of them and how fast people answered',async()=>{
+    const p=(await funnel(0)).proposals;
+    assert.equal(p.proposed,3);assert.equal(p.connected,1);assert.equal(p.said_no,1);assert.equal(p.no_answer,1);assert.equal(p.open,0);assert.equal(p.declined_unknown,0);
+    assert.equal(p.answered,3);assert.ok(p.medianAnswerHours>=0&&p.medianAnswerHours<1,'answered within seconds in this test');assert.ok(p.med_to_chat>=0)});
+  test('chats: both spoke, numbers swapped, time to first message',async()=>{
+    const c=(await funnel(0)).chats;
+    assert.equal(c.chats,1);assert.equal(c.both_spoke,1);assert.equal(c.one_spoke,0);assert.equal(c.none_spoke,0);assert.equal(c.swapped,1);assert.ok(c.med_first_msg>=0);assert.ok(c.med_to_numbers>=0)});
+  test('a chat nobody has written in for a week is counted as quiet',async()=>{
+    const x=await seedUser({name:'QuietM',gender:'man'}),y=await seedUser({name:'QuietW',gender:'woman'});const [a,b]=[Math.min(x,y),Math.max(x,y)];
+    await q("insert into matches(a,b,rating,status,a_yes,b_yes,proposed_at,connected_at) values($1,$2,'strong','connected',true,true,now()-interval '9 days',now()-interval '9 days')",[a,b]);
+    assert.equal((await funnel(0)).chats.quiet,1);await q('delete from users where id=any($1)',[[x,y]])});
+  test('people ready to be matched who were never proposed to are counted by how long they have waited',async()=>{
+    const before=(await funnel(0)).waiting;assert.deepEqual(before,{});
+    const fresh=await seedUser({name:'NewMan',gender:'man'}),old=await seedUser({name:'OldMan',gender:'man'}),oldW=await seedUser({name:'OldWoman',gender:'woman'});
+    await q("update users set created_at=now()-interval '10 days',profile_at=now()-interval '10 days' where id=any($1)",[[old,oldW]]);
+    const w=(await funnel(0)).waiting;
+    assert.equal(w.man.n,2);assert.equal(w.man.under3,1);assert.equal(w.man.over7,1);assert.equal(w.woman.n,1);assert.equal(w.woman.over7,1);assert.ok(w.man.medianDays>0);
+    await q('update users set matching=false where id=$1',[fresh]);assert.equal((await funnel(0)).waiting.man.n,1,'someone who switched matching off is not waiting')});
+  test('the period limits the members counted',async()=>{
+    assert.equal((await funnel(7)).members.all.signed_up,6+1+0,'six members and NewMan joined in the last 7 days');   // OldMan and OldWoman are 10 days old
+    assert.equal((await funnel(0)).members.all.signed_up,9);
+    assert.equal((await funnel(5)).days,30,'a period that is not on the list falls back to 30 days');
+    assert.equal((await funnel('1;drop table users')).days,30);assert.equal((await q("select count(*)::int n from users")).rows[0].n,9)});
+  test('coming back: members grouped by the week they joined',async()=>{
+    const sum=c=>c.reduce((t,x)=>({size:t.size+x.size,e1:t.e1+x.eligible1,b1:t.b1+x.back1,e7:t.e7+x.eligible7,b7:t.b7+x.back7,a7:t.a7+x.active7}),{size:0,e1:0,b1:0,e7:0,b7:0,a7:0});
+    const b=sum((await funnel(0)).cohorts);
+    const k=await seedUser({name:'Stayed',gender:'man'}),g=await seedUser({name:'Gone',gender:'woman'});
+    await q("update users set created_at=now()-interval '20 days',last_seen=now()-interval '2 days' where id=$1",[k]);   // came back, and is still around
+    await q("update users set created_at=now()-interval '20 days',last_seen=now()-interval '15 days' where id=$1",[g]); // came back once within the first week, then not again
+    const a=sum((await funnel(0)).cohorts);
+    assert.deepEqual({size:a.size-b.size,e1:a.e1-b.e1,b1:a.b1-b.b1,e7:a.e7-b.e7,b7:a.b7-b.b7,a7:a.a7-b.a7},{size:2,e1:2,b1:2,e7:2,b7:1,a7:1})});
+
+  test('"Download my data" has the member\'s own answer time and first-message time, and nothing about the other person\'s',async()=>{
+    const [x]=M.bothPeople;const r=await api('GET','/api/account/export',{cookie:x.cookie});assert.equal(r.status,200);const j=JSON.parse(r.text);
+    const mine=j.ai_match_ratings_about_you.find(z=>z.id===M.both.id);assert.ok(mine.you_answered_at&&mine.you_first_wrote_at);
+    assert.ok(!Object.keys(mine).some(k=>/declined|other|their|b_|a_/.test(k)),'only the member\'s own times: '+Object.keys(mine));
+    assert.ok(!r.text.includes('declined_how'))});
+  test('the hourly run takes one reading of the site per day, and a second reading replaces the first',async()=>{
+    await app.snapshot();const read=async()=>Object.fromEntries((await q("select k,n from daily_counts where day=current_date and k in ('members','men','women','ready_men','ready_women','active7','active30')")).rows.map(x=>[x.k,x.n]));
+    const r=await read();const total=(await q('select count(*)::int n from users')).rows[0].n;
+    assert.equal(r.members,total);assert.equal(r.men+r.women,total);assert.ok(r.active7>=1&&r.active30>=r.active7);assert.ok(r.ready_men>=0&&r.ready_women>=0);
+    await app.snapshot();assert.deepEqual(await read(),r,'running it twice does not double anything');
+    const wk=(await funnel(0)).weeks[0];assert.equal(wk.members,total);assert.ok(wk.codes>=2&&wk.signups>=1&&wk.deleted>=1&&wk.guests>=1)});
+  test('counters older than about 13 months are cleaned up; the start-of-tracking mark stays',async()=>{
+    await q("insert into daily_counts(day,k,n) values(current_date-500,'code_sent',5)");
+    await app.retention();
+    assert.equal((await q("select count(*)::int n from daily_counts where day<current_date-400")).rows[0].n,0);
+    assert.equal((await q("select count(*)::int n from daily_counts where k='tracking_started'")).rows[0].n,1)});
+  test('the report never contains a name or a phone number, and only the team can open it',async()=>{
+    const text=JSON.stringify(await funnel(0));
+    for(const u of Object.values(M).filter(x=>x&&x.e164))assert.ok(!text.includes(u.e164)&&!text.includes(u.phone)&&!text.includes(u.name),u.name);
+    assert.ok(!/phone|name/i.test(text.replace(/"names"/g,'')),'no field is named phone or name');
+    assert.equal((await api('GET','/api/admin/funnel')).status,403);assert.equal((await api('GET','/api/admin/funnel',{headers:{'x-admin-key':'nope-nope-nope'}})).status,403)});
+  test('with no members at all the report still answers, with zeros',async()=>{
+    await q('truncate users cascade');await q("delete from daily_counts where k<>'tracking_started'");
+    const f=await funnel(30);assert.equal(f.members.all.signed_up,0);assert.deepEqual(f.waiting,{});assert.equal(f.proposals.proposed,0);assert.equal(f.firstProposal.medianHours,null);assert.deepEqual(f.cohorts,[]);assert.deepEqual(f.weeks,[])})});
+
 describe('process roles',opts,()=>{
   const run=(role,port)=>spawn(process.execPath,['server.js'],{cwd:path.join(__dirname,'..','..'),env:{...process.env,ROLE:role,PORT:String(port),DATABASE_URL:H.URL_},stdio:['ignore','pipe','pipe']});
   const get=async port=>{try{return(await fetch('http://127.0.0.1:'+port+'/healthz')).status}catch(e){return 'down'}};

@@ -1,6 +1,6 @@
 # N'Daliri review: STATUS BOARD (read this first)
 
-*Last updated: 16 December 2026, after Round 5 (routes moved out of `server.js`). Any new chat: read this board, then the round sections below, before doing anything. When you finish a role, update this board, add a round section, and bump the test count.*
+*Last updated: 17 December 2026, after Round 6 (role 6, analytics). Any new chat: read this board, then the round sections below, before doing anything. When you finish a role, update this board, add a round section, and bump the test count.*
 
 ## How the work is done
 For each role: (1) review as that expert and write the findings with a severity; (2) build the fixes; (3) test against a real PostgreSQL (`TEST_DATABASE_URL`, see README), and put an old bug back once to confirm the tests can fail; (4) record what was **not** tested; (5) update this file and the zip. Anything marked **Lawyer** needs a Ghanaian lawyer. Anything marked **You** needs the owner, not code.
@@ -12,8 +12,8 @@ For each role: (1) review as that expert and write the findings with a severity;
 | 2 | Security engineer | **Done** (round 1); S4, S5, S7, S8 open | S1 to S9 |
 | 3 | Data protection officer (Act 843) | **Done** (round 1); D5, D7 open; lawyer to confirm | D1 to D7 |
 | 4 | Product manager | Not started | |
-| 5 | Growth / marketplace strategist | First pass only | "First pass" section |
-| 6 | Conversion and retention analyst | First pass only (**next**) | "First pass" section |
+| 5 | Growth / marketplace strategist | First pass only (**next**) | "First pass" section; now has real numbers to work from (round 6) |
+| 6 | Conversion and retention analyst | **Done** (round 6); C7, C8 open | C1 to C8, Round 6 |
 | 7 | UX researcher | Not started | |
 | 8 | Localization and language | First pass only | "First pass" section, A7 |
 | 9 | Brand and copywriter | Not started | |
@@ -25,15 +25,16 @@ For each role: (1) review as that expert and write the findings with a severity;
 | 15 | Payments and fintech | Not started (plans are switched off) | |
 | 16 | Operations and community manager | Not started | |
 
-**Agreed order:** 2, 3, 1, 14, 11, 13 (all done), then **6, 5, 8**, then 12, 10, 9, 7, 4, 16, and 15 only when plans return.
+**Agreed order:** 2, 3, 1, 14, 11, 13, 6 (all done), then **5, 8**, then 12, 10, 9, 7, 4, 16, and 15 only when plans return.
 
 ## Open items inside finished roles
 - **Code, not yet built:** S4 (one admin key per admin, separate key for ID images, page the overview), S5 (move inline scripts out, use a nonce), Q4 (tests for photos, ID checks, coach, plans, pause and delete by member, browser screens), A7 (language, belongs to role 8).  (Moving the routes out of `server.js` was done in round 5.)
+- **You (owner), new in round 6:** read the new "Funnel and retention" panel on the admin page once a week (what to look at is in the Round 6 section); tell the lawyer about the new records in D8 below.
 - **You (owner):** R9 (paid Render database with backups, free uptime monitor on `/healthz`, health check path), D7 (register with the Data Protection Commission, name the responsible person, fill in the breach plan, set `PHOTO_KEY` and back it up), S7 (Render two-step sign-in, few people with access), set a low-balance alert in Arkesel, try the photo-change and browser screens on a phone once after deploying, decide whether to bump the privacy notice version.
 - **Lawyer:** D3, D4, D5, D6 and the notice wording; the two new profile answers (round 4).
 
 ## Current state of the code
-Test run: `npm test` = **168 tests** (97 quick unit tests; the other 71 need a database and are skipped without one). Code layout: `server.js` (about 55 lines, wiring only), `lib/` (shared code), `routes/` (one file per area); see README. Never tested: the real AI and Arkesel services, a real browser, Render, Node 20. Latest zip: `Ndaliri-reviewed-round5.zip`.
+Test run: `npm test` = **189 tests** (97 quick unit tests; the other 92 need a database and are skipped without one). Code layout: `server.js` (about 55 lines, wiring only), `lib/` (shared code), `routes/` (one file per area); see README. Never tested: the real AI and Arkesel services, a real browser, Render, Node 20. Latest zip: `Ndaliri-reviewed-round6.zip`.
 
 ---
 
@@ -95,8 +96,6 @@ I am not your lawyer; these are the points I would put in front of one.
 **11. Reliability.** Fixed this round: database connection errors no longer crash the site, `/healthz` for Render's health check, clean shutdown on restart, safe error replies, start-up failure is logged, indexes added. Still open: the sign-in check reads the database on every request; `/api/match` runs 3 to 4 queries per chat (up to 50 chats); the admin overview is unbounded; the hourly matcher runs inside the web server. Check in Render that your database is on a paid plan with backups (I believe free databases are time-limited, but verify this in Render). Add a free uptime monitor on `/healthz`.
 
 **13. Testing.** There are no tests, and `package.json` has no test command. The code is one file that starts a server on load, so it cannot be tested in pieces. Plan: split the filters, matching rules and chat rules into small modules, then add a test run that does sign-up, interview, interest, chat and number swap against a throwaway database.
-
-**6. Analytics.** Nothing is measured, but your tables already hold the funnel (sign-up, profile written, photo, interest, chat, numbers swapped, feedback). One admin page can show it with no tracking code.
 
 **5. Growth.** Supply decides everything. Watch the men-to-women count on the admin page weekly. Recruit women first through trusted groups (churches, mosques, MYD Ghana youth networks, alumni), and give early members the invite link.
 
@@ -231,3 +230,49 @@ Two small additions, so that `stop()` no longer reaches into other parts' privat
 **Not tested:** Render itself, Node 20 (tested on Node 22), the real AI and Arkesel services, a real browser. `stamp()` in `lib/photos.js` is never called (it was already dead code); left alone.
 
 **Changed:** `server.js` (rewritten as wiring), new `lib/` and `routes/` files, `test/unit/wiring.test.js`, `README.md`, `BUILD-LIST.md`, this file. The README line saying `MONEY` is in `server.js` was wrong; it is in `lib/filters.js`.
+
+
+---
+
+## Round 6. Conversion and retention analyst (role 6)
+
+**The aim:** to be able to answer, from the admin page and with no tracking code, "where do members get stuck, and do they come back?" Everything below counts people and events. Nothing identifies anyone, and nothing leaves your own database.
+
+| # | Finding | Sev | Status |
+|---|---|---|---|
+| C1 | **The admin page showed totals, not a funnel.** You could see how many members and chats there were, but not how many of the people who joined got as far as a profile, a proposal, a chat, a meeting. | Medium | **Fixed:** new panel "Funnel and retention" (Everyone / Men / Women, each step as a count and a percentage, for the last 7, 30, 90 days or everything). |
+| C2 | **The top of the funnel was invisible**: how many visitors looked at the cards, how many sign-in codes were texted, how many accounts resulted. Codes per new member is also your sign-up text bill. | Medium | **Fixed:** daily counters (numbers only): `guest_browse`, `code_sent`, `signup`, `deleted`. Shown week by week, with "codes per new member". A returning member who sets a new password is not counted as a new account. |
+| C3 | **Nobody could tell whether members come back.** | Medium | **Fixed:** members grouped by the week they joined: came back after a day, after a week, seen in the last 7 days. Plus a once-a-day reading of the site (members, men, women, men and women ready to be matched, active in 7 and 30 days) so the trend is kept. |
+| C4 | **Nobody could see who has waited for a first proposal, or for how long.** In a two-sided service this is the first sign of the supply problem. | Medium | **Fixed:** waiting list by gender (under 3 days, 3 to 7, over 7, median) and the median wait of those who did get a first proposal. |
+| C5 | **A proposal answer had no time, and "said no" looked the same as "never answered".** Both were just "declined". | Medium | **Fixed:** the time of each answer is kept, and a proposal now ends as `no` or `no_answer`. The panel shows the split and the median time to answer. |
+| C6 | **Chat evidence disappears after 30 days.** Whether both people wrote and whether numbers were swapped lived only in messages, which are deleted after 30 days. | Medium | **Fixed:** the time of each person's first message and of the number swap are kept on the match. Panel: both wrote / one wrote / nobody wrote, swapped, chats gone quiet for a week. |
+| C7 | **Members who delete their account vanish from every figure** (their matches and chats go with them), so the funnel looks slightly better than reality. | Low | **Open, by design.** Deleting is counted per day (the "Left" column) so you can see the size of it. Not fixable without keeping data about people who asked to be deleted. |
+| C8 | **"Seen" is only the last day someone opened the site.** It shows who is still around, not how often they use it, and the time a profile was first written is not kept (it is overwritten when the interview is redone). | Low | **Open.** Fine for 20 to 200 members. If you later need daily-active curves, add a daily activity counter (a number per day, not a record per member). |
+
+**Decided, not changed:** no third-party analytics (Google Analytics and similar). The site's security rules would block them anyway, they would send visitor data abroad (the D5 problem again), and your own tables already answer the questions that matter.
+
+**What changed in the code.**
+- New columns on `matches`: `a_answer_at`, `b_answer_at`, `declined_how`, `a_spoke_at`, `b_spoke_at`, `numbers_at`. New table `daily_counts(day, k, n)`: three columns, no member id, no phone number.
+- New `lib/funnel.js` and route `GET /api/admin/funnel` (admin key needed; it never returns a name or a phone number). The panel is on the admin page under "AI quality and cost".
+- The hourly run takes one daily reading (`snapshot`); counters older than 400 days are deleted.
+- "Download my data" now includes the member's **own** answer time and first-message time per match. It does not include the other person's times or why a proposal ended.
+- Nothing about how members use the site changed.
+
+**What the panel can and cannot tell you on day one.** Steps that come from old columns work back in time (joined, profile, proposed, said yes, chat, meeting, going well, who came back). Everything new starts **from the day this version is first started** (the panel prints the date): answer times, no vs no-answer, who wrote first, number swaps, and the week-by-week counters. Older proposals are shown as "ended before we recorded why".
+
+**How to read it (first month).**
+1. "Where do members get stuck?" The biggest drop between two steps is the thing to work on. Compare men and women: if one side drops at "Was proposed a match", that side is short of candidates.
+2. "Waiting for a first proposal": if many are waiting over 7 days, supply is the problem; go to role 5 (growth) before changing anything else.
+3. "What happens to proposals": a big "nobody answered" means the text message or the 7-day window is failing, not the matching.
+4. "Do chats get going?": if both-wrote is low, the chat starter line or the notification is the problem.
+5. Percentages from fewer than about 20 people mislead. The panel says so when the group is that small.
+
+**Checked.**
+- `npm test` against a real PostgreSQL 16: **189 passing, three runs in a row** (was 168). 21 new tests: counters (incl. returning member, guest page 1 only, deletion), answer times, no vs no-answer vs timeout, first-message stamps that survive message deletion, number swap (with and without the meet buttons), every step of the funnel with exact numbers, the proposal split, waiting buckets, the period list (a bad period falls back to 30 days, text injected into it does nothing), cohorts, the daily reading (twice gives the same answer), clean-up, the report holds no name or phone number, admin key needed, empty database, and the new export fields.
+- **Old bugs put back once:** timeout recorded as a no (caught), returning members counted as new sign-ups (caught), first-message time overwritten (caught), chat-tracking window broken (not caught at first, so a test was added, now caught), own answer time missing from the export (caught).
+- The real admin page was opened in a simulated browser against a database with 30 invented members; the panel drew without errors and its figures matched the data.
+- Lint: no undefined names.
+
+**Not tested:** the panel in a real phone browser (the tables scroll sideways on a narrow screen; please look once), Render itself, Node 20, the real AI and Arkesel services. The daily counters use the database's date (UTC; Ghana is on the same time, so no difference for you).
+
+**D8 (Lawyer, low).** New records: when each member answered a proposal and wrote first (kept with the match, deleted with the account, in "Download my data"), and anonymous daily counters kept for 400 days. They serve the existing purpose (running the matching service), but the privacy notice's list of what is kept may want one sentence. Nothing is sent to any other company.

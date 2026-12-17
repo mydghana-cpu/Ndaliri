@@ -2,7 +2,7 @@
 const {tagText,faith,kids,when}=require('../lib/filters');
 const {conflictSql}=require('../lib/matching');
 module.exports=function(ctx){
-const {app,wrap,uid,pool,PLANS_ON,signedIn0,lim,matchSoon,person,okPw,sign}=ctx;
+const {app,wrap,uid,pool,PLANS_ON,signedIn0,lim,matchSoon,person,okPw,sign,count}=ctx;
 app.get('/api/me',wrap(async(q,s)=>{const id=uid(q);if(!id)return s.json({});
   await pool.query("update users set last_seen=now(),inactive_warned=null where id=$1 and (last_seen is null or last_seen<now()-interval '1 day' or inactive_warned is not null)",[id]);
   s.json({plans:PLANS_ON,...(await pool.query("select name,age,lang,bio,public,gender,matching,town,religion,work,want_children,marry_when,setup,paused,exported_at,confirmed,(select status from id_checks where user_id=users.id) as id_status,(select note from id_checks where user_id=users.id and status='rejected') as id_note,(coalesce(privacy_ack,consent_at,created_at)<now()-interval '365 days') as remind,case when tier_until>now() then tier else 'free' end as tier,badge_paid from users where id=$1",[id])).rows[0]||{}})}));
@@ -52,6 +52,7 @@ app.post('/api/account/delete',lim(10),wrap(async(q,s)=>{
     if(pending)await pool.query('insert into blocked(phone) values($1) on conflict do nothing',[sign('blocked'+u.phone)]);
     await pool.query('delete from otps where phone=$1',[u.phone]);
     await pool.query('delete from users where id=$1',[id]);
+    count('deleted');
   }
   s.setHeader('Set-Cookie','nd=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0');s.json({ok:true});
 }));
@@ -65,7 +66,7 @@ app.get('/api/account/export',lim(10),signedIn0,wrap(async(q,s)=>{
   const asked=(await pool.query('select kind,note,done,at from requests where user_id=$1',[q.me])).rows;
   const coach=(await pool.query('select summary,status,done_at from coach_interviews where user_id=$1',[q.me])).rows[0]||null;
   // what the AI wrote about the member: how it rated each pairing and the notes it wrote. The other person's name is given only if you were introduced.
-  const ratings=(await pool.query("select m.id,m.created_at,m.rating,case when m.a=$1 then m.common_a else m.common_b end as what_you_share,m.concern as ai_check_note,case when m.proposed_at is not null or m.connected_at is not null then (select u2.name from users u2 where u2.id=case when m.a=$1 then m.b else m.a end) end as person from matches m where m.a=$1 or m.b=$1 order by m.id",[q.me])).rows;
+  const ratings=(await pool.query("select m.id,m.created_at,m.rating,case when m.a=$1 then m.common_a else m.common_b end as what_you_share,m.concern as ai_check_note,case when m.a=$1 then m.a_answer_at else m.b_answer_at end as you_answered_at,case when m.a=$1 then m.a_spoke_at else m.b_spoke_at end as you_first_wrote_at,case when m.proposed_at is not null or m.connected_at is not null then (select u2.name from users u2 where u2.id=case when m.a=$1 then m.b else m.a end) end as person from matches m where m.a=$1 or m.b=$1 order by m.id",[q.me])).rows;
   const notes=(await pool.query('select kind,body,at from coach_digests where for_user=$1 order by id',[q.me])).rows;
   await pool.query('update users set exported_at=now() where id=$1',[q.me]);
   s.set({'Content-Type':'application/json','Content-Disposition':'attachment; filename="my-ndaliri-data.json"','Cache-Control':'no-store'});

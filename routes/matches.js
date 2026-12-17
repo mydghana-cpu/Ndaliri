@@ -38,14 +38,14 @@ app.post('/api/match/next',lim(10),signedIn,wrap(async(q,s)=>{
 }));
 app.post('/api/match/answer',lim(30),signedIn,wrap(async(q,s)=>{
   const m=await mineMatch(q);if(!m||m.status!=='proposed')return s.status(400).json({error:'This match is no longer open.'});
-  const [col,otherId,otherYes]=m.a===q.me?['a_yes',m.b,m.b_yes]:['b_yes',m.a,m.a_yes];
+  const [col,otherId,otherYes]=m.a===q.me?['a_yes',m.b,m.b_yes]:['b_yes',m.a,m.a_yes],ansCol=m.a===q.me?'a_answer_at':'b_answer_at'; // ansCol = the column that records the time of this person's answer
   if(!q.body.yes){
-    const r=await pool.query("update matches set status='declined' where id=$1 and status='proposed' returning id",[m.id]);
+    const r=await pool.query(`update matches set status='declined',declined_how='no',${ansCol}=coalesce(${ansCol},now()) where id=$1 and status='proposed' returning id`,[m.id]);
     await pool.query('delete from interests where from_id=$1 and to_id=$2',[q.me,otherId]);
     if(r.rowCount&&otherYes)await text(await person(otherId),'Your last match will not go ahead. We will keep looking for you.','#match');
     matchSoon();return s.json({ok:true});
   }
-  const changed=await pool.query(`update matches set ${col}=true where id=$1 and status='proposed' and ${col} is not true returning id`,[m.id]);
+  const changed=await pool.query(`update matches set ${col}=true,${ansCol}=coalesce(${ansCol},now()) where id=$1 and status='proposed' and ${col} is not true returning id`,[m.id]);
   const both=await pool.query("update matches set status='connected',connected_at=now() where id=$1 and status='proposed' and a_yes and b_yes returning id",[m.id]);
   if(both.rowCount){
     const me=await person(q.me),o=await person(otherId);

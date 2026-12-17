@@ -79,3 +79,8 @@ Safe browser headers; writes from other websites refused; red admin warning for 
 ## Added in review round 4
 - **Two optional answers**: whether the member wants children (yes / no / open) and when they hope to marry (this year / 1 to 2 years / later). Used only to avoid matching people who clearly clash. Not shown to other members. Included in "Download my data". Sent to the AI provider with the profile when matching (same transfer as D5, lawyer to confirm). Deleted with the account.
 - **Faith is not used in scoring** (`MATCH_FAITH=0`). The AI still sees religion, if the member added it, when it compares two profiles.
+
+## Added in review round 6
+- **Funnel and retention page for the team**: made only from counts. New records: when each member answered a proposal and wrote first in a chat, when numbers were swapped, and whether a proposal ended as a "no" or as "no answer" (all kept with the match, deleted with the account). A small table of daily counters (a day, the name of a counter, a number) holds no member id and no phone number and is deleted after 400 days.
+- **Download my data** now includes the member's own answer time and first-message time for each match, but not the other person's.
+- No analytics company is used and no tracking code was added.

@@ -68,7 +68,7 @@ See `REVIEW.md` for the findings. Code changes in this round:
 - `npm test` also runs the end-to-end tests if `TEST_DATABASE_URL` points to a Postgres database that can be wiped, for example
   `TEST_DATABASE_URL=postgres://user@localhost/ndaliri_test npm test`. **Every table in that database is deleted at the start of a run**, so never point it at the real one.
   They use a pretend text service and a pretend AI, so they cost nothing and send nothing.
-- **Where the code is** (since round 5): `server.js` only starts the site and wires the parts together. Shared code is in `lib/` (`core` database, limits and sign-in cookie; `services` texts and AI; `plans`; `photos`; `chatcore` live chat; `coachlib`; `matcher` the hourly matching run; `migrate` the database tables; `filters` and `matching` the pure rules). The routes are in `routes/`, one file per area: `auth`, `account`, `profiles`, `matches`, `talk`, `photos`, `requests`, `plans`, `coach`, `admin`. Every part is a function that takes `ctx` (the shared toolbox); `test/unit/wiring.test.js` checks that every name a part asks for exists and that every route is registered.
+- **Where the code is** (since round 5): `server.js` only starts the site and wires the parts together. Shared code is in `lib/` (`core` database, limits and sign-in cookie; `services` texts and AI; `plans`; `photos`; `chatcore` live chat; `coachlib`; `matcher` the hourly matching run and the daily reading; `migrate` the database tables; `funnel` the admin funnel report; `filters` and `matching` the pure rules). The routes are in `routes/`, one file per area: `auth`, `account`, `profiles`, `matches`, `talk`, `photos`, `requests`, `plans`, `coach`, `admin`. Every part is a function that takes `ctx` (the shared toolbox); `test/unit/wiring.test.js` checks that every name a part asks for exists and that every route is registered.
 - `.github/workflows/test.yml` runs everything on each push to GitHub.
 
 ## Review round 3 (reliability and tests)
@@ -82,3 +82,7 @@ See `REVIEW.md`. In short: `/api/match` is one database query; the admin overvie
 
 ## Review round 5 (routes moved out of `server.js`)
 - `server.js` went from about 1,160 lines to about 55. Nothing about how the site behaves was changed on purpose. `npm test` now runs **168 tests** (the two new ones are the wiring checks). Start command on Render is still `node server.js`.
+
+## Review round 6 (funnel and retention, role 6)
+- Admin page, new panel **Funnel and retention**: where members drop off (men and women apart), who is waiting for a first proposal, what happens to proposals, whether chats get going, whether members come back, and a week-by-week table. Counts only; there is no tracking code.
+- New database records: six timestamp columns on `matches` and a tiny `daily_counts` table (day, name of the counter, number). `npm test` now runs **189 tests**.

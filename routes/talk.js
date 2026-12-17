@@ -26,6 +26,7 @@ app.post('/api/talk',lim(60),signedIn,wrap(async(q,s)=>{
   const blocked=chatBlock(t);
   if(blocked){if(blocked.flag)await pool.query('update matches set chat_flag=true where id=$1',[m.id]);return s.status(400).json({error:blocked.error})}
   await pool.query('insert into messages(match_id,from_id,body) values($1,$2,$3)',[m.id,q.me,t]);
+  await pool.query(`update matches set ${m.a===q.me?'a_spoke_at':'b_spoke_at'}=now() where id=$1 and ${m.a===q.me?'a_spoke_at':'b_spoke_at'} is null`,[m.id]); // kept after the messages themselves are deleted
   ping(m,q.me).catch(()=>{});wake(m.id);
   s.json({ok:true});
 }));
@@ -37,7 +38,8 @@ app.post('/api/talk/number',lim(10),signedIn,wrap(async(q,s)=>{
   await pool.query("insert into messages(match_id,from_id,body,kind) values($1,$2,$3,'number')",[m.id,q.me,'+'+me.phone]);
   // once both have shared, it counts as agreeing to meet: it shows up in your Couples to call list
   const both=(await pool.query("select count(distinct from_id)::int n from messages where match_id=$1 and kind='number'",[m.id])).rows[0].n===2;
-  if(both){const r=await pool.query('update matches set meet_at=now() where id=$1 and meet_at is null returning id',[m.id]);
+  if(both){await pool.query('update matches set numbers_at=now() where id=$1 and numbers_at is null',[m.id]);
+    const r=await pool.query('update matches set meet_at=now() where id=$1 and meet_at is null returning id',[m.id]);
     if(r.rowCount&&E.ADMIN_PHONE){const o=await person(m.a===q.me?m.b:m.a);text({id:0,phone:phoneOf(E.ADMIN_PHONE)},'A couple exchanged numbers. See the admin page.')}}
   ping(m,q.me).catch(()=>{});wake(m.id);s.json({ok:true});
 }));

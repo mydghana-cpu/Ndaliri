@@ -1,5 +1,5 @@
 // N'Daliri server. This file only starts the site and wires the parts together; the code itself lives in:
-//   lib/      shared code, loaded in this order (each part may use the ones before it): core, services, plans, photos, chatcore, coachlib, matcher, migrate
+//   lib/      shared code, loaded in this order (each part may use the ones before it): core, services, plans, photos, chatcore, coachlib, matcher, migrate, funnel
 //   routes/   one file per area of the site (sign-in, account, profiles, matches, talk, photos, requests, plans, coach, admin)
 // Every part is a function that takes `ctx`, the shared toolbox, and (for lib/) hands back what the later parts may use.
 const express=require('express');
@@ -13,7 +13,8 @@ Object.assign(ctx,require('./lib/chatcore')(ctx));
 Object.assign(ctx,require('./lib/coachlib')(ctx));
 Object.assign(ctx,require('./lib/matcher')(ctx));
 Object.assign(ctx,require('./lib/migrate')(ctx));
-const {secure,sessionCheck,pool,migrate,listen,stopListening,runMatching,coachDigests,cancelMatchSoon,evaluate,propose,retention,followUp,suggestDigest}=ctx;
+Object.assign(ctx,require('./lib/funnel')(ctx));
+const {secure,sessionCheck,pool,migrate,snapshot,listen,stopListening,runMatching,coachDigests,cancelMatchSoon,evaluate,propose,retention,followUp,suggestDigest}=ctx;
 
 const app=express();app.set('trust proxy',1);app.disable('x-powered-by');app.use(secure);app.use('/api/photo',express.json({limit:'600kb'}));app.use('/api/idcheck',express.json({limit:'2500kb'}));app.use(express.json({limit:'50kb'}));app.use(express.static('public',{extensions:['html']}));app.use('/api',sessionCheck);
 ctx.app=app;
@@ -45,7 +46,7 @@ async function stop(srv){
   timers.splice(0).forEach(t=>{clearTimeout(t);clearInterval(t)});cancelMatchSoon();await stopListening();
   if(srv)await new Promise(r=>{srv.close(()=>r());srv.closeAllConnections&&srv.closeAllConnections()});
   await pool.end()}
-module.exports={app,pool,ctx,start,stop,migrate,runMatching,evaluate,propose,retention,followUp,suggestDigest};
+module.exports={app,pool,ctx,start,stop,migrate,snapshot,runMatching,evaluate,propose,retention,followUp,suggestDigest};
 if(require.main===module){
   start().then(srv=>{
     process.on('SIGTERM',()=>{ // finish open requests when Render restarts the site

@@ -3,7 +3,7 @@ const crypto=require('crypto');
 const E=process.env;
 const {own}=require('../lib/filters');
 module.exports=function(ctx){
-const {mkLim,byIp,app,wrap,pool,fees,PRICES,secWarnings,audit,sign,openPhoto,text,runMatching,TIER_DAYS,person,tierOf,TIERS}=ctx;
+const {mkLim,byIp,app,wrap,pool,funnelReport,fees,PRICES,secWarnings,audit,sign,openPhoto,text,runMatching,TIER_DAYS,person,tierOf,TIERS}=ctx;
 const admin=[mkLim(20,byIp,{skipSuccessfulRequests:true}),(q,s,next)=>{
   const h=v=>crypto.createHash('sha256').update(String(v||'')).digest();
   if(!E.ADMIN_KEY||!crypto.timingSafeEqual(h(q.headers['x-admin-key']),h(E.ADMIN_KEY)))return s.status(403).json({error:'That key is not right.'});
@@ -29,6 +29,8 @@ app.get('/api/admin/overview',admin,wrap(async(q,s)=>{
   const users=need.length?(await pool.query('select id,name,age,gender,lang,phone,public,matching,flagged,created_at,town,photo is not null as has_photo,confirmed,bio is not null as has_bio,tier,tier_until,badge_paid from users where id=any($1::int[]) order by created_at desc',[need])).rows:[];
   s.json({users,matches,waiting,reports,requests,fees:fees(),prices:PRICES,counts:{...counts,...pipe,mutual,...open},security:secWarnings(),audit:trail,ai:{usage:aiUse,funnel:aiFunnel,members:counts.total}});
 }));
+// Funnel and retention: counts only (no names, no phone numbers). days = 7, 30, 90 or 0 (everything)
+app.get('/api/admin/funnel',admin,wrap(async(q,s)=>{s.json(await funnelReport(q.query.days))}));
 // One page of profiles at a time, so the list stays quick with thousands of people
 app.get('/api/admin/people',admin,wrap(async(q,s)=>{
   const size=Math.min(100,Math.max(5,parseInt(q.query.size,10)||25)),w=[],a=[];

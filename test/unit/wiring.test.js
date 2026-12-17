@@ -12,6 +12,7 @@ const srv=require(path.join(root,'server.js'));
 const ROUTES=[
   "GET /api/account/export",
   "GET /api/admin/idchecks",
+  "GET /api/admin/funnel",
   "GET /api/admin/idimage",
   "GET /api/admin/overview",
   "GET /api/admin/people",

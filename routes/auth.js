@@ -3,7 +3,7 @@ const crypto=require('crypto');
 const E=process.env;
 const {phoneOf,goodName}=require('../lib/filters');
 module.exports=function(ctx){
-const {app,mkLim,byIp,limPhone,wrap,pool,sign,sms,pwOk,hashPw,setSess,okPw,uid}=ctx;
+const {app,mkLim,byIp,limPhone,wrap,pool,sign,sms,count,pwOk,hashPw,setSess,okPw,uid}=ctx;
 app.post('/api/otp',mkLim(+E.OTP_IP_HOURLY||20,byIp,{windowMs:3600000}),limPhone(8),wrap(async(q,s)=>{
   const p=phoneOf(q.body.phone);if(!p)return s.status(400).json({error:'Enter a Ghana phone number, like 024 123 4567.'});
   const o=(await pool.query('select sent from otps where phone=$1',[p])).rows[0];
@@ -17,6 +17,7 @@ app.post('/api/otp',mkLim(+E.OTP_IP_HOURLY||20,byIp,{windowMs:3600000}),limPhone
   const code=String(crypto.randomInt(100000,1000000));
   await pool.query(`insert into otps(phone,hash,expires,tries,sent) values($1,$2,now()+interval '10 minutes',0,now()) on conflict(phone) do update set hash=$2,expires=now()+interval '10 minutes',tries=0,sent=now()`,[p,sign(p+code)]);
   try{await sms(p,`Your N'Daliri code is ${code}. It expires in 10 minutes.`)}catch(e){console.error(e);return s.status(502).json({error:'We could not send the code. Please try again later.'})}
+  count('code_sent');
   s.json({ok:true});
 }));
 // Step 2 of sign-up: check the code early, so a wrong code is caught before the member types their details. The code stays valid for the final step.
@@ -33,7 +34,8 @@ app.post('/api/verify',limPhone(12),wrap(async(q,s)=>{
   if(!goodName(n))return s.status(400).json({error:'Please use letters only for your first name.'});
   const badCode=await otpTry(p,code,5,true);if(badCode)return s.status(400).json({error:badCode});
   if((await pool.query('select 1 from blocked where phone=$1',[sign('blocked'+p)])).rowCount)return s.status(403).json({error:'This number cannot be used to join. Please contact us.'});
-  const u=(await pool.query(`insert into users(phone,name,age,lang,gender,pw,setup,public,matching,consent_at,consent_v) values($1,$2,$3,$4,$5,$6,true,true,true,now(),'2026-12') on conflict(phone) do update set confirmed=users.confirmed and users.name=$2 and users.age=$3,name=$2,age=$3,lang=$4,gender=coalesce(users.gender,$5),pw=$6,pw_fails=0,pw_lock=null,consent_at=now(),consent_v='2026-12',sess=users.sess+1,last_seen=now(),inactive_warned=null returning id,bio,sess`,[p,n,a,lang,gender,await hashPw(q.body.password)])).rows[0];
+  const u=(await pool.query(`insert into users(phone,name,age,lang,gender,pw,setup,public,matching,consent_at,consent_v) values($1,$2,$3,$4,$5,$6,true,true,true,now(),'2026-12') on conflict(phone) do update set confirmed=users.confirmed and users.name=$2 and users.age=$3,name=$2,age=$3,lang=$4,gender=coalesce(users.gender,$5),pw=$6,pw_fails=0,pw_lock=null,consent_at=now(),consent_v='2026-12',sess=users.sess+1,last_seen=now(),inactive_warned=null returning id,bio,sess,(xmax=0) as fresh`,[p,n,a,lang,gender,await hashPw(q.body.password)])).rows[0];
+  if(u.fresh)count('signup'); // a new account, not a returning member setting a new password
   setSess(s,u.id,q.body.remember!==false,u.sess);
   s.json({ok:true,bio:u.bio});
 }));
