@@ -50,7 +50,7 @@ Done (round 15)
 - Marital status and polygamy: built, required before showing interest or being matched.
 
 To do, in this order
-1. UI design with less text: photo-first cards, short tags, one question per screen. Not started.
+1. UI design with less text: photo-first cards, short tags, one question per screen. Started: shorter People cards and profile settings. Left: match, chat, sign-up screens. Photos stay private (no photo cards).
 2. Chat milestone bar (days, messages, photos, voice) that unlocks number sharing and meeting. Do not score chat quality or label anyone "trusted".
 3. Voice notes, built with the bar. Check what the code already has.
 4. First 100 members: welcome call and early ID check.

@@ -399,19 +399,20 @@ input,select,textarea,.filter button,.lspeed{border-color:var(--edge)}
 <p class="err" id="e5" role="alert"></p>
 <button class="more small" id="setbtn" type="button" aria-expanded="false" aria-controls="settings">Profile settings</button>
 <div id="settings" hidden>
-<p style="margin:8px 0">Your photo. Only a chat partner sees it, when you both swap.</p>
+<p style="margin:8px 0">Your photo stays private until you both swap.</p>
 <div id="setphoto" style="margin-bottom:24px"></div>
-<p style="margin:8px 0">The tags people see on your card. Marital status and polygamy are required to show interest or be matched. The rest are optional. Religion is sensitive personal information: add it only if you are happy for other members to see it. We never ask for it when you join.</p>
+<p style="margin:8px 0">Your card tags. <strong>Marital status and polygamy are required.</strong></p>
 <div class="row">
 <div><label for="dmarital">Marital status (shown to members)</label><select id="dmarital"><option value="">Choose</option><option value="single">Single</option><option value="divorced">Divorced</option><option value="separated">Separated</option><option value="widowed">Widowed</option><option value="married">Married man (customary or Islamic)</option></select></div>
 <div><label for="dpoly">Polygamy (shown to members)</label><select id="dpoly"><option value="">Choose</option><option value="no">No, one wife only</option><option value="either">Open to it</option><option value="yes">I am a man and plan more than one wife</option></select></div>
 </div>
+<p class="muted" style="font-size:.85rem">Religion is sensitive. Add it only if you want members to see it.</p>
 <div class="row">
 <div><label for="dtown">Town (optional)</label><input id="dtown" maxlength="30" placeholder="Tamale"></div>
 <div><label for="dreligion">Religion (optional)</label><select id="dreligion"><option value="">Prefer not to say</option><option>Muslim</option><option>Christian</option><option>Traditional</option><option>Other</option></select></div>
 <div><label for="dwork">Work (optional)</label><input id="dwork" maxlength="30" placeholder="Teacher"></div>
 </div>
-<p style="margin:16px 0 8px">Two more optional questions. They are never shown on your card. We use them only to avoid suggesting people who clearly want something different. If you leave them blank, nobody is ruled out.</p>
+<p style="margin:16px 0 8px">Private, optional. Used only for matching.</p>
 <div class="row">
 <div><label for="dkids">Do you want children? (optional)</label><select id="dkids"><option value="">Prefer not to say</option><option value="yes">Yes</option><option value="no">No</option><option value="open">Open to it</option></select></div>
 <div><label for="dwhen">Ready to marry (optional)</label><select id="dwhen"><option value="">Prefer not to say</option><option value="this_year">This year</option><option value="soon">In 1 to 2 years</option><option value="later">Later</option></select></div>
@@ -822,9 +823,8 @@ function invitePrompt(box){const d=el(box,"div","fcard2");el(d,"h4","","More peo
 function card(box,p,me){
  const d=el(box,"article","pp"+(p.chat?" both":"")+(p.fit&&!p.chat?" picked":""));d.dataset.pid=p.id;d.setAttribute("aria-label",p.name+", "+p.age);head(d,p,false);
  if(!me){const j=el(d,"a","join-more");j.href="#start";j.innerHTML=svg.lock;el(j,"span","","Join to read more");return}
- if(p.fit)el(d,"p","fit",(p.fit==="strong"?"\u2605 Picked for you":"\u2606 May suit you")+(p.why?": "+p.why:""));
- el(d,"p","about clamp",p.bio);
- if(p.chat)el(d,"p","mutual","You are both interested");
+ if(p.fit)el(d,"p","fit",p.fit==="strong"?"\u2605 Picked for you":"\u2606 May suit you");
+ if(p.chat)el(d,"p","mutual","\u2665 Both interested");
  const row=el(d,"div","acts"),msg=el(d,"p","match");msg.setAttribute("role","status");
  act(row,"eye","Read more","",()=>openPerson(p)).setAttribute("aria-label","Read more about "+p.name);
  act(row,p.chat?"bubble":"lock","Message",p.chat?"open":"locked",()=>{if(p.chat)location.hash="#chat-"+p.chat;else msg.textContent="You can message once you are both interested."}).setAttribute("aria-label","Message "+p.name);
