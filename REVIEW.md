@@ -582,3 +582,23 @@ Two small additions, so that `stop()` no longer reaches into other parts' privat
 ## Round 15: marital status and polygamy
 
 Two self-declared answers, required before showing interest or being matched,, shown to signed-in members only. Hard filter: "one wife only" never meets "plans polygamy"; a married man meets only someone who chose open. A married woman is refused. Not verified: whether anyone tells the truth. Open: lawyer to check privacy notice and terms (an Ordinance marriage cannot take a second wife). Existing chats are not closed. New admin page fields: none.
+
+## Rounds 16 to 18. UI and interaction designer (role 17)
+
+Why: "too much text" is a layout problem, not a copy problem. Round 11 looked at words, round 12 at whether people finish tasks; neither looked at how screens are laid out.
+
+Done
+- People cards: long bio removed (it stays under Read more), "Picked for you" is a short label, the reason is on the full profile.
+- Profile settings: grouped into Your photo, About you, Only for matching, on an even grid for computer and phone.
+- Chat: a vertical milestone rail on the right opens a bottom sheet with five steps; number sharing and Let's meet stay hidden until open; the photo-swap box is shorter.
+- Voice notes: microphone button, tap to record and tap to send, a play button in the bubble.
+- Welcome page: the line reads "For single people in Tamale and the Northern Region who want to meet someone serious and ready to marry." (owner's decision; married men may still join under the terms, so a reviewer should flag this mismatch but not change it). The English-only line was removed at the owner's request.
+- Checked on a phone-sized browser: welcome, sign-up phone step, chat with rail and sheet, Profile settings (also at computer width).
+
+Not done, for the next review to check
+- Interview, match, admin and member-facing help screens were not looked at on a screen.
+- Photos stay private until both swap, so cards cannot be photo-first; they use initials.
+- One question per screen for the interview was not built.
+- The voice button and recording were not tested with a real microphone.
+- Contrast, touch size, focus order and screen-reader labels were not re-run on the new rail, sheet and microphone button (round 10 covered only the earlier screens).
+- The English-only notice is gone from the welcome page; check whether a visitor who cannot read English is confused.
