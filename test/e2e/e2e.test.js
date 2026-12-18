@@ -890,3 +890,17 @@ describe('voice notes',opts,()=>{
     assert.equal((await send(a,Buffer.alloc(300,1))).status,400);assert.equal((await send(c,good)).status,400);assert.equal((await send(a,good)).status,200);
     const v=(await q("select id from messages where match_id=$1 and kind='voice'",[m])).rows[0].id;
     assert.equal((await api('GET','/api/talk/voice?id='+v,{cookie:b.cookie})).status,200);assert.equal((await api('GET','/api/talk/voice?id='+v,{cookie:c.cookie})).status,404)})});
+
+describe('sponsored dates',opts,()=>{
+  test('only couples who agreed to meet, only up to the limit',async()=>{
+    process.env.SPONSOR_DATES='1';
+    try{const mk=async n=>{const a=await signUp({name:n===1?'Sola':'Sula',gender:'man'}),b=await signUp({name:n===1?'Sera':'Sira',gender:'woman'});
+        const id=async u=>(await q('select id from users where phone=$1',[u.e164])).rows[0].id,x=await id(a),y=await id(b);
+        return (await q("insert into matches(a,b,rating,status,connected_at) values($1,$2,'strong','closed',now()) returning id",[Math.min(x,y),Math.max(x,y)])).rows[0].id};
+      const [m1,m2]=[await mk(1),await mk(2)],go=(id,kind)=>api('POST','/api/admin/sponsor',{headers:ADMIN,body:{id,kind}});
+      assert.equal((await go(m1,'own')).status,400);
+      await q('update matches set meet_at=now() where id=any($1)',[[m1,m2]]);
+      assert.equal((await go(m1,'bad')).status,400);assert.equal((await go(m1,'own')).status,200);
+      assert.equal((await go(m2,'ours')).status,400);assert.equal((await go(m1,'undo')).status,200);assert.equal((await go(m2,'ours')).status,200);
+      assert.equal((await api('GET','/api/admin/overview',{headers:ADMIN})).json.sponsor.used,1)
+    }finally{delete process.env.SPONSOR_DATES}})});

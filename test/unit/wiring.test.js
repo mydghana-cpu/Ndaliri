@@ -34,6 +34,7 @@ const ROUTES=[
   "POST /api/admin/grant",
   "POST /api/admin/idcheck",
   "POST /api/admin/note",
+  "POST /api/admin/sponsor",
   "POST /api/admin/report",
   "POST /api/admin/request",
   "POST /api/admin/run",

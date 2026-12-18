@@ -196,12 +196,17 @@ function render(){
  rq.filter(r=>!r.done).sort((x,y)=>new Date(x.at)-new Date(y.at)).forEach(r=>rk(r,qb));if(!rq.some(r=>!r.done))qb.append(el("p","No open requests.","muted"));
  const old=rq.filter(r=>r.done);if(old.length){const d=el("details");d.append(el("summary","Done ("+old.length+")"));old.forEach(r=>rk(r,d));qb.append(d)}
  const cb=$("#couples");cb.textContent="";const joined=matches.filter(m=>m.meet_at&&!m.reported_at).sort((x,y)=>x.called-y.called);if(!joined.length)cb.append(el("p","No couples yet.","muted"));else if(!joined.some(m=>!m.called))cb.append(el("p","Everyone has been called.","muted"));
+ const SP=data.sponsor||{max:10,ghs:200,used:0};cb.append(el("p","Sponsored dates: "+SP.used+" of "+SP.max+" used (GHS "+SP.used*SP.ghs+" of GHS "+SP.max*SP.ghs+"). Longest chats first is your call.","muted"));
  const mk=(m,host)=>{const A=by.get(m.a),B=by.get(m.b);if(!A||!B)return;const c=el("div",null,"card");
-  c.append(el("span",m.called?"Called":"Not called yet",m.called?"tag":"tag hot"),el("span","Agreed "+new Date(m.meet_at).toLocaleDateString("en-GB"),"tag"),person(A),person(B));
+  c.append(el("span",m.called?"Called":"Not called yet",m.called?"tag":"tag hot"),el("span","Agreed "+new Date(m.meet_at).toLocaleDateString("en-GB"),"tag"),el("span","Chatted "+Math.max(0,Math.round((new Date(m.meet_at)-new Date(m.connected_at))/864e5))+" days, "+m.msgs+" messages","tag"),person(A),person(B));
   const n=el("textarea");n.rows=2;n.value=m.admin_note;n.placeholder="Notes from your calls";n.setAttribute("aria-label","Notes");
   const l=el("label"),k=el("input");k.type="checkbox";k.checked=m.called;k.style.cssText="min-height:20px;margin-right:8px";l.append(k,"I have called them");
   const b=el("button","Save","main");b.type="button";b.onclick=()=>act("note",{id:m.id,note:n.value,called:k.checked});
-  const row=el("div",null,"act");row.style.alignItems="center";row.append(l,b);c.append(n,row);host.append(c)};
+  const row=el("div",null,"act");row.style.alignItems="center";row.append(l,b);c.append(n,row);
+  const sp=el("div",null,"act");sp.style.alignItems="center";
+  if(m.sponsor_at){sp.append(el("span","Sponsored (GHS "+SP.ghs+"): "+(m.sponsor_kind==="own"?"they choose the place, we give them the money":"we arrange the place"),"tag"));const u=el("button","Undo","main");u.type="button";u.onclick=()=>act("sponsor",{id:m.id,kind:"undo"});sp.append(u)}
+  else if(SP.used<SP.max){const sel=el("select");sel.setAttribute("aria-label","Who picks the place");[["own","They pick the place, we give GHS "+SP.ghs],["ours","We arrange the place, cost GHS "+SP.ghs]].forEach(o=>{const op=el("option",o[1]);op.value=o[0];sel.append(op)});const g=el("button","Sponsor this date","main");g.type="button";g.onclick=()=>act("sponsor",{id:m.id,kind:sel.value});sp.append(sel,g)}
+  c.append(sp);host.append(c)};
  joined.filter(m=>!m.called).forEach(m=>mk(m,cb));
  const dn=joined.filter(m=>m.called);if(dn.length){const d=el("details");d.append(el("summary","Already called ("+dn.length+")"));dn.forEach(m=>mk(m,d));cb.append(d)}
  renderAiQ(); renderMatches();loadIdChecks();loadFunnel();

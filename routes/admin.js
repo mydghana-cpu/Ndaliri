@@ -11,7 +11,7 @@ const admin=[mkLim(20,byIp,{skipSuccessfulRequests:true}),(q,s,next)=>{
 }];
 app.get('/api/admin/overview',admin,wrap(async(q,s)=>{
   const requests=(await pool.query('select r.*,case when m.a=r.user_id then m.b else m.a end as with_id from requests r left join matches m on m.id=r.match_id order by r.done,r.at desc limit 100')).rows;
-  const matches=(await pool.query("select m.*,(select array_agg(distinct x.from_id) from messages x where x.match_id=m.id and x.kind='number') as shared from matches m where m.status not in ('weak','ready') order by coalesce(m.reported_at,m.connected_at,m.proposed_at) desc nulls last limit 200")).rows;
+  const matches=(await pool.query("select m.*,(select count(*)::int from messages x where x.match_id=m.id and x.kind is null) as msgs,(select array_agg(distinct x.from_id) from messages x where x.match_id=m.id and x.kind='number') as shared from matches m where m.status not in ('weak','ready') order by coalesce(m.reported_at,m.connected_at,m.proposed_at) desc nulls last limit 200")).rows;
   const waiting=(await pool.query("select count(*)::int n from matches where status='ready'")).rows[0].n;
   const reports=(await pool.query("select r.from_id,r.to_id,r.reason,r.category,r.at,u.bio from reports r join users u on u.id=r.to_id order by (r.category in ('money','rude')) desc,r.at asc limit 200")).rows;
   const counts=(await pool.query(`select count(*)::int total,count(*) filter (where gender='man')::int men,count(*) filter (where gender='woman')::int women,count(*) filter (where bio is not null)::int profiles,
@@ -30,7 +30,8 @@ app.get('/api/admin/overview',admin,wrap(async(q,s)=>{
   // round 14: what has waited too long, how many of our own texts failed this week, and whether anyone would be texted at all
   const late=await overdue(),smsFailed=(await pool.query("select coalesce(sum(n),0)::int n from daily_counts where k='sms_fail' and day>current_date-7")).rows[0].n;
   const ops=[...(adminPhones().length?[]:['ADMIN_PHONE is not set, so nobody is texted when a member reports someone or asks for help. Add your number (and, if you can, a second person\'s, separated by a comma) in Render.'])];
-  s.json({users,matches,waiting,reports,requests,fees:fees(),prices:PRICES,counts:{...counts,...pipe,mutual,...open,sms_failed7:smsFailed},overdue:late,security:[...secWarnings(),...ops],audit:trail,ai:{usage:aiUse,funnel:aiFunnel,members:counts.total}});
+  const SP={max:+(E.SPONSOR_DATES??10),ghs:+(E.SPONSOR_GHS??200),used:(await pool.query('select count(*)::int n from matches where sponsor_at is not null')).rows[0].n};
+  s.json({sponsor:SP,users,matches,waiting,reports,requests,fees:fees(),prices:PRICES,counts:{...counts,...pipe,mutual,...open,sms_failed7:smsFailed},overdue:late,security:[...secWarnings(),...ops],audit:trail,ai:{usage:aiUse,funnel:aiFunnel,members:counts.total}});
 }));
 // Funnel and retention: counts only (no names, no phone numbers). days = 7, 30, 90 or 0 (everything)
 app.get('/api/admin/funnel',admin,wrap(async(q,s)=>{s.json(await funnelReport(q.query.days))}));
@@ -95,6 +96,14 @@ app.post('/api/admin/idcheck',admin,wrap(async(q,s)=>{
   if(u)await text(u,ok?'Your ID check is done. Your profile now shows the Confirmed badge.':'We could not confirm your ID this time. Open the menu to see why and try again.');
   await audit('idcheck:'+(ok?'approved':'rejected'),id);s.json({ok:true})}));
 app.post('/api/admin/request',admin,wrap(async(q,s)=>{await pool.query('update requests set done=$1 where id=$2',[!!q.body.done,parseInt(q.body.id,10)||0]);await audit(q.body.done?'request:done':'request:reopen',parseInt(q.body.id,10)||0);s.json({ok:true})}));
+// Sponsored first dates: only the first SPONSOR_DATES couples you approve, each once, and only couples who both agreed to meet.
+app.post('/api/admin/sponsor',admin,wrap(async(q,s)=>{
+  const id=parseInt(q.body.id,10)||0,kind=q.body.kind,max=+(E.SPONSOR_DATES??10);
+  if(kind==='undo'){await pool.query('update matches set sponsor_kind=null,sponsor_at=null where id=$1',[id]);await audit('sponsor:undo',id,null);return s.json({ok:true})}
+  if(!['own','ours'].includes(kind))return s.status(400).json({error:'Choose who picks the place.'});
+  const r=await pool.query('update matches set sponsor_kind=$2,sponsor_at=now() where id=$1 and meet_at is not null and reported_at is null and sponsor_at is null and (select count(*) from matches where sponsor_at is not null)<$3 returning id',[id,kind,max]);
+  if(!r.rowCount)return s.status(400).json({error:'Not possible: all '+max+' sponsored dates are used, or this couple has not agreed to meet, or is already sponsored.'});
+  await audit('sponsor:'+kind,id,null);s.json({ok:true})}));
 app.post('/api/admin/note',admin,wrap(async(q,s)=>{
   await pool.query('update matches set admin_note=$1,called=$2 where id=$3',[String(q.body.note||'').slice(0,1000),!!q.body.called,parseInt(q.body.id,10)||0]);await audit('couple:note',parseInt(q.body.id,10)||0,q.body.called?'called':'not called');s.json({ok:true});
 }));
