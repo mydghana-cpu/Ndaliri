@@ -65,6 +65,7 @@ footer{padding:var(--s4) 0;color:var(--muted)}
 .bar li{border-top:8px solid var(--line);border-radius:4px;padding-top:6px;text-align:center;font-size:.72rem;line-height:1.2;color:var(--muted)}
 .bar li.ok{border-color:var(--accent);color:var(--text);font-weight:600}.bar li.now{border-color:var(--pop);color:var(--text)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#safe{width:min(520px,100vw);max-width:100vw;margin:auto auto 0;border-radius:22px 22px 0 0;padding:12px 20px calc(20px + env(safe-area-inset-bottom,0px))}#safe>.ic{display:flex;margin-left:auto}#safe .chk{margin-bottom:8px}
 .codeboxes{display:flex;gap:8px;max-width:340px;margin:0 0 16px}.codeboxes input{flex:1;min-width:0;width:100%;height:56px;min-height:56px;padding:0;text-align:center;font-size:1.5rem;font-weight:600}
 #match a:not(.btn){color:var(--accent)}
 .pp .btn{margin-top:12px}.pp .match{margin-top:8px;color:var(--accent);font-weight:600}
@@ -466,6 +467,12 @@ input,select,textarea,.filter button,.lspeed{border-color:var(--edge)}
 <h3 id="byet">Delete your account?</h3><p>Your profile, photo and chats are removed for good. This cannot be undone.</p>
 <label for="byepw">Your password</label><input id="byepw" type="password" autocomplete="current-password">
 <div class="actions" style="margin-top:12px"><button class="btn" id="byego" type="button">Delete for good</button><button class="btn alt" type="button" data-close>Keep my account</button></div><p class="err" id="byemsg" role="alert"></p></dialog>
+<dialog id="safe" aria-labelledby="safet"><button type="button" class="ic" data-close aria-label="Close">&times;</button>
+<h3 id="safet">Before you meet</h3><p>If you both agree, you will see each other's phone number. Please tick each line.</p>
+<label class="chk"><input type="checkbox"><span>We will meet in a busy public place, in daytime.</span></label>
+<label class="chk"><input type="checkbox"><span>I have told a family member or friend where I am going and who I am meeting.</span></label>
+<label class="chk"><input type="checkbox"><span>I will arrange my own way there and back.</span></label>
+<div class="actions"><button class="btn" id="safego" type="button" disabled>Ask to meet</button><button class="btn alt" type="button" data-close>Not yet</button></div></dialog>
 <dialog id="viewer" aria-label="Photo"><button type="button" class="ic" data-close aria-label="Close">&times;</button><div class="shot" role="img"></div><div class="drain" hidden><i></i></div><p></p><button type="button" class="btn alt" id="savephoto" hidden>Save a copy</button></dialog>
 <dialog id="badgeinfo" aria-label="What Confirmed means"><button type="button" class="ic" data-close aria-label="Close">&times;</button><h3 style="margin-top:0">&#10003; Confirmed</h3><p>Our team checked this person's Ghana Card against their name and photo. We delete the ID images as soon as we decide.</p><p>It means the person is who they say they are. It is not a promise about how they will behave, so keep meeting safely: daytime, public place, tell someone.</p></dialog>
 <dialog id="notices" aria-label="Notice"><button type="button" class="ic" data-close aria-label="Close">&times;</button>
@@ -597,7 +604,7 @@ function chatView(box,m){
  lk("Block",async()=>{if(!confirm("Block "+m.name+"? The chat ends and you will not see each other again. They are not told."))return;try{await api("/api/talk/block",{id:m.id});await leave()}catch(x){err.textContent=x.message}});
  lk("Report",()=>askReport("What happened? Our team will read it and decide what to do.",async b=>{await api("/api/match/report",{id:m.id,...b});await leave()}));
  if(m.phone){shr.hidden=true;const a=document.createElement("a");a.className="meet";a.href="tel:"+m.phone;a.textContent="Call";a.setAttribute("aria-label","Call "+m.phone);meet.after(a);meet.hidden=true}
- meet.onclick=async()=>{if(!confirm("Ask to meet? If you both agree, you will see each other's phone number."))return;meet.disabled=true;try{await api("/api/talk/meet",{id:m.id});await poll()}catch(x){err.textContent=x.message;meet.disabled=false}};
+ meet.onclick=()=>askSafe(async()=>{meet.disabled=true;try{await api("/api/talk/meet",{id:m.id});await poll()}catch(x){err.textContent=x.message;meet.disabled=false}});
  {const sf=document.createElement("p");sf.className="safe";const txt="Meet in daytime, in a public place, and tell someone. Never send money. Never screenshot or share profiles or chats.";let seen=false;try{seen=localStorage.getItem("nd_safe")}catch(e){}
  if(seen){const b=document.createElement("button");b.type="button";b.className="safelink";b.textContent="Safety tips";b.setAttribute("aria-expanded","false");b.onclick=()=>{sf.textContent=txt;b.replaceWith(sf)};row.before(b)}else{sf.textContent=txt;row.before(sf);try{localStorage.setItem("nd_safe","1")}catch(e){}}}
  box.append(w);setTitle("Chat with "+m.name);q(".wname").focus({preventScroll:true});
@@ -857,7 +864,7 @@ document.querySelectorAll("[data-note]").forEach(b=>b.onclick=()=>openNote(b.dat
 document.querySelector('a[href="#notices"]').addEventListener("click",e=>{e.preventDefault();openNote("n0")});
 $("#menubtn").onclick=()=>{$("#inst").hidden=!window.ndInstall;$("#menu").showModal()};
 $("#inst").onclick=()=>{$("#menu").close();window.ndInstall()};
-document.querySelectorAll("#menu,#notices,#help,#bye,#viewer,#idd,#badgeinfo,#mqd").forEach(d=>d.addEventListener("click",e=>{if(e.target===d||e.target.closest("[data-close],a"))d.close()}));
+document.querySelectorAll("#menu,#notices,#help,#bye,#safe,#viewer,#idd,#badgeinfo,#mqd").forEach(d=>d.addEventListener("click",e=>{if(e.target===d||e.target.closest("[data-close],a"))d.close()}));
 let only="";
 const svg={cross:'<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',clock:'<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',eye:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',bubble:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>',lock:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',heart:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/></svg>',female:'<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="M12 15v7M9 19h6"/></svg>',male:'<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="14" r="6"/><path d="M14.5 9.5L20 4M15 4h5v5"/></svg>',back:'<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',flag:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4h12l-2 4 2 4H5"/></svg>'};
 const el=(box,tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;box.append(e);return e};
@@ -1007,6 +1014,8 @@ $("#byego").onclick=async()=>{$("#byego").disabled=true;$("#byemsg").textContent
   w.style.maxHeight=w.offsetHeight+"px";w.offsetHeight;w.classList.add("gone");try{sessionStorage.setItem("nd_welcomed","1")}catch(e){}setTimeout(()=>w.hidden=true,1000)},3000);
  if(document.readyState==="complete")go();else addEventListener("load",go)})();
 // Enter key presses the matching button, once at a time
+// round 24 (UI step 2): "Let's meet" first asks for three ticks (a sheet, not the browser's confirm box). The server is unchanged.
+function askSafe(go){const d=$("#safe"),cs=[...d.querySelectorAll("input")],b=$("#safego");cs.forEach(c=>{c.checked=false;c.onchange=()=>{b.disabled=!cs.every(x=>x.checked)}});b.disabled=true;b.onclick=()=>{d.close();go()};d.showModal()}
 // round 24 (UI step 1): six one-digit boxes in front of the real code field. The real field stays (hidden) and always holds the joined digits, so the code that reads it and the Enter-key rules keep working.
 function codeBoxes(sel,next){const o=$(sel),lab=document.querySelector('label[for="'+o.id+'"]'),w=document.createElement("div"),bs=[];w.className="codeboxes";w.setAttribute("role","group");lab.id=lab.id||o.id+"-l";lab.removeAttribute("for");w.setAttribute("aria-labelledby",lab.id);
  const sync=()=>{o.value=bs.map(b=>b.value).join("")};

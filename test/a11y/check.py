@@ -133,7 +133,15 @@ with sync_playwright() as p:
     bx.nth(0).fill('654321'); ok(pg.evaluate("document.querySelector('#code').value")=='654321','code boxes: phone autofill or paste of six digits fills all boxes')
     bx.nth(0).fill('a'); ok(bx.nth(0).input_value()=='','code boxes: letters are refused')
     bb=bx.nth(0).bounding_box(); ok(bb['height']>=44 and bb['width']>=40 and pg.evaluate("document.documentElement.scrollWidth<=375"),'code boxes: big enough to tap and no sideways scroll at 375 px')
-    axe(pg,'guest code step with six boxes'); ctx.close()
+    axe(pg,'guest code step with six boxes')
+    # round 24, UI step 2: the "Before you meet" sheet (opened through the same function the Let's meet button calls)
+    pg.evaluate("window.__go=0;askSafe(()=>{window.__go++});0")
+    ok(pg.evaluate("document.querySelector('#safe').open")and pg.evaluate("document.getElementById(document.querySelector('#safe').getAttribute('aria-labelledby')).textContent")=='Before you meet','meet sheet: opens as a dialog named "Before you meet"')
+    ok(pg.is_disabled('#safego'),'meet sheet: Ask to meet is off until all three lines are ticked')
+    sb=pg.locator('#safe input[type=checkbox]'); [sb.nth(i).check() for i in range(3)]
+    ok(not pg.is_disabled('#safego'),'meet sheet: on after three ticks'); axe(pg,'meet sheet')
+    pg.keyboard.press('Escape'); ok(not pg.evaluate("document.querySelector('#safe').open") and pg.evaluate("window.__go")==0,'meet sheet: Esc closes it and sends nothing')
+    ctx.close()
     # forced colours: the pressed/current states must still show
     ctx=b.new_context(viewport={'width':375,'height':812},forced_colors='active'); ctx.add_cookies([{'name':ck[0],'value':ck[1],'url':B}]); pg=ctx.new_page(); pg.goto(B+'/'); pg.wait_for_timeout(1500)
     ok(pg.evaluate("getComputedStyle(document.querySelector('.tabbar a[aria-current]')).outlineStyle")=='solid','forced colours: current tab still marked')

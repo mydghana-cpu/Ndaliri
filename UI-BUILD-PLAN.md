@@ -20,7 +20,8 @@ Why this order: each step is chosen by the owner's worry measures in `PRODUCT.md
 |---|---|---|---|---|
 | 0 | Clickable mock-up of steps 1 to 3 | Owner sees it before code | `design/ui-mockup.html` | **Done** |
 | 1 | **Six-box code entry** | Fewer retries (codes per new member, worry if over 2) | `#code` (sign-up) and `#scode` (forgot password) in `public/index.html` | **Built, round 24** (checked in Chromium by script; not on a real phone) |
-| 2 | **Meeting planner and pre-meeting safety sheet** | More chats become meetings (the one number) | Chat, "Let's meet" panel; message text from the chosen place, day and time | Not started |
+| 2a | **"Before you meet" sheet**: three ticks before "Let's meet" (replaces the browser confirm box) | More chats become meetings, with care (the one number) | Chat, "Let's meet" button (`askSafe`, `#safe` in `public/index.html`) | **Built, round 24** (Chromium by script and axe; not on a real phone) |
+| 2b | **Meeting planner** (place, day, time chips and a live message) | Same | Chat, plus server | **Not started: OWNER DECISION NEEDED first** (see below) |
 | 3 | **Today screen** (one next action), **countdown chip** on proposals, **five-step bar** on each chat row | Fewer unanswered proposals; fewer one-sided chats | Home and Chats list | Not started |
 | 4 | **Toast with Undo** (Interested, proposal answers), **skeleton loaders**, "sending..." state on buttons | Slow-phone trust; no accidental commitments | People, Home, Chats | Not started |
 | 5 | **People upgrades**: fit strip (faith, town, age range, work only), sticky filter chips plus "Filters" sheet with age slider and live "Show N people", locked-photo tile, profile as a fact list | Faster scanning, less reading | People, open profile | Not started |
@@ -37,10 +38,13 @@ Why this order: each step is chosen by the owner's worry measures in `PRODUCT.md
 - Boxes are named "Digit 1 of 6" and so on, inside a group named by the visible label "Code we texted you".
 - Done when: unit test passes, browser check has a case for typing, pasting and Backspace.
 
-### 2. Meeting planner
-- Tap choices for place (Restaurant, Market, Park, Hotel lobby), day (next three days), time (Morning, Afternoon, Evening). Live preview of the text. A bottom sheet "Before you meet" with three tick boxes (public place; told someone; own transport). "Send request" stays off until all three are ticked.
-- Must reuse the existing meeting-request route and text rules; check `lib/` and `routes/` for how "Let's meet" works today before changing anything. Server must still refuse a request when the chat is not open or the rules in REVIEW.md (sponsored dates etc.) forbid it.
-- Sheet: focus moves in, Escape closes, focus returns to the button.
+### 2a. "Before you meet" sheet (built)
+- Pressing "Let's meet" opens a bottom sheet with three ticks (busy public place in daytime; told someone; own way there and back). "Ask to meet" stays off until all three are ticked; "Not yet", the cross, Esc and a tap outside close it without sending. Focus returns to the button. No server change.
+- "Share my number" still uses the browser's confirm box; moving it to a similar sheet is a small follow-up.
+
+### 2b. Meeting planner (NOT built; read this before starting)
+What the site does today (found in round 24, `routes/talk.js`, `/api/talk/meet`): "Let's meet" is a yes from each person. When BOTH have said yes the server texts both people the other's name and number plus one fixed place from the `MEET_PLACE` setting (default "Jubilee Park"), "in daytime". There is no place, day or time chosen by the couple, nothing stored about it, and the text is limited to 160 plain characters.
+The mock-up's planner (place, day, time chips) would therefore be a NEW feature, not a re-skin: new columns on `matches`, a change to the route and to the two texts, a decision on what happens when the two people choose differently, and database and end-to-end tests that need PostgreSQL. Questions for the owner before it is built: (1) keep one fixed public place, or let couples choose from a short list of public places? (2) should the day and time be agreed in the app or in the chat? (3) who sees the choice, and is it passed to the team (promise: the team sees only that they agreed to meet)? Only start 2b after the owner answers.
 
 ### 3. Today screen
 - One card with the single most useful action: answer an open proposal (with "N days left" from the real expiry), else reply to a chat where it is the member's turn, else finish the profile.

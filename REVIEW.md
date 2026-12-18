@@ -24,7 +24,7 @@ For each role: (1) review as that expert and write the findings with a severity;
 | 14 | AI / prompt engineer | **Done** (rounds 2 and 4); A7 closed in round 8 | A1 to A7, Round 4 |
 | 15 | Payments and fintech | Not started (plans are switched off) | |
 | 16 | Operations and community manager | **Done** (round 14); O6, O7 are the owner's decisions | O1 to O12, Round 14, `OPERATIONS.md` |
-| 17 | UI and interaction designer | **Built** (rounds 16 to 18); screens reviewed in round 21; **round 24: build plan in `UI-BUILD-PLAN.md`, step 1 (six-box code entry) built, steps 2 to 8 not started** | Rounds 16 to 18, Round 21, Round 24, `UI-BUILD-PLAN.md` |
+| 17 | UI and interaction designer | **Built** (rounds 16 to 18); screens reviewed in round 21; **round 24: build plan in `UI-BUILD-PLAN.md`, steps 1 (six-box code entry) and 2a ("Before you meet" sheet) built, 2b (planner) waits for an owner decision, steps 3 to 8 not started** | Rounds 16 to 18, Round 21, Round 24, `UI-BUILD-PLAN.md` |
 
 **Agreed order:** 2, 3, 1, 14, 11, 13, 6, 5, 8, 12, 10, 9, 7, 4, 16 (all done). Only role 15 (payments) is left, and only when plans return.
 
@@ -964,8 +964,14 @@ Same method as round 10: the real site in Chromium at phone width (light and dar
 - Typing moves to the next box; Backspace deletes the digit before; paste or phone autofill of six digits fills all boxes; letters are refused. After six digits focus moves to Continue (or to the new-password field); it does NOT send by itself, because each wrong try counts.
 - Each box is named "Digit 1 of 6" and so on; the group is named by the visible label "Code we texted you". Boxes are 56 px high.
 
-**Tests:** 5 new quick tests (`test/unit/round24.test.js`), all passing; all 190 quick tests pass here. The database tests were NOT run in this round (no PostgreSQL in this workspace); the expected total is 361 (356 + 5), unconfirmed. 8 new cases were added to `test/a11y/check.py` but that script was NOT run (it needs the database). Instead the same behaviour (six boxes, typing, Backspace, autofill, letters, Enter, size at 360 px) was checked by hand in real Chromium on the page with the network blocked: 13 of 13 passed. Axe was not run on the new boxes.
+**Tests:** 5 new quick tests (`test/unit/round24.test.js`), all passing; all 190 quick tests pass here. The database tests were NOT run in this round (no PostgreSQL in this workspace); the expected total is 361 (356 + 5), unconfirmed. 8 new cases were added to `test/a11y/check.py` but that script was NOT run (it needs the database). Instead the same behaviour (six boxes, typing, Backspace, autofill, letters, Enter, size at 360 px) was checked by hand in real Chromium on the page with the network blocked: 13 of 13 passed. Axe was run afterwards on the boxes and the sheet in Chromium (light and dark): no violations.
 
 **Not seen:** a real phone, SMS autofill from a real text (it depends on the phone and keyboard), a screen reader, Firefox or Safari. Wrong-code behaviour: the boxes keep the old digits and the next focus selects the digit, so a retry means typing over; consider clearing them after a wrong code if testers find it slow.
 
 **Next:** step 2 in `UI-BUILD-PLAN.md` (meeting planner and the pre-meeting safety sheet). Read how "Let's meet" works in `routes/` and `lib/` before changing it.
+
+**Built (step 2a): "Before you meet" sheet.** Pressing "Let's meet" in a chat now opens a sheet with three ticks (busy public place in daytime; told a family member or friend; own way there and back). "Ask to meet" stays off until all three are ticked. It replaces the browser's confirm box (`askSafe` and `<dialog id="safe">` in `public/index.html`). No server change; the lines follow the Safety note in the notices and avoid the banned word "safe". Checked by script in Chromium at 360 px (16 of 16: opens, named, off until three ticks, Esc, Not yet, focus returns, nothing sent when closed, at the bottom of the screen) and with axe in light and dark (no violations). Seen in a real chat: NO (the chat needs the database). 4 new quick tests, 194 quick tests pass; the database tests and the full browser check were not run (no PostgreSQL here); 4 more cases were added to `test/a11y/check.py` and not run.
+
+**Found, and why step 2b is on hold:** the mock-up showed a place, day and time planner, but the site has no such thing. Today both people say yes and the server texts each the other's number and ONE fixed place (`MEET_PLACE`, default Jubilee Park). A planner is a new feature with database and text changes, so it needs the owner's answers listed in `UI-BUILD-PLAN.md` (step 2b) first.
+
+**Next:** step 3 (Today screen, proposal countdown, five-step bar on each chat row).
