@@ -18,10 +18,11 @@ describe('first use (UX, round 12)',()=>{
   test('the card shows only right after the interview, and goes away once used',()=>{
     assert.match(index,/\$\("#nextstep"\)\.hidden=!fresh;/);
     assert.match(index,/\$\("#nextstep"\)\.addEventListener\("click",e=>\{if\(e\.target\.closest\("a"\)\)\$\("#nextstep"\)\.hidden=true\}\)/)});
-  test('waiting screens say how long: matching can take days, the answer window is 7 days',()=>{
+  test('waiting screens say how long: matching can take days, the answer window is counted down from the real start (round 25)',()=>{
     assert.match(index,/We are looking for your match\. This can take a few days\. We will text you\./);
-    assert.match(index,/We are waiting for their answer, for up to 7 days\./);
-    assert.match(index,/Say yes to chat here\. You have 7 days to answer\./)});
+    assert.match(index,/We are waiting for their answer\. We will text you\./);
+    assert.match(index,/chip\(c,leftTxt\(m\.daysLeft,true\)/);assert.match(index,/chip\(c,leftTxt\(m\.daysLeft\)/);
+    assert.ok(!/You have 7 days to answer|for up to 7 days/.test(index),'a fixed 7 would be wrong on day 3')});
   test('the 7 days in the page match the 7 days in the matcher',()=>{
     assert.match(read('lib/matcher.js'),/proposed_at<now\(\)-interval '7 days'/)});
   test('the research script for real members exists and has the tasks',()=>{

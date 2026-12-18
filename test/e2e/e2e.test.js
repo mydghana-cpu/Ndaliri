@@ -158,6 +158,58 @@ describe('interview and profile',opts,()=>{
     assert.equal((await api('GET','/api/profile?id='+card.id)).status,401);
     const one=await api('GET','/api/profile?id='+card.id,{cookie:a.cookie});assert.equal(one.json.town,'Tamale')})});
 
+// Round 25, UI step 3: the numbers behind the Today screen, the countdown chip and the five-step bar on each chat row.
+describe('Today screen data: proposal countdown and chat progress',opts,()=>{
+  let a,b,mid;
+  const mk=async(sql,params)=>(await q(sql,params));
+  const get=async who=>(await api('GET','/api/match',{cookie:who.cookie})).json;
+  const saved={}; // the test server opens chats at once (gate 0 and 0); here we need the real 7 and 20, and must put the test values back afterwards
+  after(()=>{for(const k of ['CHAT_GATE_DAYS','CHAT_GATE_MSGS'])saved[k]===undefined?delete process.env[k]:process.env[k]=saved[k]});
+  before(async()=>{
+    for(const k of ['CHAT_GATE_DAYS','CHAT_GATE_MSGS'])saved[k]=process.env[k];
+    process.env.CHAT_GATE_DAYS='7';process.env.CHAT_GATE_MSGS='20';
+    await q('truncate users cascade');
+    a=await signUp({name:'Kojo',gender:'man',age:30});b=await signUp({name:'Rabi',gender:'woman',age:27});
+    const ia=await idOf(a.phone),ib=await idOf(b.phone),[x,y]=ia<ib?[ia,ib]:[ib,ia];
+    a.id=ia;b.id=ib;
+    mid=(await q(`insert into matches(a,b,rating,status,proposed_at) values($1,$2,'strong','proposed',now()) returning id`,[x,y])).rows[0].id});
+  test('a new proposal has 7 days left; the count follows the real start time and never goes below 0',async()=>{
+    assert.equal((await get(a)).current.daysLeft,7);
+    for(const [ago,left] of [['5 days',2],['6 days 12 hours',1],['6 days 23 hours',1],['8 days',0]]){
+      await q(`update matches set proposed_at=now()-interval '${ago}' where id=$1`,[mid]);
+      assert.equal((await get(a)).current.daysLeft,left,ago+' ago');assert.equal((await get(b)).current.daysLeft,left,'same for the other person')}});
+  test('only a waiting proposal carries a countdown, and a chat row carries no proposal fields',async()=>{
+    await q(`update matches set proposed_at=now(),status='connected',a_yes=true,b_yes=true,connected_at=now() where id=$1`,[mid]);
+    const m=await get(a);assert.equal(m.current.daysLeft,undefined);assert.equal(m.chats[0].daysLeft,undefined)});
+  test('a chat row has counts only (never message text beyond the preview), the chat age, the gate and the matchmaker flag',async()=>{
+    await q(`insert into messages(match_id,from_id,body) values($1,null,'Welcome, Kojo and Rabi.')`,[mid]);
+    let m=await get(a),c=m.chats[0];
+    assert.deepEqual(m.gate,{days:7,msgs:20});
+    assert.equal(c.sent,0);assert.equal(c.got,0);assert.equal(c.days,0);assert.equal(c.open,false);assert.equal(c.preview.med,true,'the welcome line is from the team, so nobody has the turn yet');
+    await q(`insert into messages(match_id,from_id,body) values($1,$2,'Hello Rabi')`,[mid,a.id]);
+    m=await get(a);c=m.chats[0];assert.equal(c.sent,1);assert.equal(c.got,0);assert.equal(c.preview.med,false);assert.equal(c.preview.mine,true);
+    const o=(await get(b)).chats[0];assert.equal(o.sent,0);assert.equal(o.got,1,'the other person sees the same count from their side');assert.equal(o.preview.mine,false);
+    assert.ok(!('messages' in c)&&!('body' in c))});
+  test('shared numbers and photos do not count as chatting (kind is not null)',async()=>{
+    await q(`insert into messages(match_id,from_id,body,kind) values($1,$2,'Phone number shared','number')`,[mid,a.id]);
+    assert.equal((await get(a)).chats[0].sent,1)});
+  test('"open" matches the chat screen: 7 days and 20 messages from each person, or a meeting already agreed',async()=>{
+    await q(`update matches set connected_at=now()-interval '8 days' where id=$1`,[mid]);
+    for(let i=0;i<19;i++)await q(`insert into messages(match_id,from_id,body) values($1,$2,'a'),($1,$3,'b')`,[mid,a.id,b.id]);
+    let c=(await get(a)).chats[0];assert.equal(c.days,8);assert.equal(c.sent,20);assert.equal(c.got,19);assert.equal(c.open,false,'19 from them is not enough');
+    await q(`insert into messages(match_id,from_id,body) values($1,$2,'b')`,[mid,b.id]);
+    c=(await get(a)).chats[0];assert.equal(c.got,20);assert.equal(c.open,true);
+    await q(`update matches set connected_at=now()-interval '3 days' where id=$1`,[mid]);
+    assert.equal((await get(a)).chats[0].open,false,'enough messages but too soon');
+    await q(`update matches set meet_at=now() where id=$1`,[mid]);
+    assert.equal((await get(a)).chats[0].open,true,'once both asked to meet it stays open');
+    const t=(await api('GET','/api/talk?id='+mid,{cookie:a.cookie})).json.journey;assert.equal(t.open,true,'the chat screen agrees')});
+  test('the chat screen and this list use the same milestone numbers',async()=>{
+    await q(`update matches set meet_at=null,connected_at=now()-interval '8 days' where id=$1`,[mid]);
+    const row=(await get(a)).chats[0],j=(await api('GET','/api/talk?id='+mid,{cookie:a.cookie})).json.journey;
+    assert.equal(row.days,j.days);assert.equal(row.sent,j.mine);assert.equal(row.got,j.theirs);assert.equal(row.open,j.open)});
+});
+
 describe('AI matching, chat, and the texts members receive',opts,()=>{
   let yaw,abena,mid;
   before(async()=>{
@@ -318,12 +370,16 @@ describe('reliability: query counts and bounded replies',opts,()=>{
       if(o.flagged)continue;
       const unread=(await q('select count(*)::int n from messages where match_id=$1 and from_id=$2 and at>coalesce($3::timestamptz,\'epoch\')',[m.id,o.id,mine?m.a_seen:m.b_seen])).rows[0].n;
       const lm=(await q('select body,at,from_id,kind from messages where match_id=$1 order by id desc limit 1',[m.id])).rows[0],seen=mine?m.b_seen:m.a_seen;
-      const preview=lm?{body:lm.kind==='number'?'Phone number shared':lm.kind==='photo'?(lm.from_id===meId?'You sent your photo':'Sent you their photo'):lm.body,at:lm.at,mine:lm.from_id===meId,read:!!seen&&new Date(seen)>=new Date(lm.at)}:null;
+      const preview=lm?{body:lm.kind==='number'?'Phone number shared':lm.kind==='photo'?(lm.from_id===meId?'You sent your photo':'Sent you their photo'):lm.body,at:lm.at,mine:lm.from_id===meId,med:lm.from_id==null,read:!!seen&&new Date(seen)>=new Date(lm.at)}:null;
       const x={...(o.marital&&{marital:o.marital}),...(o.polygamy&&{polygamy:o.polygamy}),preview,id:m.id,status:m.status,name:o.name,age:o.age,gender:o.gender,tagline:o.tagline,town:o.town,religion:o.religion,work:o.work,confirmed:o.confirmed,bio:o.bio,common:mine?m.common_a:m.common_b,answered:!!(mine?m.a_yes:m.b_yes),theyAnswered:!!(mine?m.b_yes:m.a_yes),feedback:said,checkin:!!m.checkin_at,phone:m.meet_at?'+'+o.phone:null,place:m.meet_at?'Test Park':null,ended:!!m.ended_at,unread};
+      if(m.status==='proposed'&&m.proposed_at)x.daysLeft=Math.max(0,Math.ceil((new Date(m.proposed_at).getTime()+7*86400000-Date.now())/86400000));
+      if(m.connected_at){const cnt=async f=>(await q('select count(*)::int n from messages where match_id=$1 and from_id=$2 and kind is null',[m.id,f])).rows[0].n;
+        x.sent=await cnt(meId);x.got=await cnt(o.id);x.days=Math.max(0,Math.floor((Date.now()-new Date(m.connected_at))/86400000));
+        x.open=!!m.meet_at||(x.days>=+(process.env.CHAT_GATE_DAYS??7)&&x.sent>=+(process.env.CHAT_GATE_MSGS??20)&&x.got>=+(process.env.CHAT_GATE_MSGS??20))}
       if(!current&&!m.ended_at&&['proposed','connected'].includes(m.status))current=x;
       if(!last&&m.connected_at)last=x;
       if(m.connected_at&&(!m.ended_at||m.meet_at))chats.push(x)}
-    return JSON.parse(JSON.stringify({matching:me.matching,flagged:me.flagged,written:!!me.bio,current,last,chats}))}
+    return JSON.parse(JSON.stringify({matching:me.matching,flagged:me.flagged,written:!!me.bio,gate:{days:+(process.env.CHAT_GATE_DAYS??7),msgs:+(process.env.CHAT_GATE_MSGS??20)},current,last,chats}))}
   let me,meId,n=0;
   before(async()=>{
     await q('truncate users cascade');

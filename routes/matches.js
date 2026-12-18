@@ -3,6 +3,10 @@ const E=process.env;
 const {phoneOf,URGENT_CATS,REPORT_CATS,catOf}=require('../lib/filters');
 module.exports=function(ctx){
 const {app,lim,signedIn,wrap,pool,matchSoon,person,MEET,mineMatch,text,starter,adminText}=ctx;
+// UI step 3 (round 25): the Today screen and the chat rows show real numbers that already exist.
+// PROPOSAL_DAYS must equal the interval in lib/matcher.js that closes unanswered proposals; the chat gate must equal routes/talk.js (journey). Unit tests check both.
+const PROPOSAL_DAYS=7,DAY=86400000;
+const gate=()=>({days:+(E.CHAT_GATE_DAYS??7),msgs:+(E.CHAT_GATE_MSGS??20)});
 app.post('/api/matching',lim(20),signedIn,wrap(async(q,s)=>{
   await pool.query('update users set matching=$1 where id=$2 and not flagged and not paused',[!!q.body.on,q.me]);
   if(q.body.on)matchSoon();else await pool.query("update matches set status='closed' where status in ('proposed','ready') and (a=$1 or b=$1)",[q.me]);
@@ -13,22 +17,26 @@ app.get('/api/match',signedIn,wrap(async(q,s)=>{
   // One query for the whole list (it used to run three more queries per chat, up to 50 chats): the other person, the unread count and the last message come back with each row.
   const rows=(await pool.query(`select m.*,o.name o_name,o.age o_age,o.gender o_gender,o.tagline o_tagline,o.town o_town,o.religion o_religion,o.marital o_marital,o.polygamy o_polygamy,o.work o_work,o.confirmed o_confirmed,o.bio o_bio,o.phone o_phone,o.flagged o_flagged,
       (select count(*)::int from messages x where x.match_id=m.id and x.from_id=o.id and x.at>coalesce(case when m.a=$1 then m.a_seen else m.b_seen end,'epoch')) unread,
+      (select count(*)::int from messages x where x.match_id=m.id and x.from_id=$1 and x.kind is null) sent_mine,
+      (select count(*)::int from messages x where x.match_id=m.id and x.from_id=o.id and x.kind is null) sent_theirs,
       lm.body lm_body,lm.at lm_at,lm.from_id lm_from,lm.kind lm_kind
     from matches m join users o on o.id=case when m.a=$1 then m.b else m.a end
     left join lateral (select body,at,from_id,kind from messages where match_id=m.id order by id desc limit 1) lm on true
     where (m.a=$1 or m.b=$1) and m.reported_at is null and (m.status='proposed' or m.connected_at is not null) order by m.id desc limit 50`,[q.me])).rows;
-  let current=null,last=null;const chats=[];
+  const G=gate();let current=null,last=null;const chats=[];
   for(const m of rows){
     const mine=m.a===q.me,said=mine?m.a_feedback:m.b_feedback;
     if(m.o_flagged)continue;
     const seen=mine?m.b_seen:m.a_seen;
-    const preview=m.lm_at?{body:m.lm_kind==='number'?'Phone number shared':m.lm_kind==='photo'?(m.lm_from===q.me?'You sent your photo':'Sent you their photo'):m.lm_body,at:m.lm_at,mine:m.lm_from===q.me,read:!!seen&&new Date(seen)>=new Date(m.lm_at)}:null;
-    const x={...(m.o_marital&&{marital:m.o_marital}),...(m.o_polygamy&&{polygamy:m.o_polygamy}),preview,id:m.id,status:m.status,name:m.o_name,age:m.o_age,gender:m.o_gender,tagline:m.o_tagline,town:m.o_town,religion:m.o_religion,work:m.o_work,confirmed:m.o_confirmed,bio:m.o_bio,common:mine?m.common_a:m.common_b,answered:!!(mine?m.a_yes:m.b_yes),theyAnswered:!!(mine?m.b_yes:m.a_yes),feedback:said,checkin:!!m.checkin_at,phone:m.meet_at?'+'+m.o_phone:null,place:m.meet_at?MEET:null,ended:!!m.ended_at,unread:m.unread};
+    const preview=m.lm_at?{body:m.lm_kind==='number'?'Phone number shared':m.lm_kind==='photo'?(m.lm_from===q.me?'You sent your photo':'Sent you their photo'):m.lm_body,at:m.lm_at,mine:m.lm_from===q.me,med:m.lm_from==null,read:!!seen&&new Date(seen)>=new Date(m.lm_at)}:null;
+    const x={...(m.o_marital&&{marital:m.o_marital}),...(m.o_polygamy&&{polygamy:m.o_polygamy}),preview,id:m.id,status:m.status,name:m.o_name,age:m.o_age,gender:m.o_gender,tagline:m.o_tagline,town:m.o_town,religion:m.o_religion,work:m.o_work,confirmed:m.o_confirmed,bio:m.o_bio,common:mine?m.common_a:m.common_b,answered:!!(mine?m.a_yes:m.b_yes),theyAnswered:!!(mine?m.b_yes:m.a_yes),feedback:said,checkin:!!m.checkin_at,phone:m.meet_at?'+'+m.o_phone:null,place:m.meet_at?MEET:null,ended:!!m.ended_at,unread:m.unread,
+      ...(m.status==='proposed'&&m.proposed_at&&{daysLeft:Math.max(0,Math.ceil((new Date(m.proposed_at).getTime()+PROPOSAL_DAYS*DAY-Date.now())/DAY))}),
+      ...(m.connected_at&&(()=>{const days=Math.max(0,Math.floor((Date.now()-new Date(m.connected_at))/DAY));return{sent:m.sent_mine,got:m.sent_theirs,days,open:!!m.meet_at||(days>=G.days&&m.sent_mine>=G.msgs&&m.sent_theirs>=G.msgs)}})())};
     if(!current&&!m.ended_at&&['proposed','connected'].includes(m.status))current=x;
     if(!last&&m.connected_at)last=x;
     if(m.connected_at&&(!m.ended_at||m.meet_at))chats.push(x);
   }
-  s.json({matching:me.matching,flagged:me.flagged,written:!!me.bio,current,last,chats});
+  s.json({matching:me.matching,flagged:me.flagged,written:!!me.bio,gate:G,current,last,chats});
 }));
 // move on to someone new; the chat stays open
 app.post('/api/match/next',lim(10),signedIn,wrap(async(q,s)=>{

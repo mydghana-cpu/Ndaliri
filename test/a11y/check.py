@@ -80,6 +80,75 @@ with sync_playwright() as p:
         ok(pg.input_value('.wa .send input')=='What is a weekend like for you?' and 'INPUT' in active(pg),'tapping a question fills the box and moves focus to it: '+active(pg))
         ok(not pg.locator('.opener').is_visible(),'the help steps aside while the member types')
         ctx.close()
+    # round 25, UI step 3: Today screen, countdown chip, five-step bar and turn chip on each chat row
+    for scheme in ['light','dark']:
+        ctx=b.new_context(viewport={'width':360,'height':780},color_scheme=scheme); ctx.add_cookies([{'name':ck[0],'value':ck[1],'url':B}]); pg=ctx.new_page()
+        st={'mod':lambda d:None}
+        def h(route):
+            r=route.fetch(); d=r.json(); st['mod'](d); route.fulfill(response=r,json=d)
+        pg.route('**/api/match',h)
+        pg.goto(B+'/#match'); pg.wait_for_timeout(1800)
+        print('[%s] today screen'%scheme)
+        ok(pg.title().startswith('Today') and pg.inner_text('#vt')=='Today','Today: page title and heading say Today: '+pg.title())
+        ok(pg.inner_text('.tabbar a[data-v=match] span')=='Today' and pg.evaluate("document.querySelector('.tabbar a[data-v=match]').getAttribute('aria-current')")=='page','Today: the tab says Today and is the current page')
+        ok(pg.locator('#match .bar li').count()==5,'Today: the progress bar is still there')
+        ok(pg.inner_text('#match .fcard2 .tchip')=='7 days left to answer','Today: a new proposal shows "7 days left to answer": '+pg.inner_text('#match .fcard2 .tchip'))
+        ok(pg.locator('#match .fcard2.today').count()==0,'Today: with a proposal waiting there is no second "next action" card')
+        ok('7 days to answer' not in pg.inner_text('#match') and 'up to 7 days' not in pg.inner_text('#match'),'Today: no fixed "7 days" text beside the live count')
+        ok(pg.evaluate("document.documentElement.scrollWidth<=360"),'Today: no sideways scroll at 360 px')
+        ok(all(h>=44 for h in pg.locator('#match button, #match a.btn').evaluate_all("a=>a.filter(x=>x.offsetParent!==null).map(x=>x.getBoundingClientRect().height)")),'Today: buttons are at least 44 px tall')
+        axe(pg,scheme+' Today with a proposal')
+        # the chat list
+        pg.click('.tabbar a[data-v=chats]'); pg.wait_for_timeout(1200)
+        rows={pg.evaluate("r=>r.querySelector('strong').textContent",r.element_handle()).split(',')[0]:r for r in pg.locator('#chats .chatrow').all()}
+        ok(set(rows)=={'Ama','Adwoa','Fati'},'Chats: three rows: %s'%list(rows))
+        if set(rows)=={'Ama','Adwoa','Fati'}:
+            t=lambda n:rows[n].inner_text().replace('\n',' | ')
+            ok(rows['Ama'].locator('.tchip.warn').inner_text()=='Your turn','Chats: Ama wrote last, so the chip says "Your turn": '+t('Ama'))
+            ok('1 of 5 steps done. Next: Getting to know' in t('Ama'),'Chats: a new chat has one step done and says what is next: '+t('Ama'))
+            ok(rows['Adwoa'].locator('.tchip').inner_text()=='Waiting for Adwoa' and 'warn' not in (rows['Adwoa'].locator('.tchip').get_attribute('class') or ''),'Chats: Kofi wrote last, so "Waiting for Adwoa" (not highlighted)')
+            ok('All 5 steps done' in t('Adwoa') and rows['Adwoa'].locator('.rsteps i.on').count()==5,'Chats: 8 days and 20 messages each fills all five steps: '+t('Adwoa'))
+            ok(rows['Fati'].locator('.tchip').inner_text()=='Say hello' and rows['Fati'].locator('.rsteps i.on').count()==1,'Chats: nobody has written yet: "Say hello", one step')
+            ok(rows['Ama'].locator('.rsteps').get_attribute('aria-hidden')=='true','Chats: the bar is decoration (the words say the same thing)')
+            ok('Your turn' in rows['Ama'].inner_text() and rows['Ama'].evaluate("r=>r.tagName")=='BUTTON','Chats: the row is one button whose name includes the turn and the steps')
+            ok(all(x>=52 for x in pg.locator('#chats .chatrow').evaluate_all("a=>a.map(x=>x.getBoundingClientRect().height)")),'Chats: rows are at least 52 px tall')
+        ok(pg.evaluate("document.documentElement.scrollWidth<=360"),'Chats: no sideways scroll at 360 px with the new lines')
+        axe(pg,scheme+' Chats list with turn chips and step bars')
+        # crafted server answers for the cases the seed does not have
+        pg.click('.tabbar a[data-v=match]'); pg.wait_for_timeout(900)
+        def reload(mod):
+            st['mod']=mod; pg.evaluate("loadMatch()"); pg.wait_for_timeout(700)
+        def waiting(d,n):
+            c=d['current']; c['answered']=True; c['theyAnswered']=False; c['daysLeft']=n
+        reload(lambda d:waiting(d,1))
+        chip=pg.locator('#match .fcard2 .tchip').first
+        ok(chip.inner_text()=='1 day left for them to answer' and 'warn' in chip.get_attribute('class'),'Today: after you said yes, 1 day left is highlighted: '+chip.inner_text())
+        ok('We are waiting for their answer. We will text you.' in pg.inner_text('#match'),'Today: waiting text has no fixed number of days')
+        axe(pg,scheme+' Today, waiting for their answer')
+        reload(lambda d:waiting(d,0)); ok(pg.locator('#match .fcard2 .tchip').first.inner_text()=='Closing soon','Today: 0 days left reads "Closing soon"')
+        reload(lambda d:waiting(d,5)); chip=pg.locator('#match .fcard2 .tchip').first
+        ok(chip.inner_text()=='5 days left for them to answer' and 'warn' not in chip.get_attribute('class'),'Today: 5 days left is not highlighted')
+        def noproposal(d): d['current']=None
+        reload(noproposal)
+        ok(pg.locator('#match .fcard2.today').count()==1 and pg.inner_text('#match .fcard2.today h3')=='Ama wrote to you','Today: with no proposal, the chat waiting for a reply becomes the one next action: '+pg.inner_text('#match'))
+        ok(pg.locator('#match .fcard2.today button').inner_text()=='Reply to Ama','Today: the button says who it is for')
+        axe(pg,scheme+' Today, reply card')
+        pg.click('#match .fcard2.today button'); pg.wait_for_timeout(1200)
+        ok(pg.evaluate("location.hash").startswith('#chat-') and pg.title().startswith('Chat with Ama'),'Today: "Reply to Ama" opens that chat: '+pg.title())
+        pg.click('.wa .back'); pg.wait_for_timeout(900)
+        def currentIsChat(d):
+            c=[x for x in d['chats'] if x['name']=='Ama'][0]; d['current']=dict(c,status='connected',phone=None)
+        pg.click('.tabbar a[data-v=match]'); pg.wait_for_timeout(500); reload(currentIsChat)
+        ok(pg.locator('#match .fcard2.today').count()==0,'Today: when the open chat is the one waiting, there is no duplicate card')
+        ok(pg.locator('#match .fcard2 .tchip.warn').first.inner_text()=='Your turn','Today: the chat card carries the "Your turn" chip instead')
+        axe(pg,scheme+' Today, chat card with Your turn')
+        def olderServer(d):
+            d.pop('gate',None)
+            for c in d['chats']:
+                for k in ('sent','got','days','open'): c.pop(k,None)
+        pg.click('.tabbar a[data-v=chats]'); pg.wait_for_timeout(500); reload(olderServer)
+        ok(pg.locator('#chats .chatrow').count()==3 and pg.locator('#chats .rsteps').count()==0,'Chats: if the numbers are missing the rows still work, just without the bar')
+        ctx.close()
     # colours that axe cannot see
     ctx=b.new_context(viewport={'width':375,'height':812},color_scheme='dark'); ctx.add_cookies([{'name':ck[0],'value':ck[1],'url':B}]); pg=ctx.new_page(); pg.goto(B+'/'); pg.wait_for_timeout(1200)
     ok(pg.evaluate("getComputedStyle(document.querySelector('#ph')).borderTopColor")=='rgb(138, 121, 184)','dark: field border uses the 3:1 edge colour')
@@ -139,7 +208,7 @@ with sync_playwright() as p:
     ok(pg.evaluate("document.querySelector('#safe').open")and pg.evaluate("document.getElementById(document.querySelector('#safe').getAttribute('aria-labelledby')).textContent")=='Before you meet','meet sheet: opens as a dialog named "Before you meet"')
     ok(pg.is_disabled('#safego'),'meet sheet: Ask to meet is off until all three lines are ticked')
     sb=pg.locator('#safe input[type=checkbox]'); [sb.nth(i).check() for i in range(3)]
-    ok(not pg.is_disabled('#safego'),'meet sheet: on after three ticks'); axe(pg,'meet sheet')
+    ok(not pg.is_disabled('#safego'),'meet sheet: on after three ticks'); pg.wait_for_timeout(400); axe(pg,'meet sheet')  # wait for the 0.2 s fade, or axe measures a half-faded button
     pg.keyboard.press('Escape'); ok(not pg.evaluate("document.querySelector('#safe').open") and pg.evaluate("window.__go")==0,'meet sheet: Esc closes it and sends nothing')
     ctx.close()
     # forced colours: the pressed/current states must still show

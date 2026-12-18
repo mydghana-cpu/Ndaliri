@@ -20,6 +20,9 @@ const fs=require('fs');
   const kid=(await q(`select id from users where name='Kofi'`)).rows[0].id;
   const mk=async(w,msgs)=>{const [x,y]=kid<w?[kid,w]:[w,kid];const m=(await q(`insert into matches(a,b,rating,status,a_yes,b_yes,proposed_at,connected_at,common_a,common_b) values($1,$2,'strong','connected',true,true,now(),now(),'You share faith.','You share faith.') returning id`,[x,y])).rows[0].id;for(const [f,b] of msgs)await q('insert into messages(match_id,from_id,body) values($1,$2,$3)',[m,f,b]);return m};
   await mk(women[2],[[null,'Welcome, Kofi and Fati. You both said yes. Take your time, and share your number only when you are ready.']]); // an empty chat (seeded first, so it sits lower in the list): only the welcome line
+  { // round 25: a chat that has reached "Ready to meet" (8 days, 20 messages each, Kofi wrote last), seeded before Ama's so it sits below her in the list
+    const id=await mk(women[3],[]);await q("update matches set connected_at=now()-interval '8 days' where id=$1",[id]);
+    for(let i=0;i<20;i++){await q('insert into messages(match_id,from_id,body) values($1,$2,$3)',[id,women[3],'Msg '+i]);await q('insert into messages(match_id,from_id,body) values($1,$2,$3)',[id,kid,'Reply '+i])}}
   await mk(women[0],[[women[0],'Hello Kofi, nice to meet you.'],[kid,'Hello Ama! How is your week?'],[women[0],'Busy but good. And yours?']]);
   // a proposed match for the Matches tab
   const [x,y]=kid<women[1]?[kid,women[1]]:[women[1],kid];

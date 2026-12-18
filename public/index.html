@@ -281,7 +281,12 @@ input,select,textarea,.filter button,.lspeed{border-color:var(--edge)}
 .wahead :focus-visible{outline-color:#fff}
 .ph.locked,.ph.veil{background:linear-gradient(135deg,#6B2BE0,#C2185B)}
 #vt{margin:0}#chats>h2{font:700 1.17rem/1.3 Figtree,system-ui,sans-serif;margin:1em 0}
+.tchip{display:inline-block;padding:3px 10px;border-radius:99px;font-size:.85rem;font-weight:600;background:var(--bg);color:var(--text);border:1.5px solid var(--line)}.tchip.warn{border-color:var(--pop)}.chiprow{margin:8px 0 0}
+.fcard2.today{border:2px solid var(--accent)}.fcard2.today h3{margin:4px 0}.fcard2.today .pv{margin:0 0 12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rsteps{display:flex;gap:4px;margin:8px 0 6px}.rsteps i{flex:1;height:0;border-top:6px solid var(--line);border-radius:3px}.rsteps i.on{border-top-color:var(--accent)}
+.rstate{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}.rstate .tchip{font-size:.75rem;padding:1px 8px}.rstate .state{font-size:.8rem;color:var(--muted)}
 @media (forced-colors:active){
+ .rsteps i{border-top-color:CanvasText}.rsteps i.on{border-top-color:Highlight}.tchip{border-color:CanvasText}
  .btn,.ic,.join,.filter button,.lspeed,.acts button,.pcta,.meet,.tile,.rail button{border:1px solid ButtonText}
  [aria-pressed="true"],[aria-current],.bar li.ok,.bar li.now{outline:3px solid Highlight;outline-offset:-3px}
  .cm.me,.cm.them{border:1px solid CanvasText}
@@ -312,7 +317,7 @@ input,select,textarea,.filter button,.lspeed{border-color:var(--edge)}
 <h1 id="vt" class="sr" tabindex="-1"></h1>
 <nav class="tabbar member" aria-label="Main">
 <a href="#home" data-v="home"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-4 3.4-6 6.5-6s5.7 2 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.4c1.8.7 3 2.6 3.5 5.6"/></svg><span>People</span></a>
-<a href="#match" data-v="match"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/></svg><span>Matches</span></a>
+<a href="#match" data-v="match"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/></svg><span>Today</span></a>
 <a href="#chats" data-v="chats"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Chats</span><span id="badge" hidden></span></a>
 <a href="#me" data-v="me"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg><span>Me</span></a>
 </nav>
@@ -556,7 +561,7 @@ function chatView(box,m){
  const jr=document.createElement("div");jr.className="jrow";list.before(jr);const rail=document.createElement("button");rail.type="button";rail.className="jrail";jr.append(list,rail);
  const jd=document.createElement("dialog");jd.className="jsheet";jd.setAttribute("aria-label","Your journey");w.append(jd);
  const paintJourney=j=>{const both=Math.min(j.mine,j.theirs),f=(a,b)=>b?Math.min(1,a/b):1,half=Math.ceil(j.needMsgs/2);
-  const steps=[["You matched","Say hello.",1],["Getting to know",half+(j.voiceOn?" messages each opens voice notes":" messages each"),f(both,half)],["Taking time",j.needDays+" days of chatting",f(j.days,j.needDays)],["Real conversation",j.needMsgs+" messages each",f(both,j.needMsgs)],["Ready to meet","Numbers and Let\u2019s meet open",j.open?1:0]];
+  const fl=journeyFill(j),steps=[[JNAMES[0],"Say hello.",fl[0]],[JNAMES[1],half+(j.voiceOn?" messages each opens voice notes":" messages each"),fl[1]],[JNAMES[2],j.needDays+" days of chatting",fl[2]],[JNAMES[3],j.needMsgs+" messages each",fl[3]],[JNAMES[4],"Numbers and Let\u2019s meet open",fl[4]]];
   const done=steps.filter(x=>x[2]>=1).length,pct=j.open?100:Math.round((f(j.days,j.needDays)+f(both,j.needMsgs))*45);
   rail.textContent="";rail.setAttribute("aria-label","Your journey: "+done+" of 5 steps. Tap for details.");
   const tr=document.createElement("span");tr.className="jtrack";const fill=document.createElement("i");fill.style.height=pct+"%";tr.append(fill);
@@ -680,7 +685,7 @@ function paint(){const inn=document.body.classList.contains("in"),view=interview
  $("#home").hidden=view!=="home";$("#start").hidden=view==="home";
  $("#match").hidden=!on||view!=="match";$("#chats").hidden=!on||view!=="chats";$("#done").hidden=!on||view!=="me"||!bio;
  document.querySelectorAll("header [data-v],.tabbar [data-v]").forEach(a=>{if(a.dataset.v===view)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
- setTitle(interviewing?"Your interview":inn?({home:"People",match:"Matches",chats:"Chats",me:"My profile"}[view]||"Your profile"):view==="home"?"People":"Join or sign in");
+ setTitle(interviewing?"Your interview":inn?({home:"People",match:"Today",chats:"Chats",me:"My profile"}[view]||"Your profile"):view==="home"?"People":"Join or sign in");
  if(view!=="chats"){openId=0;$("#chats").dataset.open="";$("#chats").textContent=""}
  showNeed()}
 function route(){const x=location.hash.slice(1),inn=document.body.classList.contains("in"),c=/^chat-(\d+)$/.exec(x);stopSpeech();
@@ -701,7 +706,13 @@ addEventListener("hashchange",route);
 const make=(box,tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;box.append(e);return e};
 const button=(box,label,cls,run)=>{const b=make(box,"button",label,cls);b.type="button";b.onclick=async()=>{b.disabled=true;try{await run()}catch(x){alert(x.message)}b.disabled=false};return b};
 const report=m=>askReport("What happened? Our team will read it and decide what to do.",async b=>{await api("/api/match/report",{id:m.id,...b});await loadMatch()});
-function chatList(list){const box=$("#chats");
+const JNAMES=["You matched","Getting to know","Taking time","Real conversation","Ready to meet"];
+// how far each of the five chat steps has got (0 to 1), from counts only; the chat screen and the Chats list both use this
+function journeyFill(j){const both=Math.min(j.mine,j.theirs),f=(a,b)=>b?Math.min(1,a/b):1;return[1,f(both,Math.ceil(j.needMsgs/2)),f(j.days,j.needDays),f(both,j.needMsgs),j.open?1:0]}
+// whose turn it is in a chat: "you", "them", "hello" (nobody has written yet) or "" (ended)
+const turnOf=c=>c.ended?"":!c.preview||c.preview.med?"hello":c.preview.mine?"them":"you";
+const leftTxt=(n,them)=>n<1?"Closing soon":n+" day"+(n>1?"s":"")+" left "+(them?"for them ":"")+"to answer";
+function chatList(list,g){const box=$("#chats");
  if(tab!=="chats")return;
  const c=list.find(x=>x.id===openId);
  if(c){if(box.dataset.open==c.id&&box.querySelector(".chat"))return;box.textContent="";box.dataset.open=c.id;chatView(box,c);return}
@@ -714,9 +725,13 @@ function chatList(list){const box=$("#chats");
   if(p){const at=new Date(p.at),d=dayName(at);make(a,"time",d==="Today"?hm(at):d)}
   const z=make(mid,"div","","l");make(z,"span",c.ended?"Ended. Tap to call "+c.phone:p?(p.mine?(p.read?"\u2713\u2713 ":"\u2713 "):"")+p.body:"Say hello","pv");
   if(c.unread)make(z,"span",c.unread,"new");
+  if(!c.ended&&g&&c.sent!=null){const fl=journeyFill({mine:c.sent,theirs:c.got,days:c.days,open:c.open,needDays:g.days,needMsgs:g.msgs}),dn=fl.filter(x=>x>=1).length,t=turnOf(c);
+   const bar=make(mid,"div","","rsteps");bar.setAttribute("aria-hidden","true");fl.forEach(x=>make(bar,"i","",x>=1?"on":""));
+   const st=make(mid,"div","","rstate");make(st,"span",t==="you"?"Your turn":t==="them"?"Waiting for "+c.name:"Say hello",t==="you"?"tchip warn":"tchip");
+   make(st,"span",dn>=5?"All 5 steps done":dn+" of 5 steps done. Next: "+JNAMES[dn],"state")}
   b.dataset.cid=c.id;b.onclick=()=>{if(c.ended){location.href="tel:"+c.phone;return}retChat=c.id;location.hash="#chat-"+c.id}});
  const want=retChat||keep;retChat=0;if(want){const r=box.querySelector('[data-cid="'+want+'"]');if(r)r.focus()}}
-async function loadMatch(){try{const r=await fetch("/api/match");if(!r.ok)return;const d=await r.json(),m=d.current,chats=d.chats||[],box=$("#match"),was=document.activeElement&&box.contains(document.activeElement)?document.activeElement.textContent:null;box.textContent="";make(box,"h2","Matches","sr");setAuto(d.matching);{const sf=document.createElement("p");sf.className="safe";sf.textContent="Meet in daytime, in a public place, and tell someone. Never send money. Never screenshot or share profiles or chats.";box.append(sf)}
+async function loadMatch(){try{const r=await fetch("/api/match");if(!r.ok)return;const d=await r.json(),m=d.current,chats=d.chats||[],box=$("#match"),was=document.activeElement&&box.contains(document.activeElement)?document.activeElement.textContent:null;box.textContent="";make(box,"h2","Today","sr");setAuto(d.matching);{const sf=document.createElement("p");sf.className="safe";sf.textContent="Meet in daytime, in a public place, and tell someone. Never send money. Never screenshot or share profiles or chats.";box.append(sf)}
  const unread=chats.reduce((n,c)=>n+c.unread,0);setBadge(unread);
  const last=d.last,met=m&&m.feedback&&m.feedback!=="not_met";
  const well=!m&&!d.matching&&last&&last.feedback==="going_well";
@@ -724,30 +739,34 @@ async function loadMatch(){try{const r=await fetch("/api/match");if(!r.ok)return
  const bar=make(box,"ul","","bar");bar.setAttribute("aria-label","Your progress");
  ["Profile","Matching","Match","Both yes","Feedback"].forEach((t,i)=>{const done=well||(i===0?d.written:i===1?(d.matching||!!m):m?(i===2||(i===3&&m.status==="connected")||(i===4&&met)):false);const li=make(bar,"li",t,done?"ok":i===step?"now":"");if(done)li.setAttribute("aria-label",t+", done");else if(i===step)li.setAttribute("aria-current","step")});
  const row=c=>make(c,"div","","actions yn");
+ // the one thing to do next: answer a waiting proposal; else reply in the chat where it is your turn (newest first)
+ const askOpen=!!(m&&m.status==="proposed"&&!m.answered),replyTo=chats.filter(c=>turnOf(c)==="you").sort((x,y)=>new Date(y.preview.at)-new Date(x.preview.at))[0];
+ const chip=(c,t,warn)=>make(make(c,"p","","chiprow"),"span",t,warn?"tchip warn":"tchip"),yourTurn=c=>{if(replyTo&&m&&replyTo.id===m.id)chip(c,"Your turn",true)};
  const card=()=>make(box,"article","","fcard2");
  const collapse=el=>new Promise(ok=>{const c=el.closest(".fcard2");if(!c)return ok();c.style.maxHeight=c.offsetHeight+"px";c.style.overflow="hidden";c.offsetHeight;c.classList.add("collapsing");setTimeout(ok,320)});
  const answer=(to,label,cls,path,body)=>button(to,label,cls,async()=>{await api(path,{id:m.id,...body});await collapse(to);await loadMatch()});
  const problem=c=>button(c,"Report a problem","more small muted",()=>report(m));
  const openChat=to=>button(to,"Open chat","btn",async()=>{location.hash="#chat-"+m.id});
  const someoneNew=to=>button(to,"Meet someone new","btn alt",async()=>{if(!confirm("Look for a new match? This chat stays in Chats."))return;await api("/api/match/next",{id:m.id});await loadMatch()});
+ if(replyTo&&!askOpen&&!(m&&replyTo.id===m.id)){const c=card();c.classList.add("today");make(c,"p","Your turn","kicker");make(c,"h3",replyTo.name+" wrote to you");make(c,"p",replyTo.preview.body,"muted pv");button(c,"Reply to "+replyTo.name,"btn",async()=>{retChat=replyTo.id;location.hash="#chat-"+replyTo.id})}
  if(!m){const c=card();make(c,"p",d.flagged?"Your account is paused. Use \"Contact us\" in the menu, or email harrunalansah@gmail.com.":!d.written?"Finish your profile to start.":d.matching?"We are looking for your match. This can take a few days. We will text you.":last&&last.feedback==="going_well"?"Glad it is going well. New matches are paused.":"Matching is off. Turn it on in the menu.");
   if(d.written){const a=make(c,"a","Browse profiles","btn");a.href="#home"}}
- else if(m.status==="proposed"&&m.answered){const c=card();make(c,"p","Your match","kicker");head(c,m,false);make(c,"p","You said yes. We are waiting for their answer, for up to 7 days. We will text you.","muted");
+ else if(m.status==="proposed"&&m.answered){const c=card();make(c,"p","Your match","kicker");if(m.daysLeft!=null)chip(c,leftTxt(m.daysLeft,true),m.daysLeft<=2);head(c,m,false);make(c,"p","You said yes. We are waiting for their answer. We will text you.","muted");
   const w=row(c);answer(w,"\u2715 No thanks","btn alt","/api/match/answer",{yes:false})}
- else if(m.status==="proposed"){const c=card();make(c,"p","Your match","kicker");head(c,m,false);
+ else if(m.status==="proposed"){const c=card();make(c,"p","Your match","kicker");if(m.daysLeft!=null)chip(c,leftTxt(m.daysLeft),m.daysLeft<=2);head(c,m,false);
   if(m.common){make(c,"p","What you have in common","kicker");make(c,"p",m.common)}bioToggle(c,m.name,m.bio);
-  make(c,"p",m.answered?"You said yes. Waiting for their answer.":(m.theyAnswered?"They said yes. ":"")+"Say yes to chat here. You have 7 days to answer.","muted");
+  make(c,"p",m.answered?"You said yes. Waiting for their answer.":(m.theyAnswered?"They said yes. ":"")+"Say yes to chat here.","muted");
   const w=row(c);if(!m.answered)answer(w,"\u2713 Yes, let's chat","btn","/api/match/answer",{yes:true});answer(w,"\u2715 No thanks","btn alt","/api/match/answer",{yes:false});problem(c)}
- else if(m.phone){const c=card();head(c,m,false);const a=make(c,"a",m.phone,"btn call");a.href="tel:"+m.phone;make(c,"p","Meet by day at "+m.place+". Never send money.","muted");
+ else if(m.phone){const c=card();head(c,m,false);yourTurn(c);const a=make(c,"a",m.phone,"btn call");a.href="tel:"+m.phone;make(c,"p","Meet by day at "+m.place+". Never send money.","muted");
   if(met)make(c,"p","Thank you for telling us.");
   else if(m.checkin){make(c,"p","Have you met yet?","kicker");const t=make(c,"div","","tiles");
    [["going_well","heart","Going well","Pauses new matches"],["not_for_me","cross","Not for me","Ends this match"],["not_met","clock","Haven't met","We wait"]].forEach(([result,icon,label,sub])=>{
     const b=button(t,"","tile",async()=>{if(result==="not_for_me"&&!confirm("End this match?"))return;await api("/api/match/feedback",{id:m.id,result});await loadMatch()});
     b.innerHTML=svg[icon];make(b,"strong",label);make(b,"small",sub)})}
   const w=row(c);openChat(w);someoneNew(w);problem(c)}
- else{const c=card();make(c,"p","You are chatting with","kicker");head(c,m,false);const w=row(c);openChat(w);someoneNew(w)}
+ else{const c=card();make(c,"p","You are chatting with","kicker");head(c,m,false);yourTurn(c);const w=row(c);openChat(w);someoneNew(w)}
  if(was){const e=[...box.querySelectorAll("button,a")].find(x=>x.textContent===was);if(e)e.focus()}
- chatList(chats)
+ chatList(chats,d.gate)
 }catch(e){}}
 // new messages show up without reloading
 setInterval(()=>{if(document.body.classList.contains("in")&&!document.hidden&&!interviewing&&!openId&&tab!=="home")loadMatch();else if(document.body.classList.contains("in")&&!document.hidden&&tab==="home")unreadOnly()},30000);

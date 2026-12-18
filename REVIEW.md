@@ -1,6 +1,6 @@
 # N'Daliri review: STATUS BOARD (read this first)
 
-*Last updated: 18 December 2026, after Round 24 (UI build plan, step 1). Roles 1 to 16 finished in rounds 1 to 14; round 15 and role 17 (UI) in rounds 15 to 18. Round 21 is the final line-by-line audit, one role per chat turn: see "Round 21 audit tracker" below. Any new chat: read this board, then the round sections below, before doing anything. When you finish a role, update this board, add a round section, and bump the test count.*
+*Last updated: 18 December 2026, after Round 25 (UI build plan, step 3). Roles 1 to 16 finished in rounds 1 to 14; round 15 and role 17 (UI) in rounds 15 to 18. Round 21 is the final line-by-line audit, one role per chat turn: see "Round 21 audit tracker" below. Any new chat: read this board, then the round sections below, before doing anything. When you finish a role, update this board, add a round section, and bump the test count.*
 
 ## How the work is done
 For each role: (1) review as that expert and write the findings with a severity; (2) build the fixes; (3) test against a real PostgreSQL (`TEST_DATABASE_URL`, see README), and put an old bug back once to confirm the tests can fail; (4) record what was **not** tested; (5) update this file and the zip. Anything marked **Lawyer** needs a Ghanaian lawyer. Anything marked **You** needs the owner, not code.
@@ -24,7 +24,7 @@ For each role: (1) review as that expert and write the findings with a severity;
 | 14 | AI / prompt engineer | **Done** (rounds 2 and 4); A7 closed in round 8 | A1 to A7, Round 4 |
 | 15 | Payments and fintech | Not started (plans are switched off) | |
 | 16 | Operations and community manager | **Done** (round 14); O6, O7 are the owner's decisions | O1 to O12, Round 14, `OPERATIONS.md` |
-| 17 | UI and interaction designer | **Built** (rounds 16 to 18); screens reviewed in round 21; **round 24: build plan in `UI-BUILD-PLAN.md`, steps 1 (six-box code entry) and 2a ("Before you meet" sheet) built, 2b (planner) waits for an owner decision, steps 3 to 8 not started** | Rounds 16 to 18, Round 21, Round 24, `UI-BUILD-PLAN.md` |
+| 17 | UI and interaction designer | **Built** (rounds 16 to 18); screens reviewed in round 21; **round 24: build plan in `UI-BUILD-PLAN.md`, steps 1 (six-box code entry) and 2a ("Before you meet" sheet) built, 2b (planner) waits for an owner decision; round 25: step 3 (Today screen, countdown chip, five-step bar on chat rows) built; steps 4 to 8 not started** | Rounds 16 to 18, Round 21, Round 24, `UI-BUILD-PLAN.md` |
 
 **Agreed order:** 2, 3, 1, 14, 11, 13, 6, 5, 8, 12, 10, 9, 7, 4, 16 (all done). Only role 15 (payments) is left, and only when plans return.
 
@@ -43,7 +43,7 @@ For each role: (1) review as that expert and write the findings with a severity;
 - **Lawyer:** D3, D4, D5, D6 and the notice wording; the two new profile answers (round 4).
 
 ## Current state of the code
-Test run: `npm test` = **341 tests**, all passing on PostgreSQL 16 in round 21 (179 quick ones need no database; the rest are skipped without `TEST_DATABASE_URL`). Code layout: `server.js` (about 60 lines, wiring only), `lib/` (shared code, now including `compress.js`), `routes/` (one file per area); see README. Never tested: the real AI and Arkesel services, a real phone or a real screen reader (TalkBack, VoiceOver), Render, Node 20. Browser check (by hand, not in `npm test`): `test/a11y/`, see its README; it was run in round 13 in real Chromium: **64 checks passed** (not re-run in round 14: only the admin page changed, which it does not cover; I looked at the admin page by hand, see Round 14). Latest zip: `Ndaliri-round21-role3.zip`. The writing rules are in `BRAND.md`; the script for watching real users is `UX-TEST.md`; what we are aiming at and how we know is `PRODUCT.md`; how to run the site day to day is `OPERATIONS.md`.
+Test run: `npm test` = **381 tests**, all passing on PostgreSQL 16 in round 25 (341 in round 21). Quick ones need no database (204 now; the rest are skipped without `TEST_DATABASE_URL`). Code layout: `server.js` (about 60 lines, wiring only), `lib/` (shared code, now including `compress.js`), `routes/` (one file per area); see README. Never tested: the real AI and Arkesel services, a real phone or a real screen reader (TalkBack, VoiceOver), Render, Node 20. Browser check (by hand, not in `npm test`): `test/a11y/`, see its README; it was run in round 13 in real Chromium: **64 checks passed** (not re-run in round 14: only the admin page changed, which it does not cover; I looked at the admin page by hand, see Round 14). Latest zip: `Ndaliri-round21-role3.zip`. The writing rules are in `BRAND.md`; the script for watching real users is `UX-TEST.md`; what we are aiming at and how we know is `PRODUCT.md`; how to run the site day to day is `OPERATIONS.md`.
 
 ---
 
@@ -975,3 +975,17 @@ Same method as round 10: the real site in Chromium at phone width (light and dar
 **Found, and why step 2b is on hold:** the mock-up showed a place, day and time planner, but the site has no such thing. Today both people say yes and the server texts each the other's number and ONE fixed place (`MEET_PLACE`, default Jubilee Park). A planner is a new feature with database and text changes, so it needs the owner's answers listed in `UI-BUILD-PLAN.md` (step 2b) first.
 
 **Next:** step 3 (Today screen, proposal countdown, five-step bar on each chat row).
+
+## Round 25: UI step 3, Today screen, proposal countdown, five-step bar on chat rows (role 17)
+
+**Built** (details and decisions in `UI-BUILD-PLAN.md`, step 3): the tab at `#match` is now called **Today**; a proposal shows a live "N days left to answer" chip (the fixed "7 days" sentences are gone); when no proposal is waiting, the chat where it is the member's turn becomes one "Name wrote to you / Reply to Name" card; every row in Chats shows "Your turn", "Waiting for Name" or "Say hello", a five-segment bar and "N of 5 steps done. Next: ...", using the same milestones as the chat screen.
+
+**Server change (small, read-only):** `GET /api/match` now also returns `gate` (days and messages needed), `daysLeft` on a proposal, `preview.med` (last line is from the team, not a person), and per chat `sent`, `got`, `days`, `open`. All come from data that already existed (no new columns, no new texts). The counts are two more sub-selects in the one query, on the existing `messages(match_id,id)` index; the "3 database calls however many chats" test still passes. Speed with thousands of chats was NOT measured.
+
+**Tests:** 381 tests (204 quick, 177 database), all passing on PostgreSQL 16 (this workspace had no database in round 24; I installed one this time). 16 new: 10 quick ones in `test/unit/round25.test.js` (and one old wording test in `ux.test.js` changed on purpose: it used to require the fixed "7 days" text), 6 database tests in `test/e2e/e2e.test.js` (countdown from the real start time checked at 7, 5, 6.5, 6.96 and 8 days, counts exclude shared numbers and photos, "open" equals the chat screen's rule, same numbers on both screens); the old per-chat reference loop in the reliability test now computes the new fields the slow way, which cross-checks the SQL on 55 chats. I put two bugs back once (floor instead of ceil; shared numbers counted as chatting): the tests caught both. Browser check `bash test/a11y/run.sh`: **169 passed, 0 failed** in Chromium at 360 px, light and dark (was 102 passed, 1 failed at the start of this round), with axe on Today (proposal, waiting, reply card, chat card with "Your turn") and on the Chats list. A new seeded chat in `harness.js` (8 days, 20 messages each) covers "All 5 steps done".
+
+**Found on the way:** (1) the round 24 axe check on the "Before you meet" sheet failed this time: a timing slip in the check (the button fades from half to full opacity in 0.2 s and axe measured it half-faded). The button is fine at rest; the check now waits for the fade. (2) The four extra round 24 browser cases ran for the first time and pass. (3) In the real code "Home" is People; Today lives where Matches was.
+
+**Not seen:** a real phone, TalkBack or VoiceOver, Firefox or Safari, real members' data. How the new Chats rows read aloud (button name = name, time, last message, chip, steps) was checked as text, not heard. Whether members understand "N of 5 steps done. Next: Taking time" needs real people (add to `UX-TEST.md` when it is next run). Selecting one "next action" is a rule in code, not tested with users.
+
+**Next:** step 4 (toast with Undo, skeleton loaders, "sending..." on buttons). Before starting it, read how `button()` and `answer()` work in `loadMatch`: the Undo for proposal answers must not delay the server call for a "No" (the other person is texted).
