@@ -104,8 +104,8 @@ function renderAiQ(){
  box.append(el("strong","Do the AI's ratings lead anywhere?"));
  const rows=A.funnel.filter(f=>f.rating!=="mutual");
  if(!rows.length)box.append(el("p","No ratings yet.","muted"));
- rows.forEach(f=>{const pc=(x)=>f.rated?Math.round(100*x/f.rated)+"%":"0%";box.append(el("p",f.rating+": "+n(f.rated)+" rated, "+n(f.proposed)+" proposed ("+pc(f.proposed)+"), "+n(f.chats)+" chats ("+pc(f.chats)+"), "+n(f.meetings)+" agreed to meet ("+pc(f.meetings)+"), "+n(f.going_well)+" going well","sub"))});
- box.append(el("p","If \"strong\" does not lead to chats and meetings more often than \"possible\", the ratings are not adding value. Judge this only once there are dozens of proposals; small numbers mislead.","sub muted"))}
+ rows.forEach(f=>{const pc=x=>f.rated?Math.round(100*x/f.rated)+"%":"0%",pp=x=>f.proposed?Math.round(100*x/f.proposed)+"% of proposed":"no proposals yet";box.append(el("p",f.rating+": "+n(f.rated)+" rated, "+n(f.proposed)+" proposed ("+pc(f.proposed)+" of rated). Of those proposed: "+n(f.chats)+" chats ("+pp(f.chats)+"), "+n(f.meetings)+" agreed to meet ("+pp(f.meetings)+"), "+n(f.going_well)+" going well ("+pp(f.going_well)+")","sub"))});
+ box.append(el("p","Compare the shares of PROPOSED pairs, not of rated ones: strong pairs are proposed first, and a pair can wait a long time for a turn. If \"strong\" does not lead to chats and meetings more often than \"possible\", the ratings are not adding value. Two cautions: members see the \"strong\" label, so part of any difference is the label, not the AI's skill; and judge only once there are dozens of proposals, because small numbers mislead.","sub muted"))}
 let funDays=30;
 async function loadFunnel(){const box=$("#fun");try{renderFunnel(await api("funnel?days="+funDays))}catch(x){box.textContent="";box.append(el("p","The funnel could not be loaded: "+x.message,"muted"))}}
 function renderFunnel(F){

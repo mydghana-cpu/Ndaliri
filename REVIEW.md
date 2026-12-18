@@ -609,7 +609,7 @@ Not done, for the next review to check
 
 ## Round 21: launch check (final review, in progress)
 
-**Changed in this round (code, tests pass 312/312 on PostgreSQL 16 after the role 3 and role 1 audits; 305 before):** chat area now fills the screen height (`.jrow`), so the message box no longer drops off-screen in long chats; People hides members who have not answered marital status and polygamy; a married man must say "Customary" or "Islamic" (`users.marriage_kind`) and cannot choose "one wife only" (server and screen); **voice notes are now OFF at launch** (owner's decision): no microphone, no voice step text, the server refuses them (404) unless `VOICE_NOTES=on` is set; the voice sentences were removed from the safety text and the privacy notice, so if you switch them on again put them back, add a per-chat limit (S10) and re-check the promises; sponsored dates need both people ID-Confirmed, the admin's "called" tick, run one at a time, and give a clear reason when refused; menu item "Contact us"; privacy notice says the two answers are required. People for visitors (not signed in) now shows town and work on the short card again (owner's decision, round 21); signed-in members still see them only on the open profile; bios are never in the list. Welcome line unchanged: "For single people in Tamale..." (owner's decision).
+**Changed in this round (code, tests pass 315/315 on PostgreSQL 16 after the role 3, role 1 and role 14 audits; 305 before):** chat area now fills the screen height (`.jrow`), so the message box no longer drops off-screen in long chats; People hides members who have not answered marital status and polygamy; a married man must say "Customary" or "Islamic" (`users.marriage_kind`) and cannot choose "one wife only" (server and screen); **voice notes are now OFF at launch** (owner's decision): no microphone, no voice step text, the server refuses them (404) unless `VOICE_NOTES=on` is set; the voice sentences were removed from the safety text and the privacy notice, so if you switch them on again put them back, add a per-chat limit (S10) and re-check the promises; sponsored dates need both people ID-Confirmed, the admin's "called" tick, run one at a time, and give a clear reason when refused; menu item "Contact us"; privacy notice says the two answers are required. People for visitors (not signed in) now shows town and work on the short card again (owner's decision, round 21); signed-in members still see them only on the open profile; bios are never in the list. Welcome line unchanged: "For single people in Tamale..." (owner's decision).
 
 **Known gaps found in round 21, not yet fixed**
 - **Members are not told to answer the two marital questions: BUILT later in round 21.** Sign-up now asks them as tap choices (marital status; "Your marriage: Customary or Islamic" for a married man; how many wives, or for a woman whether she would accept a husband with other wives; "One wife only" is greyed out for a married man). A one-line bar with an "Answer" button shows on People and Home until a member has answered, and opens the same tap choices in a box. Checked: the picker logic in a simulated page, and the server rules by tests. **Not seen in a real browser.** Profile settings still uses dropdowns (next UI fix: swap them for the same tap choices).
@@ -626,8 +626,8 @@ Each role: read its findings in this file, open the code, mark every "fixed" as 
 | 1 | Role 2 Security | **Done** (below) |
 | 2 | Role 3 Data protection | **Done** (below) |
 | 3 | Role 1 Trust and safety | **Done** (below) |
-| 4 | Role 14 AI quality | **Next** |
-| 5 | Role 11 Reliability | Not started |
+| 4 | Role 14 AI quality | **Done** (below) |
+| 5 | Role 11 Reliability | **Next** |
 | 6 | Role 13 Testing | Not started |
 | 7 | Role 6 Conversion and retention | Not started |
 | 8 | Role 5 Growth | Not started |
@@ -715,6 +715,38 @@ Method: read the code behind each finding, ran the suite (311 then 312 tests, al
 | T8 | **Repeat reports are not joined up.** A report ends only the reporter's chat; the reported person stays active until the team pauses them (reports no longer pause anyone automatically, round 1). If three members each report the same person, the admin page shows three separate cards, with no "reported 3 times". Someone asking many members for money can stay visible until the first card is read (promise: 2 working days; urgent ones are texted). | Medium | **Open: your decision.** Options: show "also reported by N others" on each card (small), and/or hide a person from People and matching once two different members have reported them for money or threats, until the team decides (bigger; the owner has to accept the risk of false reports). Ask me which. |
 
 **Not tested:** a real photo through the real AI photo check, a real phone, how fast you actually answer reports.
+
+#### Audit: Role 14 AI quality (round 21)
+
+Method: read the matcher, the shortlist rules, the AI call wrapper and the admin panel; ran the suite (312, then 315 tests, all on PostgreSQL 16 with the pretend AI); probed one suspected weak spot with a test; put each old bug back once to see whether a new test fails.
+
+| # | Claimed | Result in the code |
+|---|---|---|
+| A1 | Fixed: candidates are scored, not just ordered by age | **Confirmed.** Score = interest shown (5 each way) + same town (3) + age closeness (up to 3, nothing beyond 5 years apart) + newcomer (1, first 14 days). The AI sees the best 10 and 5 picked at random from the next 50. Tested (all six same-town men reached the AI with a 12-year gap). Note A10 below. |
+| A2 | Fixed: AI token use is recorded | **Confirmed, with one gap closed.** Every call site names its purpose (matching, interview, coach interview, coach summary, coach notes, photo check, profile check); only counts are stored, never text (a test checks the columns). Nothing tested the **matching** purpose: a test now does. A reply is recorded only when the provider answers successfully. Limit: a reply cut off at its length limit is recorded like any other, so the panel cannot show it (see "Watch" below). |
+| A3 | Fixed: the panel shows whether ratings lead to chats | **Partly, now fixed.** The panel worked out chats and meetings as a share of pairs **rated**. Strong pairs are proposed first and a person holds only one open match, so "possible" pairs wait longer for a turn and look worse for that reason alone. It now shows chats, meetings and "going well" as a share of pairs **proposed**, and the note says so. It also warns that members see the "strong" label, so part of any difference is the label and not the AI's skill. |
+| A4 | Fixed: fewer AI calls (scan many, call few; wait for 3 new faces; over-cap people keep their place; clashing pairs removed first) | **Confirmed, but found a bug (A8, fixed).** The arithmetic holds: 12 daytime runs a day times 10 calls is 120 calls a day (one call also rates pairs for the candidates, so more people are covered). People over the cap keep their place at the front; people with nothing new move to the back and use no call. Tested. |
+| A5 | Fixed: children and marriage timing as a hard filter | **Confirmed.** The database rule and the plain-code rule agree on every combination (tested), and only clashes where both answered are removed. The marital and polygamy rule is in the same filter; a woman cannot save "Plans polygamy" (the server turns it into "Open to it"). |
+| A6 | Fixed: faith adds 0 to the score | **Confirmed**, tested both ways (`MATCH_FAITH` unset and set). |
+| A7 | Closed: English only | **Confirmed.** The matching instructions carry the English and British-spelling rules; the interview ones are tested (round 8). |
+
+**New findings**
+
+| # | Finding | Sev | Status |
+|---|---|---|---|
+| A8 | **A failed AI call used up the person's turn.** The matcher marked the person as "had an AI call" before calling. If the provider was down or the reply was unusable, a person with fewer than 3 new candidates then waited **3 days** for the next try. | Medium | **Fixed.** `ai_at` is now set only after a call works. The person still goes to the back of the queue, so one bad reply cannot block everybody. Test added; with the old code back it fails. |
+| A9 | **The AI could repeat the hidden answers.** The AI is given each person's "children" and "marriage timing" answers, and the notice says they are never shown on the card and are used only to avoid suggesting people who clearly want something different. Nothing stopped the AI writing "she wants children soon" in the sentence shown to the other member. | Medium (lawyer) | **Instructions fixed, wording open.** The matching instructions now say to use those two answers only to judge the rating and never to state or hint at them. Tested that the instruction is sent; I cannot test that the real AI obeys, so read some sentences yourself. **Lawyer:** the notice says "only to avoid suggesting people", but the AI also reads the answers to rate a pair. Decide whether to widen that sentence (and bump the notice version). |
+| A10 | **Ties go to the oldest accounts.** When scores tie (common: same town, same age band) the list is ordered by member number, so the oldest accounts are shown first to everyone, and newcomers get only +1 for 14 days. | Low | **Not fixed.** Matters once you have many members. Fix when needed: break ties at random, or by who has been offered least. |
+| A11 | **The rating belongs to whoever was processed first.** A pair is rated once, as "how compatible is this candidate with PERSON". From the other side the same pair might read differently. | Low | **Not fixed.** Look at it only if the panel shows "strong" pairs where one side says "not for me" often. |
+| A12 | **The data download includes the AI's check note about a pairing**, which can mention the other person. The other person's name is given only if you were introduced. | Low (lawyer) | **Not fixed.** Include in the D5 review. |
+
+**Watch (cannot be tested without the real AI).** (1) Matching calls ask for at most 4,000 tokens out. If "tokens out" per matching call on the panel sits near that figure, replies are being cut off and every cut-off call is wasted: lower `MATCH_TOP` or raise the limit. (2) My rough guess for one matching call is about 5,000 to 6,000 tokens in and 2,000 or fewer out (16 profiles of up to 1,200 characters); at the full 120 calls a day that is about 0.7 million tokens in and 0.2 million out a day. This is an estimate, not a measurement: use the panel after a week.
+
+**Tests:** `npm test` on PostgreSQL 16: **315 passing** (312 before; 3 new: failed call does not use up the turn, matching usage recorded and the hidden-answers instruction, panel wording). **Old bugs put back once:** ai_at set before the call (caught), hidden-answers instruction removed (caught), panel shares of rated and no warning (caught).
+
+**Not tested:** the real AI provider (rating quality, whether it obeys the new instruction, whether replies are cut off), the admin panel in a real phone browser, real token costs.
+
+**Changed:** `lib/matcher.js`, `public/admin.html`, `test/e2e/e2e.test.js`, this file.
 
 ---
 

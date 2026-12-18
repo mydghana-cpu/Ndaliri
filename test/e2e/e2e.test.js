@@ -448,7 +448,30 @@ describe('cheaper matching, optional answers and the faith nudge',opts,()=>{
         await q("update users set eval_at=now() where gender='man'");await app.evaluate();
         const c=matchingCalls(z)[0];assert.ok(c);return c.candidates[0].id===same?'faith-first':c.candidates[0].id===other?'id-first':'?'}finally{restore()}};
     assert.equal(await run(undefined),'id-first','with no setting, the same faith must not be ranked higher');
-    assert.equal(await run('5'),'faith-first','with MATCH_FAITH set, the same faith should rank higher')})});
+    assert.equal(await run('5'),'faith-first','with MATCH_FAITH set, the same faith should rank higher')});
+  test('a failed AI call does not use up the person\'s turn: with the AI back, the next run tries again at once (A8)',async()=>{
+    await reset();const restore=setEnv({MATCH_CALLS:'10',MATCH_MIN_NEW:'3',MATCH_WAIT_DAYS:'3',MATCH_TOP:undefined,MATCH_EXPLORE:undefined});
+    try{
+      const w=await seedUser({name:'Failed',gender:'woman'});await seedUser({name:'OnlyMan',gender:'man'});
+      await q("update users set eval_at=now() where gender='man'");
+      H.setAi({fail:true});let r1;try{r1=await app.runMatching(true)}finally{H.setAi({})}
+      assert.ok(r1.errors.length>=1,'the failure should be reported');
+      assert.equal((await q('select count(*)::int n from matches where a=$1 or b=$1',[w])).rows[0].n,0);
+      aiCalls.length=0;await app.runMatching(true);
+      assert.equal(matchingCalls(w).length,1,'after one failed call the person was made to wait instead of being tried again');
+      assert.equal((await q('select count(*)::int n from matches where a=$1 or b=$1',[w])).rows[0].n,1)}finally{restore()}});
+  test('the matching AI is told not to repeat the children and marriage-timing answers, and its usage is recorded as "matching" (A9, A2)',async()=>{
+    await reset();await q("delete from ai_usage");const restore=setEnv({MATCH_CALLS:'1',MATCH_MIN_NEW:'1',MATCH_TOP:undefined,MATCH_EXPLORE:undefined});
+    try{
+      const w=await seedUser({name:'Prompt',gender:'woman',kids:'yes'});await seedUser({name:'Man',gender:'man',kids:'yes'});
+      await q("update users set eval_at=now() where gender='man'");await app.evaluate();
+      const c=matchingCalls(w)[0];assert.ok(c,'no matching call');
+      assert.match(c.body.system,/never state, hint at or repeat them/);assert.match(c.body.system,/children and marriage timing/);
+      await waitFor(async()=>(await q("select count(*)::int n from ai_usage where purpose='matching'")).rows[0].n>=1)}finally{restore()}});
+  test('the admin AI panel compares shares of PROPOSED pairs, and warns that members see the label (A3)',()=>{
+    const h=require('fs').readFileSync(require('path').join(__dirname,'../../public/admin.html'),'utf8');
+    assert.match(h,/of proposed/);assert.match(h,/Compare the shares of PROPOSED pairs/);assert.match(h,/members see the \\"strong\\" label/)});
+});
 
 describe('funnel, retention and daily counters (role 6)',opts,()=>{
   const day=async k=>(await q("select coalesce(sum(n),0)::int n from daily_counts where k=$1 and day=current_date",[k])).rows[0].n;
