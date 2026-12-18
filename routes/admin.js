@@ -14,6 +14,8 @@ app.get('/api/admin/overview',admin,wrap(async(q,s)=>{
   const matches=(await pool.query("select m.*,(select count(*)::int from messages x where x.match_id=m.id and x.kind is null) as msgs,(select array_agg(distinct x.from_id) from messages x where x.match_id=m.id and x.kind='number') as shared from matches m where m.status not in ('weak','ready') order by coalesce(m.reported_at,m.connected_at,m.proposed_at) desc nulls last limit 200")).rows;
   const waiting=(await pool.query("select count(*)::int n from matches where status='ready'")).rows[0].n;
   const reports=(await pool.query("select r.from_id,r.to_id,r.reason,r.category,r.at,u.bio from reports r join users u on u.id=r.to_id order by (r.category in ('money','rude')) desc,r.at asc limit 200")).rows;
+  // round 21 (T8): how many different members have an undecided report on each person, profile reports and chat reports together, so a card can say "also reported by N others"
+  const repcount={};for(const r of (await pool.query("select to_id,count(distinct from_id)::int n from (select to_id,from_id from reports union all select case when reported_by=a then b else a end,reported_by from matches where reported_at is not null and not report_done) x group by to_id")).rows)repcount[r.to_id]=r.n;
   const counts=(await pool.query(`select count(*)::int total,count(*) filter (where gender='man')::int men,count(*) filter (where gender='woman')::int women,count(*) filter (where bio is not null)::int profiles,
     count(*) filter (where photo is not null)::int photos,count(*) filter (where confirmed)::int confirmed,count(*) filter (where public and not flagged and bio is not null)::int visible,count(*) filter (where flagged)::int paused,
     count(*) filter (where matching)::int matching_on,count(*) filter (where created_at>now()-interval '7 days')::int new_week from users`)).rows[0];
@@ -31,7 +33,7 @@ app.get('/api/admin/overview',admin,wrap(async(q,s)=>{
   const late=await overdue(),smsFailed=(await pool.query("select coalesce(sum(n),0)::int n from daily_counts where k='sms_fail' and day>current_date-7")).rows[0].n;
   const ops=[...(adminPhones().length?[]:['ADMIN_PHONE is not set, so nobody is texted when a member reports someone or asks for help. Add your number (and, if you can, a second person\'s, separated by a comma) in Render.'])];
   const SP={max:+(E.SPONSOR_DATES??10),ghs:+(E.SPONSOR_GHS??200),used:(await pool.query('select count(*)::int n from matches where sponsor_at is not null')).rows[0].n};
-  s.json({sponsor:SP,users,matches,waiting,reports,requests,fees:fees(),prices:PRICES,counts:{...counts,...pipe,mutual,...open,sms_failed7:smsFailed},overdue:late,security:[...secWarnings(),...ops],audit:trail,ai:{usage:aiUse,funnel:aiFunnel,members:counts.total}});
+  s.json({sponsor:SP,users,matches,waiting,reports,repcount,requests,fees:fees(),prices:PRICES,counts:{...counts,...pipe,mutual,...open,sms_failed7:smsFailed},overdue:late,security:[...secWarnings(),...ops],audit:trail,ai:{usage:aiUse,funnel:aiFunnel,members:counts.total}});
 }));
 // Funnel and retention: counts only (no names, no phone numbers). days = 7, 30, 90 or 0 (everything)
 app.get('/api/admin/funnel',admin,wrap(async(q,s)=>{s.json(await funnelReport(q.query.days))}));

@@ -233,6 +233,20 @@ describe('interest, reports and the team\'s decisions',opts,()=>{
     await api('POST','/api/report',{cookie:c1.cookie,body:{id:a,category:'other',reason:'odd'}});await api('POST','/api/report',{cookie:c1.cookie,body:{id:b,category:'money',reason:'asked for cash'}});
     const ov=(await api('GET','/api/admin/overview',{headers:ADMIN})).json;
     const idx=id=>ov.reports.findIndex(r=>r.to_id===id);assert.ok(idx(b)>=0&&idx(a)>=0&&idx(b)<idx(a),'money before other')});
+  test('the admin overview counts how many different members have an open report on the same person (T8)',async()=>{
+    const t=await seedUser({name:'Target',gender:'man'}),r1=await seedUser({name:'RepA',gender:'woman'}),r2=await seedUser({name:'RepB',gender:'woman'}),r3=await seedUser({name:'RepC',gender:'woman'}),lone=await seedUser({name:'Lone',gender:'man'});
+    // r1 reports twice (profile and chat) and still counts once; r2 reports the profile; r3 has a chat report that the team has already decided, so it does not count
+    await q("insert into reports(from_id,to_id,reason,category) values($1,$2,'a','money'),($3,$2,'b','money'),($1,$4,'c','other')",[r1,t,r2,lone]);
+    const m1=await seedChat(r1,t),m3=await seedChat(r3,t);
+    await q("update matches set status='closed',reported_by=$2,reported_at=now(),report_cat='money' where id=$1",[m1,r1]);
+    await q("update matches set status='closed',reported_by=$2,reported_at=now(),report_cat='money',report_done=true where id=$1",[m3,r3]);
+    const ov=(await api('GET','/api/admin/overview',{headers:ADMIN})).json;
+    assert.equal(ov.repcount[t],2,'two different members, the decided report and the repeat do not add');
+    assert.equal(ov.repcount[lone],1,'one member means no \"also reported\" note');
+    assert.equal(ov.repcount[r1],undefined);
+    // once the team decides the chat report and dismisses the profile report, nobody is left
+    await q('update matches set report_done=true where id=$1',[m1]);await q('delete from reports where to_id=$1',[t]);
+    assert.equal((await api('GET','/api/admin/overview',{headers:ADMIN})).json.repcount[t],undefined)});
   test('pausing a reported member signs them out at once, closes their matches, and keeps the report text in the log',async()=>{
     const ki=await idOf(kofi.phone);
     assert.equal((await api('GET','/api/me',{cookie:kofi.cookie})).json.name,'Kofi');

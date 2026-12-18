@@ -186,7 +186,8 @@ function render(){
    dismiss:async()=>{try{await api("report",{id:m.id,action:"dismiss"});await load()}catch(x){alert(x.message)}}})});
  queue.sort((x,y)=>hot(y.cat)-hot(x.cat)||new Date(x.at)-new Date(y.at));
  if(!queue.length)rb.append(el("p","No reports waiting.","muted"));
- queue.forEach(r=>{const c=el("div",null,"card");c.append(el("span",CAT[r.cat]||r.cat,hot(r.cat)?"tag hot":"tag"),el("span",r.kind+" report","tag"),el("span",waiting(r.at),"tag"),person(r.who));
+ queue.forEach(r=>{const c=el("div",null,"card");c.append(el("span",CAT[r.cat]||r.cat,hot(r.cat)?"tag hot":"tag"),el("span",r.kind+" report","tag"),el("span",waiting(r.at),"tag"));
+  const more=((data.repcount||{})[r.who.id]||1)-1;if(more>0)c.append(el("span","Also reported by "+more+(more===1?" other member":" other members"),"tag hot"));c.append(person(r.who));
   if(r.bio)c.append(el("p",r.bio));c.append(el("p","Reported by "+((r.from||{}).name||"a member")+": "+(r.text||"no words added")));
   const row=el("div",null,"act"),p=el("button","Pause account","main"),x=el("button","Dismiss");p.type=x.type="button";p.onclick=r.pause;x.onclick=r.dismiss;row.append(p,x);c.append(row);rb.append(c)});
  const qb=$("#requests");qb.textContent="";const rq=(data.requests||[]).filter(r=>by.has(r.user_id));

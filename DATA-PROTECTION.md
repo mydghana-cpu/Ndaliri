@@ -77,7 +77,7 @@ Safe browser headers; writes from other websites refused; red admin warning for 
 - **Honest photo wording:** "we make it hard, we cannot make it impossible".
 
 ## Added in review round 4
-- **Two optional answers**: whether the member wants children (yes / no / open) and when they hope to marry (this year / 1 to 2 years / later). Used only to avoid matching people who clearly clash. Not shown to other members. Included in "Download my data". Sent to the AI provider with the profile when matching (same transfer as D5, lawyer to confirm). Deleted with the account.
+- **Two optional answers**: whether the member wants children (yes / no / open) and when they hope to marry (this year / 1 to 2 years / later). Used only to avoid matching people who clearly clash. Not shown to other members. Included in "Download my data". Sent to the AI provider with the profile when matching (same transfer as D5, lawyer to confirm). **The privacy notice now says so** (round 21, A9: "What we keep" and "AI and other services"); the wording is mine, so the lawyer should confirm it. The AI also reads these two answers when it rates a pair, and its rating and notes are kept while the account exists. Deleted with the account.
 - **Faith is not used in scoring** (`MATCH_FAITH=0`). The AI still sees religion, if the member added it, when it compares two profiles.
 
 ## Added in review round 6
