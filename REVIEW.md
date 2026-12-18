@@ -1,11 +1,11 @@
 # N'Daliri review: STATUS BOARD (read this first)
 
-*Last updated: 17 December 2026, after Round 14 (role 16, operations and community manager). Any new chat: read this board, then the round sections below, before doing anything. When you finish a role, update this board, add a round section, and bump the test count.*
+*Last updated: 18 December 2026, after Round 21 (launch check). Roles 1 to 16 finished in rounds 1 to 14; round 15 and role 17 (UI) in rounds 15 to 18. Round 21 is the final line-by-line audit, one role per chat turn: see "Round 21 audit tracker" below. Any new chat: read this board, then the round sections below, before doing anything. When you finish a role, update this board, add a round section, and bump the test count.*
 
 ## How the work is done
 For each role: (1) review as that expert and write the findings with a severity; (2) build the fixes; (3) test against a real PostgreSQL (`TEST_DATABASE_URL`, see README), and put an old bug back once to confirm the tests can fail; (4) record what was **not** tested; (5) update this file and the zip. Anything marked **Lawyer** needs a Ghanaian lawyer. Anything marked **You** needs the owner, not code.
 
-## The 16 roles
+## The roles (1 to 17)
 | # | Role | Status | Where |
 |---|---|---|---|
 | 1 | Trust and safety lead | **Done** (round 1) | T1 to T7 |
@@ -24,6 +24,7 @@ For each role: (1) review as that expert and write the findings with a severity;
 | 14 | AI / prompt engineer | **Done** (rounds 2 and 4); A7 closed in round 8 | A1 to A7, Round 4 |
 | 15 | Payments and fintech | Not started (plans are switched off) | |
 | 16 | Operations and community manager | **Done** (round 14); O6, O7 are the owner's decisions | O1 to O12, Round 14, `OPERATIONS.md` |
+| 17 | UI and interaction designer | **Built** (rounds 16 to 18); screens reviewed in round 21 (see below); fixes waiting for the owner | Rounds 16 to 18, Round 21 |
 
 **Agreed order:** 2, 3, 1, 14, 11, 13, 6, 5, 8, 12, 10, 9, 7, 4, 16 (all done). Only role 15 (payments) is left, and only when plans return.
 
@@ -42,7 +43,7 @@ For each role: (1) review as that expert and write the findings with a severity;
 - **Lawyer:** D3, D4, D5, D6 and the notice wording; the two new profile answers (round 4).
 
 ## Current state of the code
-Test run: `npm test` = **301 tests** (170 quick unit tests; the other 131 need a database and are skipped without one). Code layout: `server.js` (about 60 lines, wiring only), `lib/` (shared code, now including `compress.js`), `routes/` (one file per area); see README. Never tested: the real AI and Arkesel services, a real phone or a real screen reader (TalkBack, VoiceOver), Render, Node 20. Browser check (by hand, not in `npm test`): `test/a11y/`, see its README; it was run in round 13 in real Chromium: **64 checks passed** (not re-run in round 14: only the admin page changed, which it does not cover; I looked at the admin page by hand, see Round 14). Latest zip: `Ndaliri-reviewed-round14.zip`. The writing rules are in `BRAND.md`; the script for watching real users is `UX-TEST.md`; what we are aiming at and how we know is `PRODUCT.md`; how to run the site day to day is `OPERATIONS.md`.
+Test run: `npm test` = **305 tests**, all passing on PostgreSQL 16 in round 21 (the database ones are skipped without `TEST_DATABASE_URL`). Code layout: `server.js` (about 60 lines, wiring only), `lib/` (shared code, now including `compress.js`), `routes/` (one file per area); see README. Never tested: the real AI and Arkesel services, a real phone or a real screen reader (TalkBack, VoiceOver), Render, Node 20. Browser check (by hand, not in `npm test`): `test/a11y/`, see its README; it was run in round 13 in real Chromium: **64 checks passed** (not re-run in round 14: only the admin page changed, which it does not cover; I looked at the admin page by hand, see Round 14). Latest zip: `Ndaliri-reviewed-round14.zip`. The writing rules are in `BRAND.md`; the script for watching real users is `UX-TEST.md`; what we are aiming at and how we know is `PRODUCT.md`; how to run the site day to day is `OPERATIONS.md`.
 
 ---
 
@@ -602,3 +603,83 @@ Not done, for the next review to check
 - The voice button and recording were not tested with a real microphone.
 - Contrast, touch size, focus order and screen-reader labels were not re-run on the new rail, sheet and microphone button (round 10 covered only the earlier screens).
 - The English-only notice is gone from the welcome page; check whether a visitor who cannot read English is confused.
+
+
+---
+
+## Round 21: launch check (final review, in progress)
+
+**Changed in this round (code, tests pass 305/305 on PostgreSQL 16):** chat area now fills the screen height (`.jrow`), so the message box no longer drops off-screen in long chats; People hides members who have not answered marital status and polygamy; a married man must say "Customary" or "Islamic" (`users.marriage_kind`) and cannot choose "one wife only" (server and screen); voice notes no longer count towards the 20 messages; the safety text mentions voice notes; sponsored dates need both people ID-Confirmed, the admin's "called" tick, run one at a time, and give a clear reason when refused; menu item "Contact us"; privacy notice says the two answers are required. Welcome line unchanged: "For single people in Tamale..." (owner's decision).
+
+**Known gaps found in round 21, not yet fixed**
+- **Members are not told to answer the two marital questions.** The "Two answers needed" card (`#needm`) sits inside Profile settings, which is folded shut, so a member who joined before round 15 sees an emptier People list and a refused "Interested" with no explanation. Sign-up does not ask them either. Recommended: ask them once, as tap choices, right after sign-up and as a one-line bar on People and Home until answered.
+- **Terms say a married man must be customary or Islamic;** the site now asks, but nothing is checked and a lawyer should confirm the wording (Ordinance marriages cannot take a second wife).
+- **Terms do not mention sponsored dates.**
+- **Browser screens of the chat fix were not seen** (no browser could be installed in the working environment). Check on a real phone: a chat with 10 or more messages, the box and microphone stay in view.
+
+### Round 21 audit tracker: one role at a time
+
+Each role: read its findings in this file, open the code, mark every "fixed" as **Confirmed**, **Partly** or **Not fixed**, and check every "open" still makes sense. A new chat should continue with the first row that says **Next**, then update this table and add a section below.
+
+| Order | Role | Audit status |
+|---|---|---|
+| 1 | Role 2 Security | **Done** (below) |
+| 2 | Role 3 Data protection | **Next** |
+| 3 | Role 1 Trust and safety | Not started |
+| 4 | Role 14 AI quality | Not started |
+| 5 | Role 11 Reliability | Not started |
+| 6 | Role 13 Testing | Not started |
+| 7 | Role 6 Conversion and retention | Not started |
+| 8 | Role 5 Growth | Not started |
+| 9 | Role 8 Language | Not started |
+| 10 | Role 12 Performance | Not started |
+| 11 | Role 10 Accessibility | Not started |
+| 12 | Role 9 Brand | Not started |
+| 13 | Role 7 UX research | Not started |
+| 14 | Role 4 Product manager | Not started |
+| 15 | Role 16 Operations | Not started |
+| 16 | Role 17 UI and interaction (screens) | Partly (round 21 screenshots; help dialog and older Android not seen) |
+| - | Role 15 Payments | Parked |
+
+#### Audit: Role 2 Security (round 21)
+
+| # | Claimed | Result in the code |
+|---|---|---|
+| S1 | Fixed: per-IP and site-wide text limits | **Confirmed.** `OTP_IP_HOURLY` (20 an hour) and `SMS_DAILY_CAP` (1500 a day) are in `routes/auth.js`. |
+| S2 | Fixed: atomic code tries | **Confirmed.** One `update ... tries=tries+1 ... returning` step. |
+| S3 | Fixed: pages of 30, town and work only on the open profile, visitors 30 cards | **Partly.** Town and work are removed from list replies, and visitors get short cards. But a signed-in member still receives each person's full bio, marital status and polygamy answer in the list, and can ask for up to 200 pages at 60 calls per 10 minutes (about 1,800 profiles in 10 minutes). Should fix soon: lower the page ceiling or add a daily cap per member, and send the bio only when a card is opened. |
+| S4 | Open: one admin key for everything | **Still open, still right.** One `ADMIN_KEY`; it also guards ID images, the sponsor action and the paying decision. The new sponsor action raises the stakes a little. |
+| S5 | Open: inline scripts allowed | **Still open, still right.** `script-src 'self' 'unsafe-inline'` in `lib/core.js`. |
+| S6 | Fixed: wording ("hard, not impossible") | **Confirmed.** The `x-nd-view` header is still only a courtesy check, as the finding says. |
+| S7 | Open: plain text in the database | **Still open, still right.** Photos, ID images and now voice notes are encrypted (same key); chats and bios are not. |
+| S8 | Accepted: password lock nuisance | **Still right.** |
+| S9 | Fixed: no recipient numbers in the SMS log | **Confirmed in production.** The log prints status only. With no Arkesel key (testing), the number and text are printed: fine for testing, but never run production without the key (the start-up warning says so). |
+
+**New finding S10 (Medium): voice-note storage.** A voice note can be up to 1 MB and the only limit is 20 per 10 minutes per member, with no cap per chat, so one member could fill the database. Fix: cap voice notes per chat (for example 30) and per day.
+**New finding S11 (Low):** `/api/talk/voice` accepts three audio types by the first bytes of the file; tested with random bytes and HTML (both refused). Good. Not tested: a real audio file that carries something else hidden inside it.
+
+---
+
+## UI formats other than cards (owner's request, role 17)
+
+Goal: less reading. The idea is that each kind of content gets the smallest form that works, and words are kept for things that need explaining. Photos stay private until both swap, so nothing here is photo-first.
+
+| Instead of text, use | Good for on N'Daliri | Where it fits first |
+|---|---|---|
+| **Tap choices (segmented buttons)** | Man/Woman, marital status, polygamy view, kids, marry when | Profile settings and sign-up (replace five dropdowns) |
+| **Tags / chips** | town, work, faith, "Picked for you", "Confirmed" | People cards (already partly) |
+| **Status labels** | "Both interested", "Waiting for them", "ID pending", "Sponsored" | People, Chats list, admin |
+| **Toggles (switches)** | Pause my profile, Show religion, matching on or off | Profile settings and menu |
+| **Bottom sheets** | milestone steps, report, safety tips, "Arrange our meeting" | Chat (milestone sheet exists; move the safety and photo-swap text into sheets too) |
+| **One-line bars** | the photo-swap box, "Two answers needed", the privacy notice nudge | top of chat, People, Home |
+| **Progress dots or a stepper with a short label** | the 5-step chat rail ("Day 3 of 7 · 11 of 20"), the Matches progress, the ID check steps | Chat, Home, ID check |
+| **One question per screen (wizard)** | sign-up details, marital questions, ID check | Sign-up, first-time questions |
+| **Expand rows ("Read more")** | bio, Terms, Privacy, help answers | already used; keep the first line short |
+| **Icon with a 1-word label** | Message, Pause, Share, Call | menu (14 items today; group into 3 and shorten) |
+| **Inline "Why?" hint** | why a match was picked, why a question is asked | match card, settings |
+| **Quick replies** | first-message openers in a new chat | chat |
+| **Empty-state one-liner with one button** | no matches yet, no chats yet | Home, People, Chats |
+| **Settings list rows (label on the left, value on the right)** | Profile settings after saving | Profile settings |
+| **Audio first** | voice note instead of typing a long reply | chat (exists) |
+
+Order I would build in: tap choices in sign-up and settings; one-line bars for notices; the rail label; wizard for sign-up; menu grouping. Not looked at in a real browser by this review: help and Contact us dialogs, older Android phones.
