@@ -1,7 +1,7 @@
 // Routes: auth. Moved out of server.js unchanged; see REVIEW.md ("Round 5").
 const crypto=require('crypto');
 const E=process.env;
-const {phoneOf,goodName,srcTag}=require('../lib/filters');
+const {phoneOf,goodName,srcTag,marriageAnswers}=require('../lib/filters');
 module.exports=function(ctx){
 const {app,mkLim,byIp,limPhone,wrap,pool,sign,sms,count,pwOk,hashPw,setSess,okPw,uid}=ctx;
 app.post('/api/otp',mkLim(+E.OTP_IP_HOURLY||20,byIp,{windowMs:3600000}),limPhone(8),wrap(async(q,s)=>{
@@ -34,9 +34,10 @@ app.post('/api/verify',limPhone(12),wrap(async(q,s)=>{
   if(!pwOk(q.body.password))return s.status(400).json({error:'Choose a password of at least 8 characters.'});
   if(!p||!n||!(a>=22&&a<=45)||!['man','woman'].includes(gender))return s.status(400).json({error:'Please check your details.'});
   if(!goodName(n))return s.status(400).json({error:'Please use letters only for your first name.'});
+  const ans=marriageAnswers(gender,q.body);if(ans.error)return s.status(400).json({error:ans.error}); // checked before the code is used up, so a member can fix it and try again
   const badCode=await otpTry(p,code,5,true);if(badCode)return s.status(400).json({error:badCode});
   if((await pool.query('select 1 from blocked where phone=$1',[sign('blocked'+p)])).rowCount)return s.status(403).json({error:'This number cannot be used to join. Please contact us.'});
-  const u=(await pool.query(`insert into users(phone,name,age,lang,gender,pw,setup,public,matching,consent_at,consent_v) values($1,$2,$3,$4,$5,$6,true,true,true,now(),'2026-12b') on conflict(phone) do update set confirmed=users.confirmed and users.name=$2 and users.age=$3,name=$2,age=$3,lang=$4,gender=coalesce(users.gender,$5),pw=$6,pw_fails=0,pw_lock=null,consent_at=now(),consent_v='2026-12',sess=users.sess+1,last_seen=now(),inactive_warned=null returning id,bio,sess,(xmax=0) as fresh`,[p,n,a,lang,gender,await hashPw(q.body.password)])).rows[0];
+  const u=(await pool.query(`insert into users(phone,name,age,lang,gender,pw,setup,public,matching,consent_at,consent_v,marital,polygamy,marriage_kind) values($1,$2,$3,$4,$5,$6,true,true,true,now(),'2026-12b',$7,$8,$9) on conflict(phone) do update set confirmed=users.confirmed and users.name=$2 and users.age=$3,name=$2,age=$3,lang=$4,gender=coalesce(users.gender,$5),pw=$6,marital=case when users.marital is null or users.polygamy is null or (users.marital='married' and users.marriage_kind is null) then $7 else users.marital end,polygamy=case when users.marital is null or users.polygamy is null or (users.marital='married' and users.marriage_kind is null) then $8 else users.polygamy end,marriage_kind=case when users.marital is null or users.polygamy is null or (users.marital='married' and users.marriage_kind is null) then $9 else users.marriage_kind end,pw_fails=0,pw_lock=null,consent_at=now(),consent_v='2026-12',sess=users.sess+1,last_seen=now(),inactive_warned=null returning id,bio,sess,(xmax=0) as fresh`,[p,n,a,lang,gender,await hashPw(q.body.password),ans.marital,ans.polygamy,ans.marriage_kind])).rows[0];
   if(u.fresh){count('signup'); // a new account, not a returning member setting a new password
     count('src_signup:'+(srcTag(q.body.s)||'direct')+':'+gender)} // where they came from and which side they are: counted together, no member id
   setSess(s,u.id,q.body.remember!==false,u.sess);

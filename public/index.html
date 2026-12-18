@@ -827,8 +827,8 @@ $("#details").addEventListener("submit",async e=>{e.preventDefault();const n=$("
  if(!(a>=22&&a<=45)){fieldErr("#age","#e6","N'Daliri is for people aged 22 to 45.");return}
  if($("#pw").value.length<8){fieldErr("#pw","#e6","Choose a password of at least 8 characters.");return}
  $("#e6").textContent="";$("#dgo").disabled=true;
- try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done");pubFlag=true;setAuto(true);let src;try{src=localStorage.getItem("nd_src")||undefined}catch(e){}const r=await api("/api/verify",{phone:$("#ph").value,code:$("#code").value,name:n,age:a,gender:$("#gender").value,password:$("#pw").value,s:src});try{localStorage.removeItem("nd_src")}catch(e){}
-  if(!r.bio){try{await api("/api/details",smq.get())}catch(x){}needAns=null}
+ try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done");pubFlag=true;setAuto(true);let src;try{src=localStorage.getItem("nd_src")||undefined}catch(e){}const r=await api("/api/verify",{phone:$("#ph").value,code:$("#code").value,name:n,age:a,gender:$("#gender").value,password:$("#pw").value,s:src,...smq.get()}); // the two marriage answers travel with the sign-up itself, so they cannot be lost between two requeststry{localStorage.removeItem("nd_src")}catch(e){}
+  needAns=null
   if(r.bio){bio=r.bio;show(n,a)}else photoStep()
  }catch(x){$("#e6").textContent=x.message}
  $("#dgo").disabled=false});

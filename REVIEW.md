@@ -630,8 +630,8 @@ Each role: read its findings in this file, open the code, mark every "fixed" as 
 | 5 | Role 11 Reliability | **Done** (below) |
 | 6 | Role 13 Testing | **Done** (below) |
 | 7 | Role 6 Conversion and retention | **Done** (below) |
-| 8 | Role 5 Growth | **Next** |
-| 9 | Role 8 Language | Not started |
+| 8 | Role 5 Growth | **Done** (below) |
+| 9 | Role 8 Language | **Next** |
 | 10 | Role 12 Performance | Not started |
 | 11 | Role 10 Accessibility | Not started |
 | 12 | Role 9 Brand | Not started |
@@ -841,6 +841,36 @@ Method: ran the whole suite on PostgreSQL 16 (337 passing); read `lib/funnel.js`
 **Noticed outside this role (for the role 3 follow-up, not changed):** when a number that already has an account goes through sign-up again, `routes/auth.js` stamps the member as having accepted notice version `2026-12`, while a brand new member gets `2026-12b`. Check whether that is intended.
 
 **Changed:** `lib/filters.js` (shared `READY`), `lib/matcher.js` and `lib/funnel.js` (use it), `public/admin.html` (new row, caption, wording), `test/e2e/e2e.test.js` and this file.
+
+
+#### Audit: Role 5 Growth (round 21)
+
+Method: ran the whole suite on PostgreSQL 16 (341 passing at the start); read `lib/filters.js` (`srcTag`, `srcList`), `routes/auth.js` (`/api/hello`, sign-up counters), `lib/funnel.js` (Growth part, short side), `public/index.html` (tagged links, invite link, invite prompts) and the page heads.
+
+| # | Claimed | Result in the code |
+|---|---|---|
+| G1 | Fixed: tagged links, first visits and sign-ups counted | **Confirmed.** Only `m` and the tags in `SRC_TAGS` are kept, any other plain short word counts as `other`, anything else is ignored, so the counters cannot be flooded with made-up names (at most 31 names). `/api/hello` is limited per IP and the server trusts one proxy hop (Render), so the limit sees each visitor's own address. |
+| G2 | Fixed: Invite a friend link carries the tag `m` | **Confirmed.** It uses the page's own address (`location.origin`), so it keeps working on a new domain. |
+| G3 | Fixed: the short side is named | **Confirmed**, and correct after the round 21 fix in role 6: it counts only people who can actually be matched (shared `READY` rule). |
+| G4 | Owner: cold start | **Still right.** Not code. |
+| G5 | Decided in round 13: no gate | **Still right.** |
+| G6 | Open: invite prompts only in the menu and on empty lists | **Still right.** The invite card inside a chat is about photos, not about inviting. Left for roles 7 and 9. |
+| G7 | Open: the address | **Still right.** `og:url` and `og:image` are fixed to `ndaliri.onrender.com`, and `SITE_URL` in `.env.example` is read by no code. Decide on your own address first, then this is a small change. |
+| G8, G9 | Closed / decided | **Still right.** |
+
+**New finding**
+
+| # | Finding | Sev | Status |
+|---|---|---|---|
+| G10 | **New members could end up invisible and unmatched without anyone noticing.** The two marriage answers (round 15) were asked on the last sign-up step, but the page saved them in a second request after the account was made, and ignored it if that failed. The server never required them. A member whose second request failed had a profile but was hidden from the People page and from matching. This is also why the short side looked smaller than it was. | High | **Fixed.** The answers now travel inside the sign-up request itself. The server checks them with the same rules as Profile settings (a woman cannot be married, a married man must say customary or Islamic and cannot say "one wife only") **before** the text code is used up, so a member can correct a mistake without asking for a new code. A returning member who sets a new password keeps the answers already saved, and one who never gave them (signed up before round 15) now gets them. |
+
+**Members who signed up before this fix and never answered:** they are still hidden. They see the "Two answers needed" bar the next time they open the app. Members who do not come back stay hidden; the admin page shows how many in "Ready to be matched now" against "Profile written". A text reminder was not built (it costs one text per member; your decision).
+
+**Tests:** `npm test` on PostgreSQL 16: **348 passing** (341 before; 7 new: 3 quick ones in `test/unit/round21.test.js`, 4 in `test/e2e/e2e.test.js`). **Bugs put back once** (all caught): server stops requiring the answers, returning member's saved answers overwritten, page stops sending the answers. The test helper `signUp` now saves the answers through sign-up itself, so every other test also exercises the new path.
+
+**Not tested:** the sign-up page in a real browser (only that the page's script parses and that it sends the answers), tagged links in WhatsApp's own browser, Node 20, Render.
+
+**Changed:** `lib/filters.js` (`marriageAnswers`), `routes/auth.js`, `public/index.html`, `test/e2e/helpers.js`, `test/e2e/e2e.test.js`, `test/unit/round21.test.js` and this file.
 
 
 ---

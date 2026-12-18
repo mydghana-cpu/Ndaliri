@@ -55,8 +55,7 @@ async function signUp({name,age=30,gender,password='correct-horse-1',phone=newPh
   const o=await api('POST','/api/otp',{body:{phone}});if(o.status!==200)throw new Error('otp '+o.status+' '+o.text);
   const m=await waitFor(()=>sms.slice(before).find(x=>/code is (\d{6})/.test(x.message)));
   const code=m.message.match(/code is (\d{6})/)[1];
-  const v=await api('POST','/api/verify',{body:{phone,code,name,age,gender,password,s}});if(v.status!==200)throw new Error('verify '+v.status+' '+v.text);
-  await api('POST','/api/details',{cookie:v.cookie,body:{marital:'single',polygamy:'either'}});
+  const v=await api('POST','/api/verify',{body:{phone,code,name,age,gender,password,s,marital:'single',polygamy:'either'}});if(v.status!==200)throw new Error('verify '+v.status+' '+v.text); // the two marriage answers go in the sign-up request itself
   return{phone,name,cookie:v.cookie,pw:password,e164:'233'+phone.slice(1)}}
 
 module.exports={enabled,URL_,mockServer,smsHandler,aiHandler,sms,aiCalls,setAi:m=>aiMode=m,resetDb,api,setBase,sleep,waitFor,signUp,newPhone};

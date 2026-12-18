@@ -22,3 +22,19 @@ describe('round 21 follow-ups',()=>{
     assert.match(i,/whether you want children and when you hope to marry, with those of others to pick profiles/);
     assert.match(i,/the AI service reads them when it rates a pair/)});
 });
+
+describe('role 5: the two marriage answers at sign-up',()=>{
+  const {marriageAnswers:M}=require('../../lib/filters');
+  test('the shared rule accepts good answers and refuses missing, unknown or contradictory ones',()=>{
+    assert.deepEqual(M('man',{marital:'single',polygamy:'no'}),{marital:'single',polygamy:'no',marriage_kind:null});
+    assert.deepEqual(M('man',{marital:'married',marriage_kind:'customary',polygamy:'yes'}),{marital:'married',polygamy:'yes',marriage_kind:'customary'});
+    assert.deepEqual(M('woman',{marital:'widowed',polygamy:'yes'}),{marital:'widowed',polygamy:'either',marriage_kind:null});
+    for(const [g,b] of [['man',{}],['man',{marital:'single'}],['man',{polygamy:'no'}],['man',{marital:'x',polygamy:'no'}],['man',{marital:'single',polygamy:'x'}],['man',{marital:'married',polygamy:'yes'}],['man',{marital:'married',marriage_kind:'islamic',polygamy:'no'}],['woman',{marital:'married',polygamy:'either'}]])assert.ok(M(g,b).error,JSON.stringify([g,b]));
+    assert.ok(M('man').error)});
+  test('the sign-up page sends the answers inside the sign-up request and no longer relies on a second, silent one',()=>{
+    const i=read('public/index.html');
+    assert.match(i,/\/api\/verify",\{[^}]*\.\.\.smq\.get\(\)\}/);
+    assert.ok(!/if\(!r\.bio\)\{try\{await api\("\/api\/details",smq\.get\(\)\)\}catch/.test(i))});
+  test('the server checks the answers before it uses up the code',()=>{
+    const a=read('routes/auth.js');assert.ok(a.indexOf('marriageAnswers(gender')<a.indexOf('otpTry(p,code,5,true)'))});
+});

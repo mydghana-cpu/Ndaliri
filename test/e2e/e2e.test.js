@@ -71,15 +71,45 @@ describe('sign-up and sign-in',opts,()=>{
     await api('POST','/api/otp',{body:{phone}});
     const m=await waitFor(()=>sms.slice(before).find(x=>/code is/.test(x.message)));const code=m.message.match(/(\d{6})/)[1];
     const wrong=code==='000000'?'111111':'000000';
-    const rs=await Promise.all(Array.from({length:10},()=>api('POST','/api/verify',{body:{phone,code:wrong,name:'Guess',age:30,gender:'man',password:'long-enough-pw'}})));
+    const rs=await Promise.all(Array.from({length:10},()=>api('POST','/api/verify',{body:{phone,code:wrong,name:'Guess',age:30,gender:'man',password:'long-enough-pw',marital:'single',polygamy:'either'}})));
     assert.ok(rs.every(r=>r.status===400||r.status===429));
     assert.ok((await q('select tries from otps where phone=$1',['233'+phone.slice(1)])).rows[0].tries<=5);
-    const good=await api('POST','/api/verify',{body:{phone,code,name:'Guess',age:30,gender:'man',password:'long-enough-pw'}});assert.equal(good.status,400)});
+    const good=await api('POST','/api/verify',{body:{phone,code,name:'Guess',age:30,gender:'man',password:'long-enough-pw',marital:'single',polygamy:'either'}});assert.equal(good.status,400)});
+  // role 5: the two marriage answers are saved and required in the sign-up request itself
+  const start=async(again)=>{const phone=again||H.newPhone(),before=sms.length;await q("update otps set expires=now()-interval '1 second' where phone=$1",['233'+phone.slice(1)]);await q('delete from otp_log');await api('POST','/api/otp',{body:{phone}});const m=await waitFor(()=>sms.slice(before).find(x=>/code is/.test(x.message)));return{phone,code:m.message.match(/(\d{6})/)[1]}};
+  const base={name:'Kofi',age:30,gender:'man',password:'long-enough-pw'};
+  test('a new account is refused without both marriage answers, and the code is not used up',async()=>{
+    const {phone,code}=await start();
+    for(const extra of [{},{marital:'single'},{polygamy:'either'},{marital:'robot',polygamy:'either'}]){
+      const r=await api('POST','/api/verify',{body:{phone,code,...base,...extra}});assert.equal(r.status,400,JSON.stringify(extra));assert.match(r.json.error,/two questions about marriage/)}
+    assert.equal((await q('select count(*)::int n from users where phone=$1',['233'+phone.slice(1)])).rows[0].n,0);
+    const ok=await api('POST','/api/verify',{body:{phone,code,...base,marital:'single',polygamy:'either'}});assert.equal(ok.status,200)}); // the same code still works
+  test('the answers are saved by the sign-up request alone, with no second request',async()=>{
+    const {phone,code}=await start();
+    const r=await api('POST','/api/verify',{body:{phone,code,...base,name:'Solo',marital:'divorced',polygamy:'no'}});assert.equal(r.status,200);
+    const u=(await q('select marital,polygamy,marriage_kind from users where phone=$1',['233'+phone.slice(1)])).rows[0];assert.deepEqual(u,{marital:'divorced',polygamy:'no',marriage_kind:null})});
+  test('sign-up applies the same rules as profile settings for married men and for women',async()=>{
+    let {phone,code}=await start();
+    let r=await api('POST','/api/verify',{body:{phone,code,...base,marital:'married',polygamy:'either'}});assert.equal(r.status,400);assert.match(r.json.error,/customary or Islamic/);
+    r=await api('POST','/api/verify',{body:{phone,code,...base,marital:'married',marriage_kind:'islamic',polygamy:'no'}});assert.equal(r.status,400);assert.match(r.json.error,/one wife only/);
+    r=await api('POST','/api/verify',{body:{phone,code,...base,marital:'married',marriage_kind:'islamic',polygamy:'yes'}});assert.equal(r.status,200);
+    assert.deepEqual((await q('select marital,polygamy,marriage_kind from users where phone=$1',['233'+phone.slice(1)])).rows[0],{marital:'married',polygamy:'yes',marriage_kind:'islamic'});
+    ({phone,code}=await start());
+    r=await api('POST','/api/verify',{body:{phone,code,...base,gender:'woman',marital:'married',polygamy:'no'}});assert.equal(r.status,400);assert.match(r.json.error,/already married/);
+    r=await api('POST','/api/verify',{body:{phone,code,...base,gender:'woman',marital:'single',polygamy:'yes'}});assert.equal(r.status,200);
+    assert.equal((await q('select polygamy from users where phone=$1',['233'+phone.slice(1)])).rows[0].polygamy,'either')}); // a woman cannot "plan" polygamy
+  test('a returning member keeps their saved answers, and one who never gave them now does',async()=>{
+    const a=await start();let r=await api('POST','/api/verify',{body:{phone:a.phone,code:a.code,...base,name:'Keeper',marital:'widowed',polygamy:'either'}});assert.equal(r.status,200);
+    const b=await start(a.phone);r=await api('POST','/api/verify',{body:{phone:a.phone,code:b.code,...base,name:'Keeper',marital:'single',polygamy:'no'}});assert.equal(r.status,200);
+    assert.deepEqual((await q('select marital,polygamy from users where phone=$1',['233'+a.phone.slice(1)])).rows[0],{marital:'widowed',polygamy:'either'}); // not overwritten
+    await q('update users set marital=null,polygamy=null where phone=$1',['233'+a.phone.slice(1)]); // a member from before round 15
+    const c=await start(a.phone);r=await api('POST','/api/verify',{body:{phone:a.phone,code:c.code,...base,name:'Keeper',marital:'separated',polygamy:'either'}});assert.equal(r.status,200);
+    assert.deepEqual((await q('select marital,polygamy from users where phone=$1',['233'+a.phone.slice(1)])).rows[0],{marital:'separated',polygamy:'either'})});
   test('bad sign-up details are refused',async()=>{
     for(const body of [{name:'<b>x</b>'},{name:'Kofi',age:17},{name:'Kofi',age:60},{name:'Kofi',gender:'robot'},{name:'Kofi',password:'short'}]){
       const phone=H.newPhone(),before=sms.length;await api('POST','/api/otp',{body:{phone}});
       const m=await waitFor(()=>sms.slice(before).find(x=>/code is/.test(x.message)));
-      const r=await api('POST','/api/verify',{body:{phone,code:m.message.match(/(\d{6})/)[1],name:'Kofi',age:30,gender:'man',password:'long-enough-pw',...body}});
+      const r=await api('POST','/api/verify',{body:{phone,code:m.message.match(/(\d{6})/)[1],name:'Kofi',age:30,gender:'man',password:'long-enough-pw',marital:'single',polygamy:'either',...body}});
       assert.equal(r.status,400,JSON.stringify(body))}});
   test('a number that is not Ghanaian is refused before any text is sent',async()=>{const n=sms.length;const r=await api('POST','/api/otp',{body:{phone:'+44 7700 900123'}});assert.equal(r.status,400);await sleep(100);assert.equal(sms.length,n)});
   test('the same number cannot ask for a second code within a minute',async()=>{const phone=H.newPhone();assert.equal((await api('POST','/api/otp',{body:{phone}})).status,200);assert.equal((await api('POST','/api/otp',{body:{phone}})).status,429)});
@@ -262,7 +292,7 @@ describe('interest, reports and the team\'s decisions',opts,()=>{
     assert.equal((await q('select count(*)::int n from blocked').then(r=>r.rows[0].n))>=1,true);
     const phone='0'+ph.rows[0].phone.slice(3),before=sms.length;await api('POST','/api/otp',{body:{phone}});
     const m=await waitFor(()=>sms.slice(before).find(x=>/code is/.test(x.message)));
-    const v=await api('POST','/api/verify',{body:{phone,code:m.message.match(/(\d{6})/)[1],name:'Again',age:30,gender:'woman',password:'long-enough-pw'}});assert.equal(v.status,403)});
+    const v=await api('POST','/api/verify',{body:{phone,code:m.message.match(/(\d{6})/)[1],name:'Again',age:30,gender:'woman',password:'long-enough-pw',marital:'single',polygamy:'either'}});assert.equal(v.status,403)});
   test('downloaded data includes the AI ratings and notes',async()=>{
     const e=await api('GET','/api/account/export',{cookie:ama.cookie});assert.equal(e.status,200);const j=JSON.parse(e.text);
     assert.ok(Array.isArray(j.ai_match_ratings_about_you)&&Array.isArray(j.ai_coach_notes_written_for_you));assert.equal(j.account.phone,'+'+ama.e164)});
