@@ -47,7 +47,7 @@ app.get('/api/profiles',lim(60),wrap(async(q,s)=>{const me=uid(q)||0,pg=Math.min
   const more=list.length>PAGE;list=list.slice(0,PAGE);
   // without a signed-in account, send only the short card: never the bio, and never who the AI picked
   // visitors: only the short card. Signed-in members: the card without town and work, which show only on the open profile (/api/profile)
-  if(!u)list=list.slice(0,+E.GUEST_CARDS||30).map(({bio,liked,chat,fit,why,town,religion,work,marital,polygamy,...card})=>card);
+  if(!u)list=list.slice(0,+E.GUEST_CARDS||30).map(({bio,liked,chat,fit,why,religion,marital,polygamy,...card})=>card);
   else list=list.map(({town,work,...card})=>card);
   let note='';
   if(!list.length){const n=(await pool.query('select count(*)::int as c from users where public and not flagged and bio is not null and id<>$1',[me])).rows[0].c;note=n?(want==='woman'?'none-women':'none-men'):'none'}

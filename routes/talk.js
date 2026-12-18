@@ -4,11 +4,12 @@ const {chatBlock,phoneOf}=require('../lib/filters');
 module.exports=function(ctx){
 const {app,signedIn,wrap,pool,waiters,PHOTO_SECS,sealPhoto,openPhoto,lim,mineMatch,ping,wake,person,text,MEET,matchSoon,adminText}=ctx;
 // Milestones: number sharing and "Let's meet" open after enough days and messages from BOTH people. Only counts, never what was said.
+const VOICE_ON=()=>E.VOICE_NOTES==='on'; // voice notes are OFF at launch (owner's decision, round 21); set VOICE_NOTES=on to bring them back
 const journey=async(m,me)=>{const needDays=+(E.CHAT_GATE_DAYS??7),needMsgs=+(E.CHAT_GATE_MSGS??20),other=m.a===me?m.b:m.a;
   const c=(await pool.query('select count(*) filter (where from_id=$2)::int mine,count(*) filter (where from_id=$3)::int theirs from messages where match_id=$1 and kind is null',[m.id,me,other])).rows[0];
   const p=(await pool.query('select a_photo and b_photo as photos,meet_at is not null as met from matches where id=$1',[m.id])).rows[0]||{};
   const days=Math.max(0,Math.floor((Date.now()-new Date(m.connected_at))/86400000));
-  return{voice:Math.min(c.mine,c.theirs)>=Math.ceil(needMsgs/2),days,needDays,needMsgs,mine:c.mine,theirs:c.theirs,photos:!!p.photos,open:!!p.met||(days>=needDays&&c.mine>=needMsgs&&c.theirs>=needMsgs)}};
+  return{voiceOn:VOICE_ON(),voice:VOICE_ON()&&Math.min(c.mine,c.theirs)>=Math.ceil(needMsgs/2),days,needDays,needMsgs,mine:c.mine,theirs:c.theirs,photos:!!p.photos,open:!!p.met||(days>=needDays&&c.mine>=needMsgs&&c.theirs>=needMsgs)}};
 const LOCKED='Not open yet. Keep chatting: the bar beside your chat shows what is left.';
 app.get('/api/talk',signedIn,wrap(async(q,s)=>{
   const m=(await pool.query('select * from matches where id=$1 and (a=$2 or b=$2)',[parseInt(q.query.id,10)||0,q.me])).rows[0];
@@ -41,6 +42,7 @@ app.post('/api/talk',lim(60),signedIn,wrap(async(q,s)=>{
 // and they are deleted with the other messages. Nothing can filter what is said, so the report button matters here.
 const isAudio=b=>b.length>100&&(b.subarray(0,4).toString('hex')==='1a45dfa3'||b.subarray(4,8).toString()==='ftyp'||b.subarray(0,4).toString()==='OggS');
 app.post('/api/talk/voice',lim(20),signedIn,wrap(async(q,s)=>{
+  if(!VOICE_ON())return s.status(404).json({error:'Voice notes are not available.'});
   const m=await mineMatch(q);if(!m||!m.connected_at||m.ended_at||m.reported_at)return s.status(400).json({error:'This chat is closed.'});
   if((await pool.query('select 1 from users where id in($1,$2) and flagged',[m.a,m.b])).rowCount)return s.status(400).json({error:'This chat is closed.'});
   if(!(await journey(m,q.me)).voice)return s.status(403).json({error:LOCKED});
@@ -50,6 +52,7 @@ app.post('/api/talk/voice',lim(20),signedIn,wrap(async(q,s)=>{
   ping(m,q.me).catch(()=>{});wake(m.id);s.json({ok:true});
 }));
 app.get('/api/talk/voice',lim(120),signedIn,wrap(async(q,s)=>{
+  if(!VOICE_ON())return s.status(404).json({error:'Voice notes are not available.'});
   const r=(await pool.query("select x.audio,x.audio_type from messages x join matches m on m.id=x.match_id where x.id=$1 and x.kind='voice' and (m.a=$2 or m.b=$2) and m.ended_at is null and m.reported_at is null",[parseInt(q.query.id,10)||0,q.me])).rows[0];
   if(!r)return s.status(404).json({error:'This voice note is not available.'});
   s.set({'Content-Type':r.audio_type,'Cache-Control':'no-store'}).send(openPhoto(r.audio));

@@ -92,5 +92,5 @@ Safe browser headers; writes from other websites refused; red admin warning for 
 ## Added in round 21
 
 - **Marital status and polygamy view.** Required. A married man also says whether his marriage is customary or Islamic (`users.marriage_kind`). Shown on cards, used as a hard filter in matching, included in "Download my data", deleted with the account. A married man cannot choose "one wife only".
-- **Voice notes.** Saved scrambled (same key as photos), playable only by the two people in the chat, deleted with the chat (30 days) or the account. The team cannot listen to them and they are not checked for numbers or money asks; the report button is the protection. Voice notes do not count towards the 7 days and 20 messages.
+- **Voice notes (OFF at launch; set `VOICE_NOTES=on` to enable).** If switched on: saved scrambled (same key as photos), playable only by the two people in the chat, deleted with the chat (30 days) or the account. The team cannot listen to them and they are not checked for numbers or money asks; the report button is the protection. Voice notes do not count towards the 7 days and 20 messages.
 - **Sponsored dates.** The admin records only which couple is sponsored, who picks the place, and when. Needs both people ID-Confirmed and the admin's call to be ticked first. No payment details are stored.

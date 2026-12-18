@@ -120,11 +120,12 @@ describe('interview and profile',opts,()=>{
   test('town, faith and work are cleaned',async()=>{
     await api('POST','/api/details',{cookie:u.cookie,body:{town:'Tamale',religion:'Christian',work:'Teacher www.x.com'}});
     const r=(await q('select town,religion,work from users where phone=$1',[u.e164])).rows[0];assert.deepEqual(r,{town:'Tamale',religion:'Christian',work:null})});
-  test('profile pages need a signed-in member and never reveal town or work in the list',async()=>{
+  test('profile pages need a signed-in member and never reveal town or work in the member list (visitors see them on the short card)',async()=>{
     const a=await signUp({name:'Reader',gender:'man'});await api('POST','/api/bio',{cookie:a.cookie,body:{bio:'I am a reader who loves a quiet life and faith.'}});
     const seen=await api('GET','/api/profiles',{cookie:a.cookie});assert.equal(seen.status,200);
     const card=seen.json.list.find(x=>x.name==='Writer');assert.ok(card);assert.equal('town' in card,false);assert.equal('work' in card,false);
-    const visitor=await api('GET','/api/profiles');assert.ok(visitor.json.list.every(c=>!('bio' in c)&&!('town' in c)));assert.equal((await api('GET','/api/profile?id='+card.id)).status,401);
+    const visitor=await api('GET','/api/profiles');assert.ok(visitor.json.list.every(c=>!('bio' in c)));const vc=visitor.json.list.find(x=>x.name==='Writer');assert.equal(vc.town,'Tamale'); // visitors see town and work on the short card (owner's decision, round 21), never the bio
+    assert.equal((await api('GET','/api/profile?id='+card.id)).status,401);
     const one=await api('GET','/api/profile?id='+card.id,{cookie:a.cookie});assert.equal(one.json.town,'Tamale')})});
 
 describe('AI matching, chat, and the texts members receive',opts,()=>{
@@ -881,8 +882,9 @@ describe('chat milestones',opts,()=>{
       await api('POST','/api/talk',{cookie:b.cookie,body:{id:m,text:'Hi'}});assert.equal((await share()).status,200);
     }finally{process.env.CHAT_GATE_DAYS='0';process.env.CHAT_GATE_MSGS='0'}})});
 
-describe('voice notes',opts,()=>{
-  test('only the two people in a chat can send and play them, and only real audio',async()=>{
+describe('voice notes (off at launch)',opts,()=>{
+  test('voice is off unless VOICE_NOTES=on; when on, only the two people in a chat can send and play, and only real audio',async()=>{
+    process.env.VOICE_NOTES='on';try{
     const a=await signUp({name:'Talk',gender:'man'}),b=await signUp({name:'Hear',gender:'woman'}),c=await signUp({name:'Other',gender:'man'});
     const id=async u=>(await q('select id from users where phone=$1',[u.e164])).rows[0].id,x=await id(a),y=await id(b);
     const m=(await q("insert into matches(a,b,rating,status,connected_at) values($1,$2,'strong','closed',now()) returning id",[Math.min(x,y),Math.max(x,y)])).rows[0].id;
@@ -890,7 +892,10 @@ describe('voice notes',opts,()=>{
     const good=Buffer.concat([Buffer.from('1a45dfa3','hex'),Buffer.alloc(300,1)]);
     assert.equal((await send(a,Buffer.alloc(300,1))).status,400);assert.equal((await send(c,good)).status,400);assert.equal((await send(a,good)).status,200);
     const v=(await q("select id from messages where match_id=$1 and kind='voice'",[m])).rows[0].id;
-    assert.equal((await api('GET','/api/talk/voice?id='+v,{cookie:b.cookie})).status,200);assert.equal((await api('GET','/api/talk/voice?id='+v,{cookie:c.cookie})).status,404)})});
+    assert.equal((await api('GET','/api/talk/voice?id='+v,{cookie:b.cookie})).status,200);assert.equal((await api('GET','/api/talk/voice?id='+v,{cookie:c.cookie})).status,404);
+    delete process.env.VOICE_NOTES; // back to the launch setting: off
+    assert.equal((await send(a,good)).status,404);assert.equal((await api('GET','/api/talk/voice?id='+v,{cookie:b.cookie})).status,404)
+    }finally{delete process.env.VOICE_NOTES}})});
 
 describe('sponsored dates',opts,()=>{
   test('only couples who agreed to meet, only up to the limit',async()=>{
