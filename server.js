@@ -18,7 +18,7 @@ const {secure,sessionCheck,pool,migrate,snapshot,listen,stopListening,runMatchin
 
 const path=require('path'),{jsonReplies,staticFiles,assetHeaders}=require('./lib/compress');
 const PUB=path.join(__dirname,'public'); // anchored to this file, so the site finds its pages whatever folder it is started from
-const app=express();app.set('trust proxy',1);app.disable('x-powered-by');app.use(secure);app.use(jsonReplies);app.use('/api/photo',express.json({limit:'600kb'}));app.use('/api/idcheck',express.json({limit:'2500kb'}));app.use(express.json({limit:'50kb'}));
+const app=express();app.set('trust proxy',1);app.disable('x-powered-by');app.use(secure);app.use(jsonReplies);app.use('/api/photo',express.json({limit:'600kb'}));app.use('/api/idcheck',express.json({limit:'2500kb'}));app.use('/api/talk/voice',express.json({limit:'1500kb'}));app.use(express.json({limit:'50kb'}));
 // pages, scripts and styles come from memory, already compressed (see lib/compress.js); fonts and pictures get long cache times
 app.use(staticFiles(PUB));app.use(express.static(PUB,{extensions:['html'],setHeaders:assetHeaders}));app.use('/api',sessionCheck);
 ctx.app=app;

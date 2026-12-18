@@ -73,6 +73,8 @@ const ROUTES=[
   "POST /api/talk",
   "POST /api/talk/block",
   "POST /api/talk/meet",
+  "POST /api/talk/voice",
+  "GET /api/talk/voice",
   "POST /api/talk/number",
   "POST /api/talk/photo",
   "POST /api/verify"

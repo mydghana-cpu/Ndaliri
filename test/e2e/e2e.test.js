@@ -879,3 +879,14 @@ describe('chat milestones',opts,()=>{
       await api('POST','/api/talk',{cookie:a.cookie,body:{id:m,text:'Hello'}});assert.equal((await share()).status,403);
       await api('POST','/api/talk',{cookie:b.cookie,body:{id:m,text:'Hi'}});assert.equal((await share()).status,200);
     }finally{process.env.CHAT_GATE_DAYS='0';process.env.CHAT_GATE_MSGS='0'}})});
+
+describe('voice notes',opts,()=>{
+  test('only the two people in a chat can send and play them, and only real audio',async()=>{
+    const a=await signUp({name:'Talk',gender:'man'}),b=await signUp({name:'Hear',gender:'woman'}),c=await signUp({name:'Other',gender:'man'});
+    const id=async u=>(await q('select id from users where phone=$1',[u.e164])).rows[0].id,x=await id(a),y=await id(b);
+    const m=(await q("insert into matches(a,b,rating,status,connected_at) values($1,$2,'strong','closed',now()) returning id",[Math.min(x,y),Math.max(x,y)])).rows[0].id;
+    const send=(u,buf)=>api('POST','/api/talk/voice',{cookie:u.cookie,body:{id:m,audio:'data:audio/webm;codecs=opus;base64,'+buf.toString('base64')}});
+    const good=Buffer.concat([Buffer.from('1a45dfa3','hex'),Buffer.alloc(300,1)]);
+    assert.equal((await send(a,Buffer.alloc(300,1))).status,400);assert.equal((await send(c,good)).status,400);assert.equal((await send(a,good)).status,200);
+    const v=(await q("select id from messages where match_id=$1 and kind='voice'",[m])).rows[0].id;
+    assert.equal((await api('GET','/api/talk/voice?id='+v,{cookie:b.cookie})).status,200);assert.equal((await api('GET','/api/talk/voice?id='+v,{cookie:c.cookie})).status,404)})});

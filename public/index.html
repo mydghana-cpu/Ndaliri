@@ -294,6 +294,10 @@ input,select,textarea,.filter button,.lspeed{border-color:var(--edge)}
 .jsheet ol{list-style:none;margin:0 0 12px;padding:0}.jsheet li{position:relative;padding:0 0 14px 30px}.jsheet li small{display:block;color:var(--muted)}
 .jsheet li::before{content:"";position:absolute;left:0;top:3px;width:14px;height:14px;border-radius:50%;border:2px solid var(--edge)}.jsheet li.on::before{background:var(--accent);border-color:var(--accent)}
 .jsheet li::after{content:"";position:absolute;left:8px;top:23px;bottom:2px;width:2px;background:var(--line)}.jsheet li:last-child::after{display:none}.jsheet .btn{width:100%}
+.set{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 12px}.set h3{margin:0 0 8px}.set p{margin:0 0 12px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;align-items:end;margin:0 0 12px}.fgrid>div{min-width:0}.fgrid label{display:block;margin:0 0 4px}.fgrid input,.fgrid select{width:100%;box-sizing:border-box;margin:0;min-height:48px}
+.mic{flex:none;width:48px;height:48px;border-radius:50%;border:1.5px solid var(--line);background:var(--surface);color:var(--text);font-size:1.2rem;cursor:pointer}.mic.live{background:var(--danger);color:var(--bg)}
+.vplay{border:0;background:none;color:inherit;font:600 1rem Figtree,system-ui,sans-serif;cursor:pointer;min-height:40px}
 </style>
 </head>
 <body>
@@ -408,24 +412,29 @@ input,select,textarea,.filter button,.lspeed{border-color:var(--edge)}
 <p class="err" id="e5" role="alert"></p>
 <button class="more small" id="setbtn" type="button" aria-expanded="false" aria-controls="settings">Profile settings</button>
 <div id="settings" hidden>
-<p style="margin:8px 0">Your photo stays private until you both swap.</p>
+<section class="set"><h3>Your photo</h3><p>Your photo stays private until you both swap.</p>
 <div id="setphoto" style="margin-bottom:24px"></div>
+</section>
+<section class="set"><h3>About you</h3>
 <p style="margin:8px 0">Your card tags. <strong>Marital status and polygamy are required.</strong></p>
-<div class="row">
+<div class="fgrid">
 <div><label for="dmarital">Marital status (shown to members)</label><select id="dmarital"><option value="">Choose</option><option value="single">Single</option><option value="divorced">Divorced</option><option value="separated">Separated</option><option value="widowed">Widowed</option><option value="married">Married man (customary or Islamic)</option></select></div>
 <div><label for="dpoly">Polygamy (shown to members)</label><select id="dpoly"><option value="">Choose</option><option value="no">No, one wife only</option><option value="either">Open to it</option><option value="yes">I am a man and plan more than one wife</option></select></div>
 </div>
 <p class="muted" style="font-size:.85rem">Religion is sensitive. Add it only if you want members to see it.</p>
-<div class="row">
+<div class="fgrid">
 <div><label for="dtown">Town (optional)</label><input id="dtown" maxlength="30" placeholder="Tamale"></div>
 <div><label for="dreligion">Religion (optional)</label><select id="dreligion"><option value="">Prefer not to say</option><option>Muslim</option><option>Christian</option><option>Traditional</option><option>Other</option></select></div>
 <div><label for="dwork">Work (optional)</label><input id="dwork" maxlength="30" placeholder="Teacher"></div>
 </div>
+</section>
+<section class="set"><h3>Only for matching</h3>
 <p style="margin:16px 0 8px">Private, optional. Used only for matching.</p>
-<div class="row">
+<div class="fgrid">
 <div><label for="dkids">Do you want children? (optional)</label><select id="dkids"><option value="">Prefer not to say</option><option value="yes">Yes</option><option value="no">No</option><option value="open">Open to it</option></select></div>
 <div><label for="dwhen">Ready to marry (optional)</label><select id="dwhen"><option value="">Prefer not to say</option><option value="this_year">This year</option><option value="soon">In 1 to 2 years</option><option value="later">Later</option></select></div>
 </div>
+</section>
 <div class="actions" style="margin-bottom:24px"><button class="btn alt" id="dsave" type="button">Save</button><span id="dmsg" role="status"></span></div>
 <p style="margin:0 0 16px"><button class="more danger" type="button" data-delete>Delete my account</button></p>
 <div class="actions"><button class="btn" id="play" type="button">Listen</button><button class="btn alt" id="edit" type="button">Edit</button><button class="btn alt" id="more" type="button">Answer more questions</button><button class="btn alt" id="redo" type="button">Redo interview</button></div>
@@ -456,7 +465,7 @@ input,select,textarea,.filter button,.lspeed{border-color:var(--edge)}
 <dialog id="badgeinfo" aria-label="What Confirmed means"><button type="button" class="ic" data-close aria-label="Close">&times;</button><h3 style="margin-top:0">&#10003; Confirmed</h3><p>Our team checked this person's Ghana Card against their name and photo. We delete the ID images as soon as we decide.</p><p>It means the person is who they say they are. It is not a promise about how they will behave, so keep meeting safely: daytime, public place, tell someone.</p></dialog>
 <dialog id="notices" aria-label="Notice"><button type="button" class="ic" data-close aria-label="Close">&times;</button>
 <details id="n0" class="fcard2 ncard"><summary>Privacy</summary>
-<p><strong>What we keep.</strong> Your first name, age, whether you are a man or a woman, your phone number, a password your marital status and view on polygamy if you give them, and the profile written from your interview. Your password is stored in scrambled form, never as readable text. Town, religion, work, whether you want children and when you hope to marry are all optional. We never show the last two on your card. We use them only to avoid suggesting people who clearly want something different. Religion is sensitive personal information. We keep it only if you add it. It shows as a tag on your card, and you can remove it any time under Profile settings. A photo is optional.</p>
+<p><strong>What we keep.</strong> Your first name, age, whether you are a man or a woman, your phone number, a password your marital status and view on polygamy if you give them, any voice notes you send, and the profile written from your interview. Your password is stored in scrambled form, never as readable text. Town, religion, work, whether you want children and when you hope to marry are all optional. We never show the last two on your card. We use them only to avoid suggesting people who clearly want something different. Religion is sensitive personal information. We keep it only if you add it. It shows as a tag on your card, and you can remove it any time under Profile settings. A photo is optional.</p>
 <p><strong>Who sees what.</strong> Your profile is shown to others by default so that you can be seen and matched. You can hide it, or pause it, from the menu at any time. Visitors see only your first name, age, man or woman and headline. Signed-in members also see your town, religion and work tags. Signed-in members also see your bio. Your phone number is never shown to visitors. A match gets it only if you both tap "Let's meet". Or you can choose "Share my number" in your chat, which sends it straight away, even if they have not shared theirs. Your photo is never on your profile: a person you are chatting with sees it only after you both choose to share, and either of you can hide it again. The chat shows the photo clean, and a copy saved to a device is stamped with the saver's name. We make it hard to keep a photo, but we cannot make it impossible. No website can stop a screenshot, or a picture of the screen taken with another phone. Only share a photo with someone you trust.</p>
 <p><strong>Reports.</strong> If you report someone, you choose what kind of problem it is (asked for money, fake profile, rude or threatening, married, or something else) and can add words. The chat ends and you will not see each other again. Our team reads the report, urgent ones first, and decides what to do. Nobody is paused automatically.</p>
 <p><strong>The N'Daliri team.</strong> We can see your details, who you say you are interested in, and your requests for help. We are told when two people agree to meet or both share their numbers, so we can follow up. Our team cannot read your chats on the admin page. Everything the team does to a member on the admin page is written in a log. If your account is paused, or you think we got something wrong, use "Contact us about my account" in the menu. We reply within 2 working days.</p>
@@ -535,7 +544,7 @@ function chatView(box,m){
  const jr=document.createElement("div");jr.className="jrow";list.before(jr);const rail=document.createElement("button");rail.type="button";rail.className="jrail";jr.append(list,rail);
  const jd=document.createElement("dialog");jd.className="jsheet";jd.setAttribute("aria-label","Your journey");w.append(jd);
  const paintJourney=j=>{const both=Math.min(j.mine,j.theirs),f=(a,b)=>b?Math.min(1,a/b):1,half=Math.ceil(j.needMsgs/2);
-  const steps=[["You matched","Say hello.",1],["Getting to know",half+" messages each",f(both,half)],["Taking time",j.needDays+" days of chatting",f(j.days,j.needDays)],["Real conversation",j.needMsgs+" messages each",f(both,j.needMsgs)],["Ready to meet","Numbers and Let\u2019s meet open",j.open?1:0]];
+  const steps=[["You matched","Say hello.",1],["Getting to know",half+" messages each opens voice notes",f(both,half)],["Taking time",j.needDays+" days of chatting",f(j.days,j.needDays)],["Real conversation",j.needMsgs+" messages each",f(both,j.needMsgs)],["Ready to meet","Numbers and Let\u2019s meet open",j.open?1:0]];
   const done=steps.filter(x=>x[2]>=1).length,pct=j.open?100:Math.round((f(j.days,j.needDays)+f(both,j.needMsgs))*45);
   rail.textContent="";rail.setAttribute("aria-label","Your journey: "+done+" of 5 steps. Tap for details.");
   const tr=document.createElement("span");tr.className="jtrack";const fill=document.createElement("i");fill.style.height=pct+"%";tr.append(fill);
@@ -544,8 +553,22 @@ function chatView(box,m){
   steps.forEach(x=>{const li=document.createElement("li");if(x[2]>=1)li.className="on";const t=document.createElement("strong");t.textContent=x[0];const sm=document.createElement("small");sm.textContent=x[1];li.append(t,sm);ol.append(li)});
   const n=document.createElement("p");n.textContent="Day "+j.days+". You sent "+j.mine+", "+m.name+" sent "+j.theirs+"."+(j.photos?" Photos swapped.":"")+" Time helps, but it does not prove someone is honest. Never send money.";
   const x=document.createElement("button");x.type="button";x.className="btn";x.textContent="Back to chat";x.onclick=()=>jd.close();jd.append(h,ol,n,x);
-  shr.hidden=!j.open||!!m.phone;meet.hidden=!j.open||!!m.phone};
+  mic.hidden=!j.voice;shr.hidden=!j.open||!!m.phone;meet.hidden=!j.open||!!m.phone};
  rail.onclick=()=>jd.showModal();
+ // Voice notes: tap the microphone to record, tap again to send. 60 seconds at most.
+ const mic=document.createElement("button");mic.type="button";mic.className="mic";mic.textContent="\uD83C\uDFA4";mic.hidden=true;mic.setAttribute("aria-label","Record a voice note");row.prepend(mic);
+ const drop=document.createElement("button");drop.type="button";drop.className="more";drop.textContent="Cancel recording";drop.hidden=true;row.after(drop);
+ let rec=null;const idle=()=>{rec=null;mic.textContent="\uD83C\uDFA4";mic.classList.remove("live");mic.setAttribute("aria-label","Record a voice note");drop.hidden=true};
+ const halt=send=>{if(!rec)return;rec.send=send;if(rec.state!=="inactive")rec.stop()};
+ drop.onclick=()=>halt(false);
+ mic.onclick=async()=>{if(rec)return halt(true);err.textContent="";mic.disabled=true;
+  try{const st=await navigator.mediaDevices.getUserMedia({audio:true}),r=new MediaRecorder(st,{audioBitsPerSecond:24000}),parts=[];
+   r.ondataavailable=e=>parts.push(e.data);
+   const t=setTimeout(()=>{if(rec===r)halt(true)},60000),watch=setInterval(()=>{if(!document.body.contains(list)&&rec===r)halt(false)},500);
+   r.onstop=()=>{clearTimeout(t);clearInterval(watch);st.getTracks().forEach(k=>k.stop());const send=r.send;idle();if(!send)return;
+    const f=new FileReader();f.onload=async()=>{try{await api("/api/talk/voice",{id:m.id,audio:f.result});await poll()}catch(x){err.textContent=x.message}};f.readAsDataURL(new Blob(parts,{type:r.mimeType}))};
+   rec=r;r.start();mic.textContent="\u25A0";mic.classList.add("live");mic.setAttribute("aria-label","Stop and send");drop.hidden=false}
+  catch(e){err.textContent="Allow the microphone to record a voice note."}mic.disabled=false};
  let last=0,dead=false,day="";const photoMsg={mine:null,theirs:null};let curP=null,theirImg=null,myImg=null;
  q(".back").onclick=()=>{stopSpeech();location.hash="#chats"};
  const shut=()=>{const had=menu.contains(document.activeElement);menu.hidden=true;dots.setAttribute("aria-expanded","false");if(had)dots.focus()};
@@ -580,6 +603,7 @@ function chatView(box,m){
    const b=document.createElement("div");b.className="cm "+(x.mine?"me":x.med?"med":"them");
    if(x.kind==="photo"){const side=x.mine?"mine":"theirs";if(photoMsg[side])photoMsg[side].remove();photoMsg[side]=b;b.className="cm photo "+(x.mine?"me":"them");const pb=document.createElement("div");pb.className="pbody";b.append(pb)}
    else if(x.kind==="number"){if(x.mine)b.textContent="You shared your number: "+x.body;else{b.append(m.name+"'s number: ");const a=document.createElement("a");a.href="tel:"+x.body;a.textContent=x.body;a.style.color="inherit";b.append(a)}}
+   else if(x.kind==="voice"){const p=document.createElement("button");p.type="button";p.className="vplay";p.textContent="\u25B6 Voice note";p.onclick=async()=>{p.disabled=true;try{const r=await fetch("/api/talk/voice?id="+x.id);if(!r.ok)throw 0;const a=document.createElement("audio");a.controls=true;a.src=URL.createObjectURL(await r.blob());p.replaceWith(a);a.play().catch(()=>{})}catch(e){p.disabled=false;err.textContent="The voice note could not be played."}};b.append(p)}
    else b.textContent=x.body;
    if(!x.med){const s=document.createElement("span");s.className="meta";s.textContent=hm(at);if(x.mine){const k=document.createElement("span");k.className="tick";k.dataset.at=x.at;tickSet(k,false);s.append(k)}b.append(s)}
    if(!x.med){const who=document.createElement("span");who.className="sr";who.textContent=x.mine?"You: ":m.name+": ";b.prepend(who)}
