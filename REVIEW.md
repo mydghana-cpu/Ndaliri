@@ -13,7 +13,7 @@ For each role: (1) review as that expert and write the findings with a severity;
 | 3 | Data protection officer (Act 843) | **Done** (round 1); **re-audited in round 21**: D1 to D4, D6 confirmed, D10 fixed; D5, D7 open; D9 is the owner's decision; lawyer to confirm | D1 to D14 |
 | 4 | Product manager | **Done** (round 13); M6, M7 are the owner's decisions, M8 waits for role 15 | M1 to M12, Round 13, `PRODUCT.md` |
 | 5 | Growth / marketplace strategist | **Done** (round 7); G4, G5, G6, G7 open | G1 to G9, Round 7 |
-| 6 | Conversion and retention analyst | **Done** (round 6); C7, C8 open | C1 to C8, Round 6 |
+| 6 | Conversion and retention analyst | **Done** (round 6); **re-audited in round 21**: C1 to C6 confirmed, C9 ("ready" counted wrongly) fixed, C10, C11 got tests; C7, C8, C12, C13 open | C1 to C13, Round 6 |
 | 7 | UX researcher | **Done as far as code reading can go** (round 12); U4 to U7 need real users, run `UX-TEST.md` | U1 to U9, Round 12 |
 | 8 | Localization and language | **Done** (round 8): English only, decided; L8 open | L1 to L9, Round 8 |
 | 9 | Brand and copywriter | **Done** (round 11); B6, B15 are the owner's | B1 to B16, Round 11 |
@@ -43,7 +43,7 @@ For each role: (1) review as that expert and write the findings with a severity;
 - **Lawyer:** D3, D4, D5, D6 and the notice wording; the two new profile answers (round 4).
 
 ## Current state of the code
-Test run: `npm test` = **312 tests**, all passing on PostgreSQL 16 in round 21 (the database ones are skipped without `TEST_DATABASE_URL`). Code layout: `server.js` (about 60 lines, wiring only), `lib/` (shared code, now including `compress.js`), `routes/` (one file per area); see README. Never tested: the real AI and Arkesel services, a real phone or a real screen reader (TalkBack, VoiceOver), Render, Node 20. Browser check (by hand, not in `npm test`): `test/a11y/`, see its README; it was run in round 13 in real Chromium: **64 checks passed** (not re-run in round 14: only the admin page changed, which it does not cover; I looked at the admin page by hand, see Round 14). Latest zip: `Ndaliri-round21-role3.zip`. The writing rules are in `BRAND.md`; the script for watching real users is `UX-TEST.md`; what we are aiming at and how we know is `PRODUCT.md`; how to run the site day to day is `OPERATIONS.md`.
+Test run: `npm test` = **341 tests**, all passing on PostgreSQL 16 in round 21 (179 quick ones need no database; the rest are skipped without `TEST_DATABASE_URL`). Code layout: `server.js` (about 60 lines, wiring only), `lib/` (shared code, now including `compress.js`), `routes/` (one file per area); see README. Never tested: the real AI and Arkesel services, a real phone or a real screen reader (TalkBack, VoiceOver), Render, Node 20. Browser check (by hand, not in `npm test`): `test/a11y/`, see its README; it was run in round 13 in real Chromium: **64 checks passed** (not re-run in round 14: only the admin page changed, which it does not cover; I looked at the admin page by hand, see Round 14). Latest zip: `Ndaliri-round21-role3.zip`. The writing rules are in `BRAND.md`; the script for watching real users is `UX-TEST.md`; what we are aiming at and how we know is `PRODUCT.md`; how to run the site day to day is `OPERATIONS.md`.
 
 ---
 
@@ -629,8 +629,8 @@ Each role: read its findings in this file, open the code, mark every "fixed" as 
 | 4 | Role 14 AI quality | **Done** (below) |
 | 5 | Role 11 Reliability | **Done** (below) |
 | 6 | Role 13 Testing | **Done** (below) |
-| 7 | Role 6 Conversion and retention | **Next** |
-| 8 | Role 5 Growth | Not started |
+| 7 | Role 6 Conversion and retention | **Done** (below) |
+| 8 | Role 5 Growth | **Next** |
 | 9 | Role 8 Language | Not started |
 | 10 | Role 12 Performance | Not started |
 | 11 | Role 10 Accessibility | Not started |
@@ -808,6 +808,40 @@ Method: ran the whole suite on PostgreSQL 16 (329 passing) and again with no dat
 **Not tested:** the GitHub workflow itself, Node 20, a real browser, Render, the real text and AI services (all tests use pretend ones).
 
 **Changed:** `test/e2e/e2e.test.js` and this file. No site code changed.
+
+#### Audit: Role 6 Conversion and retention (round 21)
+
+Method: ran the whole suite on PostgreSQL 16 (337 passing); read `lib/funnel.js`, every place a counter or a time is written (`routes/auth.js`, `routes/matches.js`, `routes/talk.js`, `routes/profiles.js`, `routes/account.js`, `lib/matcher.js`) and the panel code in `public/admin.html`; checked each claim against the tests that guard it; fixed what was wrong; put bugs back one at a time to prove the new tests can fail.
+
+| # | Claimed | Result in the code |
+|---|---|---|
+| C1 | Fixed: funnel panel, men and women apart | **Confirmed**, and tested step by step. One step was added in this audit (see C9). |
+| C2 | Fixed: daily counters (looked at cards, codes texted, new accounts, deleted) | **Confirmed.** Two wording limits, see C12. |
+| C3 | Fixed: members who came back, and a daily reading of the site | **Confirmed**, with a limit on how exact "came back" is, see C10. The daily reading runs once a day in the daytime run and a second reading replaces the first (tested). |
+| C4 | Fixed: waiting list and wait to first proposal | **Partly, now fixed.** The numbers were right for the old rules, but the page still used the rule from before round 15. See C9. |
+| C5 | Fixed: time of each answer, no versus no answer | **Confirmed.** A yes and a no both stamp the member's own answer time (`routes/matches.js`); the 7-day timeout is the only writer of "no answer". |
+| C6 | Fixed: first message and number swap kept after messages are deleted | **Confirmed.** Stamped once per person in `routes/talk.js`; the tests delete the messages and the stamps stay. |
+| C7 | Open, by design: deleted members vanish from the figures | **Still right.** The "Left" column is the only trace. |
+| C8 | Open: "seen" is only a day, no first-profile time | **Still right, and now exact.** `last_seen` moves at most once a day (opening the app) or when someone signs in. First-profile time is still overwritten when the interview is redone. |
+
+**New findings**
+
+| # | Finding | Sev | Status |
+|---|---|---|---|
+| C9 | **The admin page counted people as "ready to be matched" who could not be matched.** Since round 15 a member must answer two questions (marital status and polygamy) before matching. The matcher and the daily reading used that rule, but "Waiting for a first proposal" and the "which side is short" count still used the old one. Every member who had a profile but had not yet answered the two questions looked like someone the site was failing to match. That would send you to recruit the wrong side. | Medium | **Fixed.** One shared rule `READY` in `lib/filters.js`, used by the matcher, the funnel, the waiting list, the supply count and the daily reading. New funnel row "Ready to be matched now", so you can see how many profile-writers are stuck on the two questions. 2 new tests; put back three ways, all caught. |
+| C10 | **Nothing tested that "seen" is recorded.** The come-back figures depend on `last_seen`, but the cohort test wrote that column directly. If opening the app stopped recording it, the panel would show nobody coming back and no test would fail. | Medium | **Fixed: 1 new test** (a second visit within a day does not move it; a visit after a day does; coming back clears an inactivity warning; a visitor without a sign-in changes nothing; signing in with a password counts). Put back two ways, both caught. **Accuracy:** because it moves at most once a day, "came back after a day / a week" can be off by up to one day for a member whose visits fall just either side of the line. Accepted at 20 to 200 members; a daily activity counter would remove it (C8). |
+| C11 | **The 12-month unused-account clean-up had no test.** It warns after 11 months and deletes after 12 months plus 30 days since the warning, using the same `last_seen`. A mistake here deletes members who are still active. | Medium | **Fixed: 1 new test** (deleted only when unseen over 12 months and warned over 30 days ago; not deleted when warned 10 days ago, never warned, or seen two days ago with an old warning; the deletion is written to the admin log). Put back two ways, both caught. **Not tested:** the warning text itself, because it is only sent between 08:00 and 20:00 in the daytime run. |
+| C12 | **Two figures mean slightly less than their names.** "Looked at cards" counts each time the cards were opened, not different people. "Codes per new member" includes codes sent to returning members who set a new password. | Low | **Accepted; wording on the admin page now says so.** |
+| C13 | **The funnel stops at "going well".** It has no step for the ID check (Confirmed badge) or for sponsored dates, which are new since round 6. | Low | **Open.** Add them when the first sponsored dates are run, so there is something to count. |
+
+**Tests:** `npm test` on PostgreSQL 16: **341 passing** (337 before; 4 new, all in `test/e2e/e2e.test.js`). Without a database the 179 quick tests pass. **Old bugs put back once** (all caught): waiting list on the old rule; supply count on the old rule; the new funnel row counting the wrong thing; coming back no longer clears the warning; every visit moves `last_seen`; the clean-up ignoring `last_seen`; the clean-up ignoring the 30-day wait. The two new "ready" tests had to be written to add and remove only their own members, because the tests in this group share one database (Q8).
+
+**Not tested:** the panel in a real browser (only that the page's script parses; the new row and the wording change were not seen on screen), the warning text for unused accounts, Node 20, Render, the real text and AI services.
+
+**Noticed outside this role (for the role 3 follow-up, not changed):** when a number that already has an account goes through sign-up again, `routes/auth.js` stamps the member as having accepted notice version `2026-12`, while a brand new member gets `2026-12b`. Check whether that is intended.
+
+**Changed:** `lib/filters.js` (shared `READY`), `lib/matcher.js` and `lib/funnel.js` (use it), `public/admin.html` (new row, caption, wording), `test/e2e/e2e.test.js` and this file.
+
 
 ---
 

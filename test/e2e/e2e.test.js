@@ -589,6 +589,26 @@ describe('funnel, retention and daily counters (role 6)',opts,()=>{
     const w=(await funnel(0)).waiting;
     assert.equal(w.man.n,2);assert.equal(w.man.under3,1);assert.equal(w.man.over7,1);assert.equal(w.woman.n,1);assert.equal(w.woman.over7,1);assert.ok(w.man.medianDays>0);
     await q('update users set matching=false where id=$1',[fresh]);assert.equal((await funnel(0)).waiting.man.n,1,'someone who switched matching off is not waiting')});
+  test('a member who has not answered the two marriage questions cannot be matched, so is not waiting, not \"ready\", and shows as a drop-off (C9)',async()=>{
+    const n=x=>x?x.n:0,b=await funnel(0);
+    const ok=await seedUser({name:'Answered',gender:'man'}),no=await seedUser({name:'NotAnswered',gender:'man'}),half=await seedUser({name:'HalfAnswered',gender:'woman'});
+    await q('update users set marital=null,polygamy=null where id=$1',[no]);await q('update users set polygamy=null where id=$1',[half]);
+    const f=await funnel(0);
+    assert.equal(n(f.waiting.man)-n(b.waiting.man),1,'only the man who answered both is waiting');assert.equal(n(f.waiting.woman)-n(b.waiting.woman),0,'one unanswered question is enough to be left out');
+    assert.equal(f.growth.supply.ready.man-b.growth.supply.ready.man,1);assert.equal(f.growth.supply.ready.woman-b.growth.supply.ready.woman,0);
+    assert.equal(f.members.all.profile-b.members.all.profile,3);assert.equal(f.members.all.ready-b.members.all.ready,1,'three wrote a profile, one can be matched');assert.equal(f.members.man.ready-b.members.man.ready,1);assert.equal(f.members.woman.ready-b.members.woman.ready,0);
+    await q("update users set marital='single',polygamy='either' where id=any($1)",[[no,half]]);
+    const g=await funnel(0);assert.equal(n(g.waiting.man)-n(b.waiting.man),2);assert.equal(n(g.waiting.woman)-n(b.waiting.woman),1);assert.equal(g.members.all.ready-b.members.all.ready,3,'once they answer they are counted');
+    await q('delete from users where id=any($1)',[[ok,no,half]])});
+  test('the funnel step, the supply count and the daily reading all use the matcher\'s rule for \"ready\"',async()=>{
+    const b=await funnel(0);
+    const ids=[await seedUser({name:'ReadyMan',gender:'man'}),await seedUser({name:'PausedWoman',gender:'woman'}),await seedUser({name:'FlaggedMan',gender:'man',flagged:true}),await seedUser({name:'NoBio',gender:'woman',bio:null})];
+    await q('update users set matching=false where id=$1',[ids[1]]);
+    await app.snapshot();const f=await funnel(0);
+    assert.equal(f.members.all.ready-b.members.all.ready,1);assert.equal(f.growth.supply.ready.man-b.growth.supply.ready.man,1);assert.equal(f.growth.supply.ready.woman-b.growth.supply.ready.woman,0);
+    const day=async k=>(await q("select n from daily_counts where k=$1 and day=current_date",[k])).rows[0].n;
+    assert.equal(await day('ready_men'),f.growth.supply.ready.man,'the weekly table and the growth panel give the same number');assert.equal(await day('ready_women'),f.growth.supply.ready.woman);
+    await q('delete from users where id=any($1)',[ids])});
   test('the period limits the members counted',async()=>{
     assert.equal((await funnel(7)).members.all.signed_up,6+1+0,'six members and NewMan joined in the last 7 days');   // OldMan and OldWoman are 10 days old
     assert.equal((await funnel(0)).members.all.signed_up,9);
@@ -614,6 +634,29 @@ describe('funnel, retention and daily counters (role 6)',opts,()=>{
     assert.equal(r.members,total);assert.equal(r.men+r.women,total);assert.ok(r.active7>=1&&r.active30>=r.active7);assert.ok(r.ready_men>=0&&r.ready_women>=0);
     await app.snapshot();assert.deepEqual(await read(),r,'running it twice does not double anything');
     const wk=(await funnel(0)).weeks[0];assert.equal(wk.members,total);assert.ok(wk.codes>=2&&wk.signups>=1&&wk.deleted>=1&&wk.guests>=1)});
+  test('opening the app records that a member is back, at most once a day, and clears an inactivity warning; signing in counts too (C8)',async()=>{
+    const u=await signUp({name:'Visitor',gender:'man'}),id=await idOf(u.phone);
+    const seen=async()=>(await q('select extract(epoch from now()-last_seen)::int age,inactive_warned w from users where id=$1',[id])).rows[0];
+    await q("update users set last_seen=now()-interval '2 hours' where id=$1",[id]);await api('GET','/api/me',{cookie:u.cookie});
+    assert.ok((await seen()).age>7000,'a second visit within a day does not move it');
+    await q("update users set last_seen=now()-interval '2 days' where id=$1",[id]);await api('GET','/api/me',{cookie:u.cookie});
+    assert.ok((await seen()).age<60,'a visit after more than a day does');
+    await q("update users set last_seen=now()-interval '2 hours',inactive_warned=now()-interval '3 days' where id=$1",[id]);await api('GET','/api/me',{cookie:u.cookie});
+    assert.equal((await seen()).w,null,'coming back clears the warning even within a day');
+    await q("update users set last_seen=now()-interval '3 days' where id=$1",[id]);await api('GET','/api/me');
+    assert.ok((await seen()).age>250000,'a visitor who is not signed in changes nothing');
+    assert.equal((await api('POST','/api/signin',{body:{phone:u.phone,password:u.pw}})).status,200);
+    assert.ok((await seen()).age<60,'signing in with the password also counts');
+    await q('delete from users where id=$1',[id])});
+  test('unused accounts: only someone unseen for over 12 months and warned over 30 days ago is deleted (C8)',async()=>{
+    const mk=async(name,seen,warned)=>{const id=await seedUser({name,gender:'man'});await q('update users set last_seen=now()-$2::interval,inactive_warned=now()-$3::interval where id=$1',[id,seen,warned]);return id};
+    const gone=await mk('UnusedGone','400 days','31 days'),soon=await mk('UnusedSoon','400 days','10 days'),never=await mk('UnusedNever','400 days',null),back=await mk('UnusedBack','2 days','40 days');
+    const here=async id=>(await q('select 1 from users where id=$1',[id])).rowCount===1;
+    await app.retention();
+    assert.equal(await here(gone),false,'unseen 13 months and warned 31 days ago: deleted');assert.equal(await here(soon),true,'warned only 10 days ago: still has time');
+    assert.equal(await here(never),true,'never warned: warned first, not deleted');assert.equal(await here(back),true,'seen two days ago: a stale warning does not delete anyone');
+    assert.equal((await q("select count(*)::int n from audit where action='inactive:deleted' and target=$1",[String(gone)])).rows[0].n,1,'the deletion is written to the admin log');
+    await q('delete from users where id=any($1)',[[soon,never,back]])});
   test('counters older than about 13 months are cleaned up; the start-of-tracking mark stays',async()=>{
     await q("insert into daily_counts(day,k,n) values(current_date-500,'code_sent',5)");
     await app.retention();
@@ -634,7 +677,7 @@ describe('growth: link tags, supply read (role 5)',opts,()=>{
   const hello=s=>api('POST','/api/hello',{body:{s}});
   const BIO='I am a gentle, hardworking person who loves family, faith and cooking.';
   const L='abcdefghijklmnop';
-  const member=async(name,gender)=>{const u=await signUp({name,gender,age:30});await api('POST','/api/bio',{cookie:u.cookie,body:{bio:BIO}});return u};
+  const member=async(name,gender)=>{const u=await signUp({name,gender,age:30});await api('POST','/api/bio',{cookie:u.cookie,body:{bio:BIO}});await q("update users set marital='single',polygamy='either' where phone=$1",[u.e164]);return u}; // ready to be matched: the two marriage questions are answered
   before(async()=>{await q('truncate users cascade');await q("delete from daily_counts where k<>'tracking_started'")});
 
   test('a tagged link is counted; an unlisted tag goes to "other"; junk is ignored',async()=>{
