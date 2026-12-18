@@ -1,6 +1,6 @@
 # N'Daliri review: STATUS BOARD (read this first)
 
-*Last updated: 18 December 2026, after Round 25 (UI build plan, step 3). Roles 1 to 16 finished in rounds 1 to 14; round 15 and role 17 (UI) in rounds 15 to 18. Round 21 is the final line-by-line audit, one role per chat turn: see "Round 21 audit tracker" below. Any new chat: read this board, then the round sections below, before doing anything. When you finish a role, update this board, add a round section, and bump the test count.*
+*Last updated: 18 December 2026, after Round 26 (UI build plan, step 4). Roles 1 to 16 finished in rounds 1 to 14; round 15 and role 17 (UI) in rounds 15 to 18. Round 21 is the final line-by-line audit, one role per chat turn: see "Round 21 audit tracker" below. Any new chat: read this board, then the round sections below, before doing anything. When you finish a role, update this board, add a round section, and bump the test count.*
 
 ## How the work is done
 For each role: (1) review as that expert and write the findings with a severity; (2) build the fixes; (3) test against a real PostgreSQL (`TEST_DATABASE_URL`, see README), and put an old bug back once to confirm the tests can fail; (4) record what was **not** tested; (5) update this file and the zip. Anything marked **Lawyer** needs a Ghanaian lawyer. Anything marked **You** needs the owner, not code.
@@ -43,7 +43,7 @@ For each role: (1) review as that expert and write the findings with a severity;
 - **Lawyer:** D3, D4, D5, D6 and the notice wording; the two new profile answers (round 4).
 
 ## Current state of the code
-Test run: `npm test` = **381 tests**, all passing on PostgreSQL 16 in round 25 (341 in round 21). Quick ones need no database (204 now; the rest are skipped without `TEST_DATABASE_URL`). Code layout: `server.js` (about 60 lines, wiring only), `lib/` (shared code, now including `compress.js`), `routes/` (one file per area); see README. Never tested: the real AI and Arkesel services, a real phone or a real screen reader (TalkBack, VoiceOver), Render, Node 20. Browser check (by hand, not in `npm test`): `test/a11y/`, see its README; it was run in round 13 in real Chromium: **64 checks passed** (not re-run in round 14: only the admin page changed, which it does not cover; I looked at the admin page by hand, see Round 14). Latest zip: `Ndaliri-round21-role3.zip`. The writing rules are in `BRAND.md`; the script for watching real users is `UX-TEST.md`; what we are aiming at and how we know is `PRODUCT.md`; how to run the site day to day is `OPERATIONS.md`.
+Test run: `npm test` = **389 tests**, all passing on PostgreSQL 16 in round 26 (341 in round 21). Quick ones need no database (212 now; the rest are skipped without `TEST_DATABASE_URL`). Code layout: `server.js` (about 60 lines, wiring only), `lib/` (shared code, now including `compress.js`), `routes/` (one file per area); see README. Never tested: the real AI and Arkesel services, a real phone or a real screen reader (TalkBack, VoiceOver), Render, Node 20. Browser check (by hand, not in `npm test`): `test/a11y/`, see its README; it was run in round 13 in real Chromium: **64 checks passed** (not re-run in round 14: only the admin page changed, which it does not cover; I looked at the admin page by hand, see Round 14). Latest zip: `Ndaliri-round21-role3.zip`. The writing rules are in `BRAND.md`; the script for watching real users is `UX-TEST.md`; what we are aiming at and how we know is `PRODUCT.md`; how to run the site day to day is `OPERATIONS.md`.
 
 ---
 
@@ -989,3 +989,17 @@ Same method as round 10: the real site in Chromium at phone width (light and dar
 **Not seen:** a real phone, TalkBack or VoiceOver, Firefox or Safari, real members' data. How the new Chats rows read aloud (button name = name, time, last message, chip, steps) was checked as text, not heard. Whether members understand "N of 5 steps done. Next: Taking time" needs real people (add to `UX-TEST.md` when it is next run). Selecting one "next action" is a rule in code, not tested with users.
 
 **Next:** step 4 (toast with Undo, skeleton loaders, "sending..." on buttons). Before starting it, read how `button()` and `answer()` work in `loadMatch`: the Undo for proposal answers must not delay the server call for a "No" (the other person is texted).
+
+## Round 26: UI step 4, toast with Undo, held proposal answers, "Sending..." buttons, loaders (role 17)
+
+**Built** (design and the reasons in `UI-BUILD-PLAN.md`, step 4). The key point: answering a proposal texts the other person at once and cannot be reversed, so the answer is held in the browser for 6 seconds with Undo and only then sent (sent immediately if the member leaves, hides the app or closes the page). Interested is sent at once with an Undo toast, except when both are interested (chat opens, other person texted): then the toast offers "Open chat". Buttons that send say "Sending..." and cannot be pressed twice. The placeholder boxes in People had no style (invisible); they are styled now, and Today and Chats show placeholders on first load.
+
+**Server:** not changed. All of this is in `public/index.html`.
+
+**Tests:** 389 tests (212 quick, 177 database), all passing on PostgreSQL 16. 8 new quick ones in `test/unit/round26.test.js`. I broke three rules one at a time (the hold time, the send on page close, Undo on a mutual interest) and the tests failed each time, then passed again. Browser check (`test/a11y`, Chromium at 360 px, light and dark): **232 checks pass** (169 before). The 63 new ones cover a held yes and no (nothing reaches the server inside the window, exactly one call after it), Undo in the card and in the toast, leaving the screen sends at once, the toast (44 px button, inside the screen, above the tab bar, live-region text, axe), Interested with "Sending...", Undo and the mutual case, the loaders, and reduced motion. The server answers are faked in those checks so the shared test data stays as it was.
+
+**Found on the way:** (1) my first version never sent a held answer, because it paused while focus was on Undo and focus moves there by itself; a browser check caught it and the rule is gone. (2) The toast first covered the bottom tab bar (axe `target-size` on the Me tab); it is now placed from the tab bar's measured position. (3) The three grey boxes in People had no CSS at all.
+
+**Not seen:** a real phone, TalkBack or VoiceOver (how the toast announcement sounds was checked as text only), Firefox or Safari, real network delay. The 6 second window is a guess: add it to `UX-TEST.md`. The toast sits over the lower part of the screen for a few seconds (it can cover the card just pressed).
+
+**Next:** step 5 (People upgrades). Open question for the owner: is 6 seconds right for Undo? A longer window helps slow thumbs but delays the other person's text.

@@ -228,6 +228,17 @@ body.in #start .panel{background:none;padding:0}body.in #try{display:none}body:n
 #viewer .shot{width:100%;max-height:70dvh;background:center/contain no-repeat;border-radius:12px}#viewer p{font-size:.85rem;color:var(--muted);text-align:center}
 /* cards */
 .fcard2.collapsing{max-height:0!important;opacity:0;padding-top:0;padding-bottom:0;margin-bottom:0;border-width:0;transition:max-height .3s ease,opacity .2s ease,padding .3s ease,margin .3s ease}
+/* UI step 4 (round 26): toast with Undo, skeleton loaders, sending state */
+.sk{height:132px;margin-bottom:12px;border-radius:var(--r);background:linear-gradient(90deg,var(--surface) 25%,var(--line) 50%,var(--surface) 75%);background-size:200% 100%;animation:skm 1.4s linear infinite}.sk.row{height:76px}
+@keyframes skm{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:50;display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:520px;margin:0 auto;padding:6px 6px 6px 16px;min-height:52px;border-radius:var(--r);background:var(--text);color:var(--bg);box-shadow:0 6px 24px rgba(0,0,0,.3)}
+#toast[hidden]{display:none}
+body.in #toast{bottom:96px} /* fallback only: the script sets the real value from the tab bar */
+#toast button{min-height:44px;min-width:44px;padding:0 14px;border:0;border-radius:var(--r);background:none;color:var(--bg);font:700 1rem Figtree,system-ui,sans-serif;text-decoration:underline;cursor:pointer}#toast button:focus-visible{outline-color:var(--bg)}
+button[aria-busy="true"]{cursor:progress}
+body.has-toast main{padding-bottom:84px}.undo{scroll-margin-bottom:150px}
+@media (forced-colors:active){#toast{border:2px solid CanvasText}}
 .fcard2{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 16px;overflow-wrap:anywhere}
 .fcard2 h2{margin:0 0 6px;font:700 1.15rem/1.3 Literata,Georgia,serif}.fcard2 p{margin:0 0 10px}
 .fcard2 .who{margin-bottom:8px}.fcard2 .tags{margin:0 0 14px}
@@ -358,7 +369,7 @@ input,select,textarea,.filter button,.lspeed{border-color:var(--edge)}
 <h2 class="sr">People on N'Daliri</h2>
 <p class="muted member" id="private">Your interest stays private unless they are interested too.</p>
 <p id="plive" class="sr" role="status"></p>
-<div id="plist"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>
+<div id="plist"><div class="sk" aria-hidden="true"></div><div class="sk" aria-hidden="true"></div><div class="sk" aria-hidden="true"></div></div>
 </section>
 
 <section id="start" aria-labelledby="try">
@@ -496,10 +507,12 @@ input,select,textarea,.filter button,.lspeed{border-color:var(--edge)}
 <details id="n2" class="fcard2 ncard"><summary>Terms</summary><p>N'Daliri is for adults aged 22 to 45 in the Northern Region who are looking to marry. A married man may join only if his marriage is customary or Islamic and he says so. Be honest in your profile. Do not use the site to harass, scam or pretend to be someone else. We may remove a profile that breaks these rules. Introductions are suggestions only: N'Daliri cannot guarantee a match or vouch for anyone you meet. Joining and all app features are free. Arranging a meeting and counselling are optional paid services: the price is shown before you ask, and nothing is charged until you pay us yourself.</p><p>You must not screenshot, copy or share other members' profiles, photos or chats.</p></details>
 </dialog>
 </main>
+<p id="say" class="sr" role="status"></p>
+<div id="toast" hidden><span id="toastt" aria-hidden="true"></span><button type="button" id="toastb"></button></div>
 <script>
 const $=s=>document.querySelector(s);
 let autoDone=false,moreMode=false,wantFin=false,hist=[],busy=false,bio="",pubFlag=false;
-const api=async(p,b,wait=70000)=>{const r=await fetch(p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{}),signal:AbortSignal.timeout(wait)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Something went wrong. Please try again.");return j};
+const api=async(p,b,wait=70000,ka)=>{const r=await fetch(p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{}),signal:AbortSignal.timeout(wait),keepalive:!!ka});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Something went wrong. Please try again.");return j};
 // Where did this visitor come from? A link like /?s=church is counted once on this phone, as a number only (no cookie, nothing about the person).
 try{const sp=(new URLSearchParams(location.search).get("s")||"").toLowerCase();if(/^[a-z0-9]{1,16}$/.test(sp)&&!localStorage.getItem("nd_src")){localStorage.setItem("nd_src",sp);fetch("/api/hello",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({s:sp})}).catch(()=>{})}}catch(e){}
 const say=(t,c)=>{const d=document.createElement("div");d.className="b "+c;d.textContent=t;$("#log").append(d);d.scrollIntoView({block:"nearest"});if(c==="ai")aiSaid(t)};
@@ -609,7 +622,7 @@ function chatView(box,m){
  lk("Block",async()=>{if(!confirm("Block "+m.name+"? The chat ends and you will not see each other again. They are not told."))return;try{await api("/api/talk/block",{id:m.id});await leave()}catch(x){err.textContent=x.message}});
  lk("Report",()=>askReport("What happened? Our team will read it and decide what to do.",async b=>{await api("/api/match/report",{id:m.id,...b});await leave()}));
  if(m.phone){shr.hidden=true;const a=document.createElement("a");a.className="meet";a.href="tel:"+m.phone;a.textContent="Call";a.setAttribute("aria-label","Call "+m.phone);meet.after(a);meet.hidden=true}
- meet.onclick=()=>askSafe(async()=>{meet.disabled=true;try{await api("/api/talk/meet",{id:m.id});await poll()}catch(x){err.textContent=x.message;meet.disabled=false}});
+ meet.onclick=()=>askSafe(async()=>{sending(meet,true);try{await api("/api/talk/meet",{id:m.id});sending(meet,false);meet.disabled=true;await poll()}catch(x){err.textContent=x.message;sending(meet,false)}});
  {const sf=document.createElement("p");sf.className="safe";const txt="Meet in daytime, in a public place, and tell someone. Never send money. Never screenshot or share profiles or chats.";let seen=false;try{seen=localStorage.getItem("nd_safe")}catch(e){}
  if(seen){const b=document.createElement("button");b.type="button";b.className="safelink";b.textContent="Safety tips";b.setAttribute("aria-expanded","false");b.onclick=()=>{sf.textContent=txt;b.replaceWith(sf)};row.before(b)}else{sf.textContent=txt;row.before(sf);try{localStorage.setItem("nd_safe","1")}catch(e){}}}
  box.append(w);setTitle("Chat with "+m.name);q(".wname").focus({preventScroll:true});
@@ -703,6 +716,29 @@ function route(){const x=location.hash.slice(1),inn=document.body.classList.cont
  if(tab==="me"){fold();fillTags();myPhoto()}
  if(tab==="home")loadPeople();else if(inn&&!interviewing)loadMatch();checkNeed()}
 addEventListener("hashchange",route);
+// UI step 4 (round 26). toast(): one message at a time at the bottom, optional action button (Undo). The words go to a hidden live region (#say) so a screen reader hears them; the visible copy is aria-hidden.
+const collapse=el=>new Promise(ok=>{const c=el.closest(".fcard2");if(!c)return ok();c.style.maxHeight=c.offsetHeight+"px";c.style.overflow="hidden";c.offsetHeight;c.classList.add("collapsing");setTimeout(ok,320)});
+let tmr=0;const UNDO_MS=6000;
+function hideToast(){clearTimeout(tmr);$("#toast").hidden=true;document.body.classList.remove("has-toast")}
+function toast(msg,o){o=o||{};hideToast();const b=$("#toastb");$("#toastt").textContent=msg;b.hidden=!o.run;b.textContent=o.label||"Undo";b.setAttribute("aria-label",(o.label||"Undo")+": "+msg);b.onclick=()=>{hideToast();o.run()};$("#toast").hidden=false;document.body.classList.add("has-toast");{const nb=document.querySelector(".tabbar"),r=nb&&nb.offsetParent?nb.getBoundingClientRect():null;$("#toast").style.bottom=r?Math.round(innerHeight-r.top+8)+"px":""} /* sit just above the bottom tab bar, whatever its real height */
+ 
+ $("#say").textContent="";setTimeout(()=>{$("#say").textContent=msg+(o.run&&!o.label?" You can undo this for a few seconds.":"")},60);
+ const end=()=>{if(o.run&&document.activeElement===b){tmr=setTimeout(end,2000);return}hideToast()};tmr=setTimeout(end,o.ms||UNDO_MS)}
+// "sending..." on a button: shows it is working, keeps it from being pressed twice, and puts the words back if it fails
+function sending(b,on,t){const s=b.querySelector("span")||b;if(on){b.dataset.t=s.textContent;s.textContent=t||"Sending\u2026";b.setAttribute("aria-busy","true");b.disabled=true}else{if(b.dataset.t!=null)s.textContent=b.dataset.t;b.removeAttribute("aria-busy");b.disabled=false}}
+// A yes or no to a proposal texts the other person at once, so it cannot be taken back afterwards. It is therefore HELD in the browser for a few seconds (Undo is in the toast and in the card); nothing reaches the server until then.
+// Leaving the screen, hiding the app or closing the page sends it straight away: the member did press the button.
+let pend=null;
+function sendPend(ka){const p=pend;if(!p)return Promise.resolve();pend=null;clearTimeout(p.t);return p.send(ka)}
+function undoPend(){const p=pend;if(!p)return;pend=null;clearTimeout(p.t);toast("Cancelled. Nothing was sent.",{ms:3000});loadMatch().then(()=>{const e=$("#match .fcard2 button");if(e)e.focus()})}
+function holdAnswer(m,yes){sendPend();
+ const send=async ka=>{try{await api("/api/match/answer",{id:m.id,yes},undefined,ka);if(!ka){await collapse($("#match .fcard2")||document.body)}}catch(x){if(!ka)alert(x.message)}if(!ka)await loadMatch()};
+ pend={id:m.id,yes,send,t:setTimeout(()=>{hideToast();sendPend()},UNDO_MS)};
+ toast((yes?"You said yes to ":"You said no to ")+m.name+".",{run:undoPend});
+ loadMatch().then(()=>{const u=$("#match .undo");if(u)u.focus()})}
+addEventListener("hashchange",()=>{sendPend();hideToast()});
+addEventListener("pagehide",()=>{sendPend(true)});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)sendPend(true)});
 const make=(box,tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;box.append(e);return e};
 const button=(box,label,cls,run)=>{const b=make(box,"button",label,cls);b.type="button";b.onclick=async()=>{b.disabled=true;try{await run()}catch(x){alert(x.message)}b.disabled=false};return b};
 const report=m=>askReport("What happened? Our team will read it and decide what to do.",async b=>{await api("/api/match/report",{id:m.id,...b});await loadMatch()});
@@ -731,7 +767,11 @@ function chatList(list,g){const box=$("#chats");
    make(st,"span",dn>=5?"All 5 steps done":dn+" of 5 steps done. Next: "+JNAMES[dn],"state")}
   b.dataset.cid=c.id;b.onclick=()=>{if(c.ended){location.href="tel:"+c.phone;return}retChat=c.id;location.hash="#chat-"+c.id}});
  const want=retChat||keep;retChat=0;if(want){const r=box.querySelector('[data-cid="'+want+'"]');if(r)r.focus()}}
-async function loadMatch(){try{const r=await fetch("/api/match");if(!r.ok)return;const d=await r.json(),m=d.current,chats=d.chats||[],box=$("#match"),was=document.activeElement&&box.contains(document.activeElement)?document.activeElement.textContent:null;box.textContent="";make(box,"h2","Today","sr");setAuto(d.matching);{const sf=document.createElement("p");sf.className="safe";sf.textContent="Meet in daytime, in a public place, and tell someone. Never send money. Never screenshot or share profiles or chats.";box.append(sf)}
+async function loadMatch(){const b0=$("#match"),c0=$("#chats"),skm=!b0.firstElementChild,skc=tab==="chats"&&!c0.firstElementChild;
+ const sk=(box,n,cls)=>{for(let i=0;i<n;i++)make(box,"div","","sk"+(cls?" "+cls:"")).setAttribute("aria-hidden","true")};
+ if(skm)sk(b0,2);if(skc)sk(c0,4,"row");b0.setAttribute("aria-busy","true");
+ try{await loadMatch0()}finally{b0.removeAttribute("aria-busy");if(skm)b0.querySelectorAll(".sk").forEach(x=>x.remove());if(skc)c0.querySelectorAll(".sk").forEach(x=>x.remove())}}
+async function loadMatch0(){try{const r=await fetch("/api/match");if(!r.ok)return;const d=await r.json(),m=d.current,chats=d.chats||[],box=$("#match"),was=document.activeElement&&box.contains(document.activeElement)?document.activeElement.textContent:null;box.textContent="";make(box,"h2","Today","sr");setAuto(d.matching);{const sf=document.createElement("p");sf.className="safe";sf.textContent="Meet in daytime, in a public place, and tell someone. Never send money. Never screenshot or share profiles or chats.";box.append(sf)}
  const unread=chats.reduce((n,c)=>n+c.unread,0);setBadge(unread);
  const last=d.last,met=m&&m.feedback&&m.feedback!=="not_met";
  const well=!m&&!d.matching&&last&&last.feedback==="going_well";
@@ -743,8 +783,9 @@ async function loadMatch(){try{const r=await fetch("/api/match");if(!r.ok)return
  const askOpen=!!(m&&m.status==="proposed"&&!m.answered),replyTo=chats.filter(c=>turnOf(c)==="you").sort((x,y)=>new Date(y.preview.at)-new Date(x.preview.at))[0];
  const chip=(c,t,warn)=>make(make(c,"p","","chiprow"),"span",t,warn?"tchip warn":"tchip"),yourTurn=c=>{if(replyTo&&m&&replyTo.id===m.id)chip(c,"Your turn",true)};
  const card=()=>make(box,"article","","fcard2");
- const collapse=el=>new Promise(ok=>{const c=el.closest(".fcard2");if(!c)return ok();c.style.maxHeight=c.offsetHeight+"px";c.style.overflow="hidden";c.offsetHeight;c.classList.add("collapsing");setTimeout(ok,320)});
- const answer=(to,label,cls,path,body)=>button(to,label,cls,async()=>{await api(path,{id:m.id,...body});await collapse(to);await loadMatch()});
+ const answer=(to,label,cls,path,body)=>button(to,label,cls,async()=>{holdAnswer(m,body.yes)});
+ const pending=c=>{make(c,"p",pend.yes?"Sending your yes\u2026 You can undo it for a few seconds.":"Sending your no\u2026 You can undo it for a few seconds.","muted");button(row(c),"Undo","btn alt undo",async()=>undoPend())};
+ const held=!!(pend&&m&&pend.id===m.id);
  const problem=c=>button(c,"Report a problem","more small muted",()=>report(m));
  const openChat=to=>button(to,"Open chat","btn",async()=>{location.hash="#chat-"+m.id});
  const someoneNew=to=>button(to,"Meet someone new","btn alt",async()=>{if(!confirm("Look for a new match? This chat stays in Chats."))return;await api("/api/match/next",{id:m.id});await loadMatch()});
@@ -752,11 +793,11 @@ async function loadMatch(){try{const r=await fetch("/api/match");if(!r.ok)return
  if(!m){const c=card();make(c,"p",d.flagged?"Your account is paused. Use \"Contact us\" in the menu, or email harrunalansah@gmail.com.":!d.written?"Finish your profile to start.":d.matching?"We are looking for your match. This can take a few days. We will text you.":last&&last.feedback==="going_well"?"Glad it is going well. New matches are paused.":"Matching is off. Turn it on in the menu.");
   if(d.written){const a=make(c,"a","Browse profiles","btn");a.href="#home"}}
  else if(m.status==="proposed"&&m.answered){const c=card();make(c,"p","Your match","kicker");if(m.daysLeft!=null)chip(c,leftTxt(m.daysLeft,true),m.daysLeft<=2);head(c,m,false);make(c,"p","You said yes. We are waiting for their answer. We will text you.","muted");
-  const w=row(c);answer(w,"\u2715 No thanks","btn alt","/api/match/answer",{yes:false})}
+  if(held)pending(c);else{const w=row(c);answer(w,"\u2715 No thanks","btn alt","/api/match/answer",{yes:false})}}
  else if(m.status==="proposed"){const c=card();make(c,"p","Your match","kicker");if(m.daysLeft!=null)chip(c,leftTxt(m.daysLeft),m.daysLeft<=2);head(c,m,false);
   if(m.common){make(c,"p","What you have in common","kicker");make(c,"p",m.common)}bioToggle(c,m.name,m.bio);
-  make(c,"p",m.answered?"You said yes. Waiting for their answer.":(m.theyAnswered?"They said yes. ":"")+"Say yes to chat here.","muted");
-  const w=row(c);if(!m.answered)answer(w,"\u2713 Yes, let's chat","btn","/api/match/answer",{yes:true});answer(w,"\u2715 No thanks","btn alt","/api/match/answer",{yes:false});problem(c)}
+  if(!held)make(c,"p",m.answered?"You said yes. Waiting for their answer.":(m.theyAnswered?"They said yes. ":"")+"Say yes to chat here.","muted");
+  if(held)pending(c);else{const w=row(c);if(!m.answered)answer(w,"\u2713 Yes, let's chat","btn","/api/match/answer",{yes:true});answer(w,"\u2715 No thanks","btn alt","/api/match/answer",{yes:false});problem(c)}}
  else if(m.phone){const c=card();head(c,m,false);yourTurn(c);const a=make(c,"a",m.phone,"btn call");a.href="tel:"+m.phone;make(c,"p","Meet by day at "+m.place+". Never send money.","muted");
   if(met)make(c,"p","Thank you for telling us.");
   else if(m.checkin){make(c,"p","Have you met yet?","kicker");const t=make(c,"div","","tiles");
@@ -893,7 +934,7 @@ const act=(box,icon,label,cls,run)=>{const b=el(box,"button",cls);b.type="button
 const REPCATS=[["money","Asked for money"],["fake","Fake profile"],["rude","Rude or threatening"],["married","Hid or lied about marriage"],["other","Something else"]];
 function askReport(question,send){const d=$("#rep"),box=$("#repcats");let cat="";box.textContent="";$("#reptext").value="";$("#repmsg").textContent="";$("#repq").textContent=question;$("#repgo").disabled=true;
  REPCATS.forEach(([k,t])=>{const b=el(box,"button","btn alt",t);b.type="button";b.setAttribute("aria-pressed","false");b.onclick=()=>{cat=k;box.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));$("#repgo").disabled=false}});
- $("#repgo").onclick=async()=>{$("#repgo").disabled=true;try{await send({category:cat,reason:$("#reptext").value});d.close()}catch(x){$("#repmsg").textContent=x.message;$("#repgo").disabled=false}};d.showModal()}
+ $("#repgo").onclick=async()=>{sending($("#repgo"),true);try{await send({category:cat,reason:$("#reptext").value});d.close();sending($("#repgo"),false);$("#repgo").disabled=true}catch(x){$("#repmsg").textContent=x.message;sending($("#repgo"),false)}};d.showModal()}
 function head(box,p,full){
  const who=el(box,"div",full?"phead":"who");el(who,"span","av"+(p.gender==="woman"?" woman":""),p.name[0]).setAttribute("aria-hidden","true");
  const t=el(who,"div","wtext"),line=el(t,"div","nline");el(line,"span","",p.name+", "+p.age);
@@ -903,7 +944,12 @@ function head(box,p,full){
  el(t,full?"h2":"h3","",p.tagline||p.work||"Ready for something serious");
  const tags=[MARITAL[p.marital],POLY[p.polygamy],p.town,p.religion,p.work].filter(Boolean);
  if(tags.length){const r=el(full?t:box,"div","tags");tags.forEach(x=>el(r,"span","",x))}}
-async function like(p,msg){try{const r=await api("/api/interest",{id:p.id,on:!p.liked});p.liked=!p.liked;if(r.chat)p.chat=r.chat;await loadPeople();return true}catch(x){msg.textContent=x.message;return false}}
+// Interested can be taken back (it only deletes the row), unless it is mutual: then a chat opens and the other person is texted, so the toast offers "Open chat" instead of Undo.
+const heart=id=>document.querySelector('#plist [data-pid="'+id+'"] .acts button:last-child');
+async function unlike(p){try{await api("/api/interest",{id:p.id,on:false});p.liked=false;await loadPeople();const h=heart(p.id);if(h)h.focus();toast("Interest taken back.",{ms:3000})}catch(x){toast(x.message,{ms:4000})}}
+async function like(p,msg){const was=p.liked;try{const r=await api("/api/interest",{id:p.id,on:!p.liked});p.liked=!p.liked;if(r.chat)p.chat=r.chat;await loadPeople();
+ if(!was&&!document.querySelector("dialog[open]")){if(r.chat)toast("You are both interested. Your chat with "+p.name+" is open.",{label:"Open chat",run:()=>{location.hash="#chat-"+r.chat}});else toast("You are interested in "+p.name+".",{run:()=>unlike(p)})}
+ return true}catch(x){msg.textContent=x.message;return false}}
 async function openPerson(p){try{if(p.town===undefined&&p.work===undefined){const x=await (await fetch("/api/profile?id="+p.id)).json();if(!x.error){p.town=x.town;p.work=x.work}}}catch(e){}
  const d=$("#person");d.textContent="";d.setAttribute("aria-label",p.name+"\u2019s profile");
  const top=el(d,"div","ptop"),back=el(top,"button","ic");back.type="button";back.innerHTML=svg.back;back.setAttribute("aria-label","Back");back.onclick=()=>history.back();
@@ -913,7 +959,7 @@ async function openPerson(p){try{if(p.town===undefined&&p.work===undefined){cons
  const draw=()=>{foot.querySelectorAll("button").forEach(b=>b.remove());
   msg.textContent=p.chat?"You are both interested.":"You can message once you are both interested.";
   if(p.chat)act(foot,"bubble","Message","btn big",()=>{d.close();history.replaceState(null,"","#chat-"+p.chat);route()});
-  const k=act(foot,"heart",p.liked?"Interested":"I'm interested","btn big"+(p.liked||p.chat?" alt":"")+(p.liked?" on":""),async()=>{k.disabled=true;if(await like(p,msg)){draw();const f=foot.querySelectorAll("button");f[f.length-1].focus()}else k.disabled=false});k.setAttribute("aria-pressed",!!p.liked)};
+  const k=act(foot,"heart",p.liked?"Interested":"I'm interested","btn big"+(p.liked||p.chat?" alt":"")+(p.liked?" on":""),async()=>{sending(k,true);if(await like(p,msg)){draw();const f=foot.querySelectorAll("button");f[f.length-1].focus()}else sending(k,false)});k.setAttribute("aria-pressed",!!p.liked)};
  draw();
  flag.onclick=()=>askReport("What is wrong with this profile?",async b=>{await api("/api/report",{id:p.id,...b});msg.textContent="Thank you. Our team will look at it.";flag.disabled=true});
  history.pushState({person:p.id},"");d.showModal();d.scrollTop=0}
@@ -930,9 +976,9 @@ function card(box,p,me){
  const row=el(d,"div","acts"),msg=el(d,"p","match");msg.setAttribute("role","status");
  act(row,"eye","Read more","",()=>openPerson(p)).setAttribute("aria-label","Read more about "+p.name);
  act(row,p.chat?"bubble":"lock","Message",p.chat?"open":"locked",()=>{if(p.chat)location.hash="#chat-"+p.chat;else msg.textContent="You can message once you are both interested."}).setAttribute("aria-label","Message "+p.name);
- const k=act(row,"heart","Interested",p.liked?"on":"",async()=>{k.disabled=true;if(await like(p,msg)){const nb=document.querySelector('#plist [data-pid="'+p.id+'"] .acts button:last-child');if(nb)nb.focus()}else k.disabled=false});k.setAttribute("aria-label","Interested in "+p.name);k.setAttribute("aria-pressed",!!p.liked)}
+ const k=act(row,"heart","Interested",p.liked?"on":"",async()=>{sending(k,true);if(await like(p,msg)){const nb=heart(p.id);if(nb)nb.focus()}else sending(k,false)});k.setAttribute("aria-label","Interested in "+p.name);k.setAttribute("aria-pressed",!!p.liked)}
 let shownPages=1; // profiles come 30 at a time
-async function loadPeople(more){const b=$("#plist");if(more===true)shownPages++;else if(more===false)shownPages=1;
+async function loadPeople(more){const b=$("#plist");if(more===true)shownPages++;else if(more===false)shownPages=1;b.setAttribute("aria-busy","true");
 try{let R,l=[];for(let n=1;n<=shownPages;n++){R=await (await fetch("/api/profiles?page="+n)).json();if(!R.list)throw new Error("none");l=l.concat(R.list);if(!R.more)break}
  const me=document.body.classList.contains("in");
  $("#private").hidden=!l.length;$("#filter").hidden=!l.length;b.textContent="";
@@ -941,7 +987,7 @@ try{let R,l=[];for(let n=1;n<=shownPages;n++){R=await (await fetch("/api/profile
  const shown=l.filter(p=>me||!only||p.gender===only);
  if(!shown.length){none(only==="woman"?"No women to show yet.":"No men to show yet.");return}
  $("#plive").textContent=shown.length+(shown.length===1?" person shown":" people shown");
- shown.forEach((p,i)=>{card(b,p,me);if(!me&&(i===2||(i===shown.length-1&&shown.length<3))){const j=el(b,"a","btn block","Join N'Daliri. It is free.");j.href="#start"}});if(R.more){const mb=el(b,"button","btn alt block","Show more people");mb.type="button";mb.onclick=()=>loadPeople(true)}if(me&&shown.length<4)invitePrompt(b)}catch(e){b.textContent="Could not load profiles. Please refresh the page."}}
+ shown.forEach((p,i)=>{card(b,p,me);if(!me&&(i===2||(i===shown.length-1&&shown.length<3))){const j=el(b,"a","btn block","Join N'Daliri. It is free.");j.href="#start"}});if(R.more){const mb=el(b,"button","btn alt block","Show more people");mb.type="button";mb.onclick=()=>loadPeople(true)}if(me&&shown.length<4)invitePrompt(b)}catch(e){b.textContent="Could not load profiles. Please refresh the page."}finally{b.removeAttribute("aria-busy")}}
 document.querySelectorAll("#filter button").forEach(x=>x.onclick=()=>{only=x.dataset.f;document.querySelectorAll("#filter button").forEach(y=>y.setAttribute("aria-pressed",y===x));loadPeople(false)});
 function syncKind(){const m=$("#dmarital").value==="married";$("#dkindw").hidden=!m;$("#dpolno").disabled=m;if(m&&$("#dpoly").value==="no")$("#dpoly").value=""}
 $("#dmarital").onchange=syncKind;
@@ -1019,7 +1065,7 @@ async function showContact(kind){const box=$("#hcontact"),row=box.querySelector(
   const link=(label,href)=>{const a=document.createElement("a");a.className="btn alt";a.href=href;a.textContent=label;row.append(a)};
   if(c.phone)link("Text us","sms:"+c.phone);if(c.email)link("Email us","mailto:"+c.email+"?subject="+encodeURIComponent(subject));
   box.querySelector(".hint").textContent=[c.phone,c.email].filter(Boolean).join(" \u00b7 ");box.hidden=!row.children.length}catch(e){}}
-$("#hsend").onclick=async()=>{$("#hsend").disabled=true;try{const r=await api("/api/request",{kind:helpFor.kind,id:helpFor.id,note:$("#hnote").value});$("#hmsg").textContent=helpFor.kind==="contact"?"Thank you. "+(r.again?"We added this to your earlier message. ":"")+"We will reply within "+(r.reply||"2 working days")+", by phone or text.":r.again?"We already have your request. We will call you.":"Thank you. We will call you on your phone."}catch(x){$("#hmsg").textContent=x.message;$("#hsend").disabled=false}};
+$("#hsend").onclick=async()=>{sending($("#hsend"),true);try{const r=await api("/api/request",{kind:helpFor.kind,id:helpFor.id,note:$("#hnote").value});$("#hmsg").textContent=helpFor.kind==="contact"?"Thank you. "+(r.again?"We added this to your earlier message. ":"")+"We will reply within "+(r.reply||"2 working days")+", by phone or text.":r.again?"We already have your request. We will call you.":"Thank you. We will call you on your phone.";sending($("#hsend"),false);$("#hsend").disabled=true}catch(x){$("#hmsg").textContent=x.message;sending($("#hsend"),false)}};
 document.querySelectorAll("[data-help]").forEach(b=>b.onclick=()=>openHelp(b.dataset.help));
 // ---- after the profile is written: who sees it, and the tags ----
 // ---- delete my account ----
