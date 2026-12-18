@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>N'Daliri: three screens, clickable mock-up</title>
+<meta name="claude:search" content="A clickable phone-sized mock-up for the N'Daliri matchmaking site. It shows a six-box text-message code entry, a Today screen with a proposal countdown and chat progress, and a meeting planner with a safety sheet. Purple and pink, serif headings. Design proposal only, not the real site.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Literata:wght@500;700&display=swap">
+<style>
+:root{--bg:#FFFFFF;--surface:#F5F1FF;--text:#1E1238;--muted:#5B4F77;--line:#E3D7FF;--accent:#6B2BE0;--on-accent:#FFFFFF;--pop:#FF3D7F;--danger:#B3261E;--ok:#0F6B3E;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#140C26;--surface:#22163D;--text:#F5F1FF;--muted:#C9BEE6;--line:#43326E;--accent:#A97CFF;--on-accent:#140C26;--danger:#FF9B9B;--ok:#7FE0A8;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#140C26;--surface:#22163D;--text:#F5F1FF;--muted:#C9BEE6;--line:#43326E;--accent:#A97CFF;--on-accent:#140C26;--danger:#FF9B9B;--ok:#7FE0A8;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--surface);color:var(--text);font:400 1rem/1.5 Figtree,system-ui,sans-serif;display:flex;justify-content:center}
+h1,h2,h3{font-family:Literata,Georgia,serif;margin:0;line-height:1.2;text-wrap:balance}
+.phone{width:100%;max-width:400px;min-height:100vh;background:var(--bg);display:flex;flex-direction:column;position:relative;overflow:hidden}
+@media(min-width:500px){.phone{margin:16px 0;min-height:760px;border:1px solid var(--line);border-radius:28px}}
+.top{padding:14px 20px 10px;display:flex;justify-content:space-between;align-items:center}
+.brand{font:700 1.25rem Literata,Georgia,serif}
+.demo{font-size:.8rem;color:var(--muted)}
+.tabs{display:flex;gap:4px;margin:0 20px;padding:4px;background:var(--surface);border-radius:12px}
+.tabs button{flex:1;min-height:44px;border:0;border-radius:9px;background:none;color:var(--muted);font:600 .9rem Figtree,sans-serif;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--bg);color:var(--text);box-shadow:0 0 0 1.5px var(--accent)}
+main{flex:1;padding:22px 20px 32px}
+section[hidden]{display:none}
+p{margin:0 0 12px}.muted{color:var(--muted)}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn{min-height:48px;padding:0 20px;border-radius:12px;border:2px solid var(--accent);background:var(--accent);color:var(--on-accent);font-weight:600;cursor:pointer;width:100%}
+.btn.ghost{background:none;color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:10px}.row .btn{flex:1}
+/* code boxes */
+.code{display:flex;gap:8px;margin:20px 0 8px;justify-content:space-between}
+.code input{width:100%;min-width:0;height:60px;text-align:center;font:600 1.6rem Figtree,sans-serif;border:2px solid var(--line);border-radius:12px;background:var(--bg);padding:0}
+.code input:focus{border-color:var(--accent)}
+.code.bad input{border-color:var(--danger);animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.msg{min-height:1.5em;font-weight:600}.msg.bad{color:var(--danger)}.msg.good{color:var(--ok)}
+.link{background:none;border:0;color:var(--accent);font-weight:600;text-decoration:underline;min-height:44px;cursor:pointer;padding:0}
+.link:disabled{color:var(--muted);text-decoration:none;cursor:default}
+/* today */
+.next{border:2px solid var(--accent);border-radius:18px;padding:18px;background:var(--surface);margin:14px 0 24px}
+.chip{display:inline-block;padding:3px 10px;border-radius:99px;font-size:.85rem;font-weight:600;background:var(--bg);border:1.5px solid var(--line)}
+.chip.warn{border-color:var(--pop);color:var(--text)}
+.next h3{margin:10px 0 4px;font-size:1.3rem}
+.chats{list-style:none;margin:10px 0 0;padding:0}
+.chats li{padding:14px 0;border-top:1px solid var(--line)}
+.chats .who{display:flex;justify-content:space-between;font-weight:600}
+.steps{display:flex;gap:4px;margin:8px 0 4px}.steps i{flex:1;height:6px;border-radius:3px;background:var(--line)}.steps i.on{background:var(--accent)}
+.state{font-size:.9rem;color:var(--muted)}
+.toast{position:absolute;left:16px;right:16px;bottom:20px;background:var(--text);color:var(--bg);border-radius:12px;padding:8px 8px 8px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px;z-index:5}
+.toast[hidden]{display:none}.toast button{background:none;border:0;color:inherit;font-weight:600;text-decoration:underline;min-height:44px;padding:0 12px;cursor:pointer}
+/* planner */
+.grp{margin:0 0 18px;padding:0;border:0}.grp legend{font-weight:600;margin-bottom:8px;padding:0}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button{min-height:46px;padding:0 16px;border-radius:99px;border:2px solid var(--line);background:var(--bg);font-weight:600;cursor:pointer}
+.opts button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
+.preview{background:var(--surface);border-radius:12px;padding:12px 14px;margin:0 0 16px;font-size:.95rem}
+.scrim{position:absolute;inset:0;background:rgba(20,12,38,.55);z-index:6;display:flex;align-items:flex-end}.scrim[hidden]{display:none}
+.sheet{background:var(--bg);width:100%;border-radius:22px 22px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom,0px));animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.tick{display:flex;gap:12px;align-items:flex-start;padding:10px 0;min-height:48px}
+.tick input{width:26px;height:26px;margin:2px 0 0;accent-color:var(--accent);flex:none}
+.done{text-align:center;padding:30px 10px}.done h2{font-size:1.6rem;margin-bottom:8px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="phone">
+ <div class="top"><span class="brand">N'Daliri</span><span class="demo">Mock-up: sample people</span></div>
+ <div class="tabs" role="tablist" aria-label="Screens in this mock-up">
+  <button role="tab" id="t0" aria-selected="true" aria-controls="s0">1. Code</button>
+  <button role="tab" id="t1" aria-selected="false" aria-controls="s1" tabindex="-1">2. Today</button>
+  <button role="tab" id="t2" aria-selected="false" aria-controls="s2" tabindex="-1">3. Meet</button>
+ </div>
+ <main>
+  <section id="s0" role="tabpanel" aria-labelledby="t0">
+   <h1>Enter your code</h1>
+   <p class="muted">We sent a 6-digit code to 024 ••• 1234. Try 123456 here, or any other number to see the error.</p>
+   <div class="code" id="code" role="group" aria-label="6-digit code"></div>
+   <p class="msg" id="cmsg" role="status"></p>
+   <button class="btn" id="verify" disabled>Check my code</button>
+   <p style="margin-top:10px"><button class="link" id="resend" disabled>Send a new code</button> <span class="muted" id="wait"></span></p>
+  </section>
+
+  <section id="s1" role="tabpanel" aria-labelledby="t1" hidden>
+   <h1>Today</h1>
+   <div class="next" id="next">
+    <span class="chip warn" id="cd">4 days left to answer</span>
+    <h3>Amina, 27</h3>
+    <p class="muted">Tamale · Teacher · Muslim<br>Your AI coach picked her for you.</p>
+    <div class="row"><button class="btn" id="yes">Yes, chat with her</button><button class="btn ghost" id="no">Not now</button></div>
+   </div>
+   <h2 style="font-size:1.1rem">Your chats</h2>
+   <ul class="chats">
+    <li><div class="who"><span>Kofi, 31</span><span class="chip">Your turn</span></div><div class="steps" role="img" aria-label="Step 2 of 5"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div><div class="state">Step 2 of 5 · He wrote 1 day ago</div></li>
+    <li><div class="who"><span>Zainab, 25</span><span class="chip">Waiting for her</span></div><div class="steps" role="img" aria-label="Step 3 of 5"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div><div class="state">Step 3 of 5 · You wrote 3 days ago</div></li>
+   </ul>
+  </section>
+
+  <section id="s2" role="tabpanel" aria-labelledby="t2" hidden>
+   <div id="plan">
+    <h1>Let's meet</h1>
+    <p class="muted">Pick a public place and a time. We write the message for you.</p>
+    <fieldset class="grp"><legend>Where</legend><div class="opts" data-k="place"><button aria-pressed="false">Restaurant</button><button aria-pressed="false">Market</button><button aria-pressed="false">Park</button><button aria-pressed="false">Hotel lobby</button></div></fieldset>
+    <fieldset class="grp"><legend>Which day</legend><div class="opts" data-k="day"><button aria-pressed="false">Sat 19 Dec</button><button aria-pressed="false">Sun 20 Dec</button><button aria-pressed="false">Mon 21 Dec</button></div></fieldset>
+    <fieldset class="grp"><legend>What time</legend><div class="opts" data-k="time"><button aria-pressed="false">Morning</button><button aria-pressed="false">Afternoon</button><button aria-pressed="false">Evening</button></div></fieldset>
+    <p class="preview" id="prev" aria-live="polite">Choose a place, a day and a time.</p>
+    <button class="btn" id="check" disabled>Next: stay safe</button>
+   </div>
+   <div class="done" id="sent" hidden><h2>Request sent</h2><p class="muted">Kofi will see it in your chat. If he says yes, you will both get a reminder.</p><button class="btn ghost" id="again">Start again</button></div>
+  </section>
+ </main>
+
+ <div class="toast" id="toast" hidden role="status"><span id="ttxt"></span><button id="undo">Undo</button></div>
+
+ <div class="scrim" id="scrim" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
+   <h2 id="sh" style="font-size:1.3rem;margin-bottom:10px">Before you meet</h2>
+   <label class="tick"><input type="checkbox"> <span>We are meeting in a public place with other people around.</span></label>
+   <label class="tick"><input type="checkbox"> <span>I have told a family member or friend where I am going.</span></label>
+   <label class="tick"><input type="checkbox"> <span>I will arrange my own transport there and back.</span></label>
+   <div class="row" style="margin-top:14px"><button class="btn ghost" id="back">Go back</button><button class="btn" id="send" disabled>Send request</button></div>
+  </div>
+ </div>
+</div>
+
+<script>
+var $=function(s,r){return(r||document).querySelector(s)},$$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+/* tabs */
+var tabs=$$('[role=tab]');
+function show(i){tabs.forEach(function(t,j){t.setAttribute('aria-selected',j==i);t.tabIndex=j==i?0:-1;$('#s'+j).hidden=j!=i});}
+tabs.forEach(function(t,i){t.onclick=function(){show(i)};t.onkeydown=function(e){var n=e.key=='ArrowRight'?i+1:e.key=='ArrowLeft'?i-1:null;if(n!==null){n=(n+3)%3;show(n);tabs[n].focus();e.preventDefault()}}});
+/* code boxes */
+var box=$('#code'),ins=[];
+for(var i=0;i<6;i++){var x=document.createElement('input');x.inputMode='numeric';x.maxLength=1;x.setAttribute('aria-label','Digit '+(i+1)+' of 6');x.autocomplete=i?'off':'one-time-code';box.appendChild(x);ins.push(x)}
+function val(){return ins.map(function(a){return a.value}).join('')}
+function upd(){$('#verify').disabled=val().length<6;box.classList.remove('bad');var m=$('#cmsg');if(m.className!='msg good'){m.textContent='';m.className='msg'}}
+ins.forEach(function(a,i){
+ a.oninput=function(){a.value=a.value.replace(/\D/g,'').slice(-1);if(a.value&&ins[i+1])ins[i+1].focus();upd();if(val().length==6)check()};
+ a.onkeydown=function(e){if(e.key=='Backspace'&&!a.value&&i){ins[i-1].focus();ins[i-1].value='';upd()}if(e.key=='ArrowLeft'&&i)ins[i-1].focus();if(e.key=='ArrowRight'&&ins[i+1])ins[i+1].focus()};
+ a.onpaste=function(e){var d=(e.clipboardData.getData('text')||'').replace(/\D/g,'').slice(0,6);if(!d)return;e.preventDefault();ins.forEach(function(b,j){b.value=d[j]||''});ins[Math.min(d.length,5)].focus();upd();if(d.length==6)check()}});
+function check(){var m=$('#cmsg');if(val()=='123456'){m.textContent='Code correct. Welcome to N\u2019Daliri.';m.className='msg good';setTimeout(function(){show(1);tabs[1].focus()},900)}else{box.classList.add('bad');m.textContent='That code is not right. Check the text and try again.';m.className='msg bad';ins[5].select()}}
+$('#verify').onclick=check;
+var secs=0,tm;function tick(){$('#wait').textContent=secs?'in '+secs+' seconds':'';$('#resend').disabled=secs>0;if(secs){secs--;tm=setTimeout(tick,1000)}}
+secs=30;tick();$('#resend').onclick=function(){ins.forEach(function(a){a.value=''});upd();ins[0].focus();secs=30;tick()};
+/* today */
+var toastT,pending;
+function toast(t,u){$('#ttxt').textContent=t;$('#toast').hidden=false;pending=u;clearTimeout(toastT);toastT=setTimeout(function(){$('#toast').hidden=true},6000)}
+$('#yes').onclick=function(){$('#next').hidden=true;toast('You said yes to Amina.',function(){$('#next').hidden=false;$('#yes').focus()})};
+$('#no').onclick=function(){$('#next').hidden=true;toast('Amina will not be told.',function(){$('#next').hidden=false;$('#no').focus()})};
+$('#undo').onclick=function(){$('#toast').hidden=true;if(pending)pending()};
+/* planner */
+var pick={};
+$$('.opts').forEach(function(g){$$('button',g).forEach(function(b){b.onclick=function(){$$('button',g).forEach(function(o){o.setAttribute('aria-pressed',o==b)});pick[g.dataset.k]=b.textContent;plan()}})});
+function plan(){var ok=pick.place&&pick.day&&pick.time;$('#check').disabled=!ok;$('#prev').textContent=ok?'N\u2019Daliri: Kofi would like to meet on '+pick.day+', in the '+pick.time.toLowerCase()+', at a '+pick.place.toLowerCase()+'. Sign in to answer.':'Choose a place, a day and a time.'}
+var opener;function sheet(o){$('#scrim').hidden=!o;if(o){opener=document.activeElement;$('.sheet input').focus()}else if(opener)opener.focus()}
+$('#check').onclick=function(){sheet(true)};$('#back').onclick=function(){sheet(false)};
+$$('.sheet input').forEach(function(c){c.onchange=function(){$('#send').disabled=!$$('.sheet input').every(function(k){return k.checked})}});
+$('#send').onclick=function(){sheet(false);$('#plan').hidden=true;$('#sent').hidden=false;$('#sent h2').tabIndex=-1;$('#sent h2').focus()};
+$('#again').onclick=function(){pick={};$$('.opts button').forEach(function(b){b.setAttribute('aria-pressed','false')});$$('.sheet input').forEach(function(c){c.checked=false});$('#send').disabled=true;plan();$('#sent').hidden=true;$('#plan').hidden=false};
+document.onkeydown=function(e){if(e.key=='Escape'&&!$('#scrim').hidden)sheet(false);
+ if(e.key=='Tab'&&!$('#scrim').hidden){var f=$$('.sheet input,.sheet button:not(:disabled)'),a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement==a){z.focus();e.preventDefault()}else if(!e.shiftKey&&document.activeElement==z){a.focus();e.preventDefault()}}};
+</script>
+</body>
+</html>

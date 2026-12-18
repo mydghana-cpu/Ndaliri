@@ -1,6 +1,6 @@
 # N'Daliri review: STATUS BOARD (read this first)
 
-*Last updated: 18 December 2026, after Round 21 (launch check). Roles 1 to 16 finished in rounds 1 to 14; round 15 and role 17 (UI) in rounds 15 to 18. Round 21 is the final line-by-line audit, one role per chat turn: see "Round 21 audit tracker" below. Any new chat: read this board, then the round sections below, before doing anything. When you finish a role, update this board, add a round section, and bump the test count.*
+*Last updated: 18 December 2026, after Round 24 (UI build plan, step 1). Roles 1 to 16 finished in rounds 1 to 14; round 15 and role 17 (UI) in rounds 15 to 18. Round 21 is the final line-by-line audit, one role per chat turn: see "Round 21 audit tracker" below. Any new chat: read this board, then the round sections below, before doing anything. When you finish a role, update this board, add a round section, and bump the test count.*
 
 ## How the work is done
 For each role: (1) review as that expert and write the findings with a severity; (2) build the fixes; (3) test against a real PostgreSQL (`TEST_DATABASE_URL`, see README), and put an old bug back once to confirm the tests can fail; (4) record what was **not** tested; (5) update this file and the zip. Anything marked **Lawyer** needs a Ghanaian lawyer. Anything marked **You** needs the owner, not code.
@@ -24,7 +24,7 @@ For each role: (1) review as that expert and write the findings with a severity;
 | 14 | AI / prompt engineer | **Done** (rounds 2 and 4); A7 closed in round 8 | A1 to A7, Round 4 |
 | 15 | Payments and fintech | Not started (plans are switched off) | |
 | 16 | Operations and community manager | **Done** (round 14); O6, O7 are the owner's decisions | O1 to O12, Round 14, `OPERATIONS.md` |
-| 17 | UI and interaction designer | **Built** (rounds 16 to 18); screens reviewed in round 21 (see below); fixes waiting for the owner | Rounds 16 to 18, Round 21 |
+| 17 | UI and interaction designer | **Built** (rounds 16 to 18); screens reviewed in round 21; **round 24: build plan in `UI-BUILD-PLAN.md`, step 1 (six-box code entry) built, steps 2 to 8 not started** | Rounds 16 to 18, Round 21, Round 24, `UI-BUILD-PLAN.md` |
 
 **Agreed order:** 2, 3, 1, 14, 11, 13, 6, 5, 8, 12, 10, 9, 7, 4, 16 (all done). Only role 15 (payments) is left, and only when plans return.
 
@@ -954,3 +954,18 @@ Same method as round 10: the real site in Chromium at phone width (light and dar
 **Not tested, as in round 10:** a real screen reader (TalkBack, VoiceOver), a real phone, real Windows high-contrast mode, Firefox and Safari. New this round: the **sign-up page itself** in the browser check is covered only through the same marriage-question code (the box is built by one function, used there and in the dialog), not by walking the whole sign-up flow; the admin page was checked with axe and the keyboard rules above, not by a person using it with a screen reader.
 
 **Changed:** `public/index.html`, `public/admin.html`, `test/a11y/check.py`, `test/a11y/harness.js`, `test/unit/a11y.test.js`, this file. No server change, no database change, nothing new stored. Restart after the deploy (pages are read at start-up).
+
+## Round 24: UI build plan and step 1 (role 17)
+
+**Read `UI-BUILD-PLAN.md` first; it says what to build next and in what order.** The owner asked for formats other than cards, saw a clickable mock-up (`design/ui-mockup.html`, open in a browser) and asked for the work to be written down so any chat can continue step by step.
+
+**Built (step 1): six-box code entry** for the sign-up code (`#code`) and the forgot-password code (`#scode`) in `public/index.html` (function `codeBoxes`, CSS `.codeboxes`).
+- The real fields stay in the page, hidden, and always hold the joined digits, so the existing code that reads `.value` and the Enter-key rules are unchanged. No server change.
+- Typing moves to the next box; Backspace deletes the digit before; paste or phone autofill of six digits fills all boxes; letters are refused. After six digits focus moves to Continue (or to the new-password field); it does NOT send by itself, because each wrong try counts.
+- Each box is named "Digit 1 of 6" and so on; the group is named by the visible label "Code we texted you". Boxes are 56 px high.
+
+**Tests:** 5 new quick tests (`test/unit/round24.test.js`), all passing; all 190 quick tests pass here. The database tests were NOT run in this round (no PostgreSQL in this workspace); the expected total is 361 (356 + 5), unconfirmed. 8 new cases were added to `test/a11y/check.py` but that script was NOT run (it needs the database). Instead the same behaviour (six boxes, typing, Backspace, autofill, letters, Enter, size at 360 px) was checked by hand in real Chromium on the page with the network blocked: 13 of 13 passed. Axe was not run on the new boxes.
+
+**Not seen:** a real phone, SMS autofill from a real text (it depends on the phone and keyboard), a screen reader, Firefox or Safari. Wrong-code behaviour: the boxes keep the old digits and the next focus selects the digit, so a retry means typing over; consider clearing them after a wrong code if testers find it slow.
+
+**Next:** step 2 in `UI-BUILD-PLAN.md` (meeting planner and the pre-meeting safety sheet). Read how "Let's meet" works in `routes/` and `lib/` before changing it.
