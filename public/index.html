@@ -843,7 +843,7 @@ $("#fin").onclick=()=>{if(busy)return;wantFin=true;turn()};
 $("#play").onclick=()=>{const s=window.speechSynthesis;if(!s)return;if(s.speaking){s.cancel();return}
  const u=new SpeechSynthesisUtterance(bio),v=pickVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang="en-GB";s.speak(u)};
 $("#redo").onclick=()=>{window.speechSynthesis&&speechSynthesis.cancel();hist=[];moreMode=false;wantFin=false;try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done")}catch(e){}$("#log").textContent="";interviewing=true;tab="start";paint();$("#chat").hidden=false;turn()};
-(async()=>{try{const u=await (await fetch("/api/me")).json();if(u&&u.name){needGender(u.gender);setAuto(u.matching);bio=u.bio||"";pubFlag=!!u.public;if(bio)show(u.name,u.age);else chat();return}}catch(e){}
+(async()=>{try{let r=await fetch("/api/me");for(let i=0;i<3&&r.status===503;i++){await new Promise(z=>setTimeout(z,2500));r=await fetch("/api/me")}const u=await r.json();if(u&&u.name){needGender(u.gender);setAuto(u.matching);bio=u.bio||"";pubFlag=!!u.public;if(bio)show(u.name,u.age);else chat();return}}catch(e){}
  try{localStorage.removeItem("nd_in")}catch(e){}route()})();
 $("#si").onclick=$("#si2").onclick=e=>{e.preventDefault();if(location.hash==="#signin")route();else location.hash="#signin"};
 $("#spwgo").onclick=async()=>{$("#e4").textContent="";$("#spwgo").disabled=true;try{const r=await api("/api/signin",{phone:$("#sp").value,password:$("#spw").value,remember:$("#srem").checked});try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done")}catch(e){}needGender(r.gender);setAuto(r.matching);bio=r.bio||"";pubFlag=!!r.public;if(bio)show(r.name,r.age);else chat()}catch(x){$("#e4").textContent=x.message}$("#spwgo").disabled=false};

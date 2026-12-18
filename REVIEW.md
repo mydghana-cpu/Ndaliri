@@ -609,7 +609,7 @@ Not done, for the next review to check
 
 ## Round 21: launch check (final review, in progress)
 
-**Changed in this round (code, tests pass 315/315 on PostgreSQL 16 after the role 3, role 1 and role 14 audits; 305 before):** chat area now fills the screen height (`.jrow`), so the message box no longer drops off-screen in long chats; People hides members who have not answered marital status and polygamy; a married man must say "Customary" or "Islamic" (`users.marriage_kind`) and cannot choose "one wife only" (server and screen); **voice notes are now OFF at launch** (owner's decision): no microphone, no voice step text, the server refuses them (404) unless `VOICE_NOTES=on` is set; the voice sentences were removed from the safety text and the privacy notice, so if you switch them on again put them back, add a per-chat limit (S10) and re-check the promises; sponsored dates need both people ID-Confirmed, the admin's "called" tick, run one at a time, and give a clear reason when refused; menu item "Contact us"; privacy notice says the two answers are required. People for visitors (not signed in) now shows town and work on the short card again (owner's decision, round 21); signed-in members still see them only on the open profile; bios are never in the list. Welcome line unchanged: "For single people in Tamale..." (owner's decision).
+**Changed in this round (code, tests pass 324/324 on PostgreSQL 16 after the role 3, role 1, role 14 and role 11 audits; 305 before):** chat area now fills the screen height (`.jrow`), so the message box no longer drops off-screen in long chats; People hides members who have not answered marital status and polygamy; a married man must say "Customary" or "Islamic" (`users.marriage_kind`) and cannot choose "one wife only" (server and screen); **voice notes are now OFF at launch** (owner's decision): no microphone, no voice step text, the server refuses them (404) unless `VOICE_NOTES=on` is set; the voice sentences were removed from the safety text and the privacy notice, so if you switch them on again put them back, add a per-chat limit (S10) and re-check the promises; sponsored dates need both people ID-Confirmed, the admin's "called" tick, run one at a time, and give a clear reason when refused; menu item "Contact us"; privacy notice says the two answers are required. People for visitors (not signed in) now shows town and work on the short card again (owner's decision, round 21); signed-in members still see them only on the open profile; bios are never in the list. Welcome line unchanged: "For single people in Tamale..." (owner's decision).
 
 **Known gaps found in round 21, not yet fixed**
 - **Members are not told to answer the two marital questions: BUILT later in round 21.** Sign-up now asks them as tap choices (marital status; "Your marriage: Customary or Islamic" for a married man; how many wives, or for a woman whether she would accept a husband with other wives; "One wife only" is greyed out for a married man). A one-line bar with an "Answer" button shows on People and Home until a member has answered, and opens the same tap choices in a box. Checked: the picker logic in a simulated page, and the server rules by tests. **Not seen in a real browser.** Profile settings still uses dropdowns (next UI fix: swap them for the same tap choices).
@@ -627,8 +627,8 @@ Each role: read its findings in this file, open the code, mark every "fixed" as 
 | 2 | Role 3 Data protection | **Done** (below) |
 | 3 | Role 1 Trust and safety | **Done** (below) |
 | 4 | Role 14 AI quality | **Done** (below) |
-| 5 | Role 11 Reliability | **Next** |
-| 6 | Role 13 Testing | Not started |
+| 5 | Role 11 Reliability | **Done** (below) |
+| 6 | Role 13 Testing | **Next** |
 | 7 | Role 6 Conversion and retention | Not started |
 | 8 | Role 5 Growth | Not started |
 | 9 | Role 8 Language | Not started |
@@ -747,6 +747,41 @@ Method: read the matcher, the shortlist rules, the AI call wrapper and the admin
 **Not tested:** the real AI provider (rating quality, whether it obeys the new instruction, whether replies are cut off), the admin panel in a real phone browser, real token costs.
 
 **Changed:** `lib/matcher.js`, `public/admin.html`, `test/e2e/e2e.test.js`, this file.
+
+#### Audit: Role 11 Reliability (round 21)
+
+Method: read the start-up, shutdown, database, session, admin and chat-waiting code; ran the suite (315, then 324 tests, all on PostgreSQL 16); probed five weak spots with tests (database refusing, all connections busy, the chat listener being cut, a restart during a request, a web-only server); put each old bug back once.
+
+| # | Claimed | Result in the code |
+|---|---|---|
+| R1 | Fixed: `/api/match` uses one query | **Confirmed**, tested (same answer as the old method on 55 chats; call count capped). |
+| R2 | Fixed: admin overview bounded | **Confirmed.** Requests 100, reports 200, people only those the lists mention; tested. Phone numbers still in the reply (S4, open). |
+| R3 | Fixed: 30 s query limit, 10 s wait for a connection | **Confirmed**, and now **also proved under load** (R13 below): with every connection busy, requests fail in the wait time and everything recovers afterwards. |
+| R4 | Option added: `ROLE=web / worker / all` | **Partly; fixed (R14).** The web role still ran the matcher after member actions (see below). Process-role tests existed and still pass. |
+| R5 | Accepted: sign-in check reads the database every request | **Still right.** See R11 for what happens when that read fails. |
+| R6 | Fixed: admin log line written before the reply | **Confirmed in code** (`await audit(...)` comes before `s.send`, including for ID images). No test for the order. |
+| R7 | Fixed: chat wait list leak | **Confirmed in code** (the empty set is removed). No test. |
+| R8 | Fixed: odd words (`constructor`, `__proto__`) | **Confirmed**, tested for report categories and the lookup helper. |
+| R9 | Open: paid database with backups, uptime monitor, health check path | **Still yours** (I cannot see Render). Still the most important item in this role. |
+
+**New findings**
+
+| # | Finding | Sev | Status |
+|---|---|---|---|
+| R10 | **A restart cut requests in the middle.** The code said it would "finish open requests", but it closed every connection the moment shutdown started. A message being sent, or an interview reply being written, during a Render restart or deploy was lost and the member saw an error. | Medium | **Fixed** (`lib/shutdown.js`). Open requests finish; idle connections close at once; waiting chat polls are answered at once; anything still open after 8 s is cut (`SHUTDOWN_GRACE_MS`). Tested with a real slow request; with the old behaviour back, two tests fail. |
+| R11 | **A database hiccup made members look signed out.** When the sign-in check could not reach the database, the request carried on as if nobody were signed in, so the page answered "Please sign in first" and the start-up screen sent a signed-in member to the front page. | Medium | **Fixed.** A member with a valid cookie now gets 503 "We are having a short problem. Please try again in a minute."; the page retries three times, 2.5 s apart, before giving up. Visitors are unaffected. Tested (database refusing the check); with the old code back it fails. |
+| R12 | **Live-chat connection after a database restart.** I suspected it would not come back, or would come back twice. | n/a | **Not a problem.** Probe: the listening connection was cut twice; each time exactly one new one appeared within seconds. Kept as a test. |
+| R13 | **All connections busy.** I suspected requests would hang. | n/a | **Not a problem** after R3. Probe: with all 10 held, requests and `/healthz` fail with 503 within the wait time and everything works again when connections come back. Kept as a test. |
+| R14 | **A web-only server still ran the matcher.** Many member actions (turning matching on, saving a profile, answering "not for me") start a matcher run one minute later in the same process, whatever `ROLE` is. So `ROLE=web` did not keep AI calls and matching off the web server. | Medium (only if you split the service) | **Fixed.** With `ROLE=web` those actions no longer start a run. **Trade-off:** in a split set-up a member's change waits for the worker's next hourly run instead of about a minute. Default `ROLE=all` unchanged. Tested. |
+| R15 | **`jimp` is installed but only used by dead code** (`stamp()`, never called; the saved-copy stamp is made in the browser). | Low | **Not changed.** Remove the package and the function when convenient; fewer things to update and break. |
+
+**Still open from before:** R9 (Render database, backups, monitor). The hourly matcher still runs inside the web server by default (right for 20 to 30 members). Statement time limit of 30 s also applies to the hourly clean-up deletes; fine now, look again at several thousand members.
+
+**Tests:** `npm test` on PostgreSQL 16: **324 passing** (315 before; 9 new: 5 in `test/unit/reliability.test.js`, 4 database tests). **Old bugs put back once:** immediate connection cut (caught by two tests), session check ignoring a database failure (caught), web role scheduling the matcher (caught). R12 and R13 passed on the first run, so they are coverage, not fixes.
+
+**Not tested:** Render itself (restarts, health check, backups, the worker as a second service), Node 20, a real database outage lasting minutes (the probes cut one connection or held all of them), the page's retry in a real browser (checked in the code and by a test of the page text only).
+
+**Changed:** `lib/shutdown.js` (new), `lib/core.js`, `lib/matcher.js`, `server.js`, `public/index.html`, `.env.example`, tests, this file.
 
 ---
 

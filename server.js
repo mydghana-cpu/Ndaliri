@@ -16,6 +16,7 @@ Object.assign(ctx,require('./lib/migrate')(ctx));
 Object.assign(ctx,require('./lib/funnel')(ctx));
 const {secure,sessionCheck,pool,migrate,snapshot,listen,stopListening,runMatching,coachDigests,cancelMatchSoon,evaluate,propose,retention,followUp,suggestDigest}=ctx;
 
+const closeGracefully=require('./lib/shutdown');
 const path=require('path'),{jsonReplies,staticFiles,assetHeaders}=require('./lib/compress');
 const PUB=path.join(__dirname,'public'); // anchored to this file, so the site finds its pages whatever folder it is started from
 const app=express();app.set('trust proxy',1);app.disable('x-powered-by');app.use(secure);app.use(jsonReplies);app.use('/api/photo',express.json({limit:'600kb'}));app.use('/api/idcheck',express.json({limit:'2500kb'}));app.use('/api/talk/voice',express.json({limit:'1500kb'}));app.use(express.json({limit:'50kb'}));
@@ -48,7 +49,8 @@ async function start({port=E.PORT||3000,role=ROLE,jobs=true}={}){
 // Stop everything this process started, so tests (and Render restarts) end cleanly.
 async function stop(srv){
   timers.splice(0).forEach(t=>{clearTimeout(t);clearInterval(t)});cancelMatchSoon();await stopListening();
-  if(srv)await new Promise(r=>{srv.close(()=>r());srv.closeAllConnections&&srv.closeAllConnections()});
+  // open requests are finished, not cut (REVIEW.md, round 21, R10); waiting chat polls are answered at once; after 8 s anything left is cut
+  if(srv)await closeGracefully(srv,{grace:+E.SHUTDOWN_GRACE_MS||8000,onClosing:()=>{for(const set of ctx.waiters.values())for(const f of [...set])f()}});
   await pool.end()}
 module.exports={app,pool,ctx,start,stop,migrate,snapshot,runMatching,evaluate,propose,retention,followUp,suggestDigest};
 if(require.main===module){

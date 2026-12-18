@@ -1009,3 +1009,47 @@ describe('the Confirmed badge means the profile photo is the person on the card 
     const again=await api('POST','/api/photo',{cookie:u.cookie,body:{data:jpeg()}});assert.equal(again.status,200);assert.equal(again.json.badgeRemoved,true);
     assert.equal((await q('select confirmed from users where id=$1',[id])).rows[0].confirmed,false);
     assert.equal((await q('select status from id_checks where user_id=$1',[id])).rows[0].status,'photo_changed')})});
+
+describe('the database does not answer (role 11, R11)',opts,()=>{
+  test('a member with a valid cookie gets 503 and a plain message, not "Please sign in first"; a visitor is unaffected',async()=>{
+    const u=await signUp({name:'Blip',gender:'man'});
+    const orig=app.pool.query;
+    app.pool.query=function(sql,...a){return /select sess from users/.test(String(sql&&sql.text||sql))?Promise.reject(new Error('db down')):orig.call(this,sql,...a)};
+    try{
+      const r=await api('GET','/api/me',{cookie:u.cookie});assert.equal(r.status,503);assert.match(r.json.error,/short problem/);
+      const v=await api('GET','/api/me',{});assert.equal(v.status,200);assert.ok(!v.json.name)}finally{app.pool.query=orig}
+    const ok=await api('GET','/api/me',{cookie:u.cookie});assert.equal(ok.status,200);assert.equal(ok.json.name,'Blip')})});
+
+describe('the live-chat listener (role 11, R12)',opts,()=>{
+  const listeners=async()=>(await q("select pid from pg_stat_activity where datname=current_database() and query ilike 'listen nd_chat%' and pid<>pg_backend_pid()")).rows.map(r=>r.pid);
+  test('when the database drops the listening connection it comes back, once',async()=>{
+    await waitFor(async()=>(await listeners()).length===1,8000);
+    for(let round=0;round<2;round++){
+      const [pid]=await listeners();await q('select pg_terminate_backend($1)',[pid]);
+      await waitFor(async()=>{const l=await listeners();return l.length===1&&l[0]!==pid},12000);
+      await sleep(3500);assert.equal((await listeners()).length,1,'a second listener appeared after round '+round)}})});
+
+describe('every database connection is busy (role 11, R13)',opts,()=>{
+  test('requests fail fast with a clear answer, /healthz says 503, and everything recovers when connections come back',async()=>{
+    const u=await signUp({name:'Busy',gender:'woman'});
+    const held=[];const o=app.pool.options,was=o.connectionTimeoutMillis;
+    try{
+      for(let i=0;i<(o.max||10);i++)held.push(await app.pool.connect());
+      o.connectionTimeoutMillis=1200;
+      const t0=Date.now();
+      const [h,m]=await Promise.all([api('GET','/healthz',{}),api('GET','/api/me',{cookie:u.cookie})]);
+      assert.equal(h.status,503);assert.equal(m.status,503);assert.ok(Date.now()-t0<6000,'took '+(Date.now()-t0))}
+    finally{o.connectionTimeoutMillis=was;held.forEach(c=>c.release())}
+    const ok=await api('GET','/healthz',{});assert.equal(ok.status,200);
+    const me=await api('GET','/api/me',{cookie:u.cookie});assert.equal(me.status,200);assert.equal(me.json.name,'Busy')})});
+
+describe('a web-only server does not run the matcher (role 11, R14)',opts,()=>{
+  const delays=fn=>{const real=global.setTimeout,seen=[];global.setTimeout=(f,ms,...a)=>{seen.push(ms);return real(f,ms,...a)};try{fn()}finally{global.setTimeout=real}return seen};
+  test('after a profile change, ROLE=web schedules no matcher run; the default still does',()=>{
+    const old=process.env.ROLE;
+    try{
+      process.env.ROLE='web';assert.ok(!delays(()=>app.ctx.matchSoon()).includes(60000),'ROLE=web scheduled a matcher run');
+      process.env.ROLE='worker';assert.ok(delays(()=>app.ctx.matchSoon()).includes(60000));app.ctx.cancelMatchSoon();
+      delete process.env.ROLE;assert.ok(delays(()=>app.ctx.matchSoon()).includes(60000));app.ctx.cancelMatchSoon()}
+    finally{if(old===undefined)delete process.env.ROLE;else process.env.ROLE=old;app.ctx.cancelMatchSoon()}})});
+
