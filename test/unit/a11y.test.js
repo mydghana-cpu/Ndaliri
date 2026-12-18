@@ -61,3 +61,17 @@ test('no page uses an empty or "#" link as a button, and every image has alt or 
     assert.match(h,/<html lang="[a-z-]+"/,f+': lang');
   }
 });
+
+test('the invitation shown on an empty list uses a level-2 heading under the page title, not a level-4 one (round 22)',()=>{
+  assert.match(html,/invitePrompt\(box\)\{[^}]*el\(d,"h2","","More people are on the way"\)/);
+  assert.ok(!/el\(d,"h4"/.test(html));assert.match(html,/\.fcard2 h2\{/)});
+
+test('the marriage tap-choices are named by their question, and the greyed-out option says why (round 22)',()=>{
+  assert.match(html,/lb\.id="mql"\+\(\+\+mqN\)/);assert.match(html,/g\.setAttribute\("aria-labelledby",lb\.id\)/);
+  assert.match(html,/if\(o\[2\]\)make\(b,"span"," \(not available when you are married\)","sr"\)/)});
+
+test('admin tables: no empty column heading, and a table that scrolls sideways can be reached by keyboard; headings start at level 2 (round 22)',()=>{
+  const admin=require('node:fs').readFileSync(require('node:path').join(__dirname,'..','..','public','admin.html'),'utf8');
+  assert.match(admin,/if\(!h\)c\.append\(el\("span","Group","vh"\)\)/);
+  assert.match(admin,/w\.tabIndex=0;w\.setAttribute\("role","region"\);w\.setAttribute\("aria-label",cap\)/);
+  assert.ok(!/el\("h3"/.test(admin));assert.match(admin,/h2\.gh\{/)});

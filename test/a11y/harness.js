@@ -11,7 +11,7 @@ const fs=require('fs');
   const app=require(path+'server');
   const srv=await app.start({port:4100,jobs:false});H.setBase('http://127.0.0.1:4100');
   const q=(t,p)=>app.pool.query(t,p);
-  const seed=async o=>(await q(`insert into users(phone,name,age,lang,gender,bio,town,religion,public,matching,flagged,setup,consent_at,consent_v) values($1,$2,$3,'English',$4,$5,$6,$7,true,true,false,true,now(),'2026-12') returning id`,[H.newPhone().replace(/^0/,'233'),o.name,o.age,o.gender,o.bio,o.town,o.religion])).rows[0].id;
+  const seed=async o=>(await q(`insert into users(phone,name,age,lang,gender,bio,town,religion,public,matching,flagged,setup,consent_at,consent_v,marital,polygamy) values($1,$2,$3,'English',$4,$5,$6,$7,true,true,false,true,now(),'2026-12','single','either') returning id`,[H.newPhone().replace(/^0/,'233'),o.name,o.age,o.gender,o.bio,o.town,o.religion])).rows[0].id;
   const bio='I love my family and my church. I enjoy cooking, football on Sundays and long talks. I work as a teacher in Tamale and I want a calm, kind partner who is ready to marry within two years.';
   const names=['Ama','Abena','Fati','Adwoa','Zainab','Hawa'];
   const women=[];for(const [i,n] of names.entries())women.push(await seed({name:n,age:24+i,gender:'woman',bio,town:'Tamale',religion:i%2?'Muslim':'Christian'}));

@@ -10,7 +10,7 @@
 :root{--bg:#FFFFFF;--surface:#F8F5FF;--text:#1E1238;--muted:#5B4F77;--line:#E3D7FF;--accent:#6B2BE0;--on:#fff;--soft:#ECE3FF;color-scheme:light}
 @media(prefers-color-scheme:dark){:root{--bg:#140C26;--surface:#22163D;--text:#F5F1FF;--muted:#C9BEE6;--line:#43326E;--accent:#A97CFF;--on:#140C26;--soft:#362657;color-scheme:dark}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:400 1rem/1.5 system-ui,sans-serif}
-main{max-width:980px;margin:0 auto;padding:16px}h1,h2{font-family:Georgia,serif;margin:0}h1{font-size:1.5rem}h2{font-size:1.2rem;margin:32px 0 12px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}main{max-width:980px;margin:0 auto;padding:16px}h1,h2{font-family:Georgia,serif;margin:0}h1{font-size:1.5rem}h2{font-size:1.2rem;margin:32px 0 12px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 button,input,select,textarea{font:inherit;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--text);padding:8px 14px}
 button{cursor:pointer;font-weight:600}button.main{background:var(--accent);border-color:var(--accent);color:var(--on)}
@@ -36,7 +36,7 @@ button{cursor:pointer;font-weight:600}button.main{background:var(--accent);borde
 .pbody{padding:4px 14px 14px;border-top:1px solid var(--line)}
 @media(max-width:640px){.pdate{display:none}.pills .opt{display:none}}
 [hidden]{display:none!important}
-h3.gh{font:700 .75rem/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:20px 0 8px}
+h2.gh{font:700 .75rem/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:20px 0 8px}
 .stats{margin-top:0}.stats{grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:8px}
 button.stat{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:0;padding:10px 12px;border-radius:12px;font-weight:400;background:var(--surface);border:1px solid var(--line)}
 button.stat:not(:disabled):hover{border-color:var(--accent)}button.stat:disabled{opacity:1;cursor:default}
@@ -111,8 +111,8 @@ async function loadFunnel(){const box=$("#fun");try{renderFunnel(await api("funn
 function renderFunnel(F){
  const box=$("#fun");box.textContent="";
  const n=x=>Number(x||0).toLocaleString(),pc=(a,b)=>b?Math.round(100*a/b)+"%":"–",dur=x=>x==null?"–":x<48?(Math.round(x*10)/10)+" hours":(Math.round(x/2.4)/10)+" days";
- const table=(cap,head,rows)=>{const w=el("div",null,"ftw"),tb=el("table",null,"ft");tb.append(el("caption",cap));const tr=el("tr");head.forEach(h=>{const c=el("th",h);c.scope="col";tr.append(c)});const th=el("thead");th.append(tr);tb.append(th);const body=el("tbody");
-  rows.forEach(r=>{const x=el("tr");r.forEach((c,i)=>{const d=el(i?"td":"th",null);if(!i)d.scope="row";if(Array.isArray(c)){d.append(el("span",c[0]),el("small"," "+c[1]))}else d.textContent=c;x.append(d)});body.append(x)});tb.append(body);w.append(tb);return w};
+ const table=(cap,head,rows)=>{const w=el("div",null,"ftw"),tb=el("table",null,"ft");tb.append(el("caption",cap));const tr=el("tr");head.forEach(h=>{const c=el("th",h||null);if(!h)c.append(el("span","Group","vh"));c.scope="col";tr.append(c)});const th=el("thead");th.append(tr);tb.append(th);const body=el("tbody");
+  rows.forEach(r=>{const x=el("tr");r.forEach((c,i)=>{const d=el(i?"td":"th",null);if(!i)d.scope="row";if(Array.isArray(c)){d.append(el("span",c[0]),el("small"," "+c[1]))}else d.textContent=c;x.append(d)});body.append(x)});tb.append(body);w.append(tb);w.tabIndex=0;w.setAttribute("role","region");w.setAttribute("aria-label",cap);return w}; // a table wider than the phone scrolls, so the keyboard must be able to reach it (round 22)
  const bar=el("div",null,"bar"),sel=el("select");sel.setAttribute("aria-label","Period");
  [[7,"Last 7 days"],[30,"Last 30 days"],[90,"Last 90 days"],[0,"Everything"]].forEach(([v,l])=>{const o=el("option",l);o.value=v;if(v===F.days)o.selected=true;sel.append(o)});
  sel.onchange=()=>{funDays=+sel.value;loadFunnel()};bar.append(sel,el("span","Members who joined in this period, and proposals and chats that started in it.","muted sub"));box.append(bar);
@@ -169,7 +169,7 @@ function render(){
   bits.forEach(t=>c.append(el("p",t)));w.append(c)}
  const st=$("#stats");st.textContent="";
  const jump=id=>()=>$(id).scrollIntoView({behavior:"smooth",block:"start"}),filt=(g,x)=>()=>{$("#who").value=g||"";$("#status").value=x||"";page=1;people();$("#find").scrollIntoView({behavior:"smooth",block:"center"})},mf=f=>()=>{mfilter=f;mshown=12;$("#mwrap").open=true;renderMatches();$("#mat-h").scrollIntoView({behavior:"smooth"})};
- const group=(title,cards)=>{st.append(el("h3",title,"gh"));const g=el("div",null,"stats");
+ const group=(title,cards)=>{st.append(el("h2",title,"gh"));const g=el("div",null,"stats");
   cards.forEach(([label,n,sub,go,hot])=>{const x=el("button",null,"stat"+(hot&&n?" alert":""));x.type="button";x.append(el("span",label,"sl"),el("b",(n||0).toLocaleString()),el("small",sub||"","muted"));if(go)x.onclick=go;else x.disabled=true;if(label==="Men"||label==="Women"){const sp=el("span",null,"split"),m=C.men,f=C.women,t=Math.max(1,m+f);const i1=el("i"),i2=el("i");i1.style.width=(100*m/t)+"%";i2.style.width=(100*f/t)+"%";sp.append(i1,i2);if(label==="Men")x.append(sp)}g.append(x)});st.append(g)};
  group("People",[["People",C.total,"+"+C.new_week+" in the last 7 days",filt("","")],["Men",C.men,pct(C.men,C.total)+" of people",filt("man","")],["Women",C.women,pct(C.women,C.total)+" of people",filt("woman","")],["Profile written",C.profiles,(C.total-C.profiles)+" still to write",filt("","noprofile")],["Visible to others",C.visible,"shown on Browse",filt("","public")],["Have a photo",C.photos,(C.total-C.photos)+" without",filt("","nophoto")],["Confirmed",C.confirmed,"badge given",filt("","confirmed")]]);
  group("Matching",[["Matching on",C.matching_on,"want matches",filt("","matching")],["Picked, waiting",C.suggested,"AI picks not sent yet"],["Awaiting answers",C.awaiting,"sent, no reply yet",mf("proposed")],["Both said yes",C.connected,"chats opened",mf("yes")],["Liked each other",C.mutual,"mutual interest"],["Couples to call",C.to_call,C.couples+" agreed to meet",jump("#cpl-h"),1]]);

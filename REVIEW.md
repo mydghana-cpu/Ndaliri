@@ -17,7 +17,7 @@ For each role: (1) review as that expert and write the findings with a severity;
 | 7 | UX researcher | **Done as far as code reading can go** (round 12); U4 to U7 need real users, run `UX-TEST.md` | U1 to U9, Round 12 |
 | 8 | Localization and language | **Done** (round 8): English only, decided; L8 open. **Not re-audited in round 21: skipped on your instruction** | L1 to L9, Round 8 |
 | 9 | Brand and copywriter | **Done** (round 11); B6, B15 are the owner's | B1 to B16, Round 11 |
-| 10 | Accessibility specialist | **Done** (round 10); X8, X9, X10 open | X1 to X11, Round 10 |
+| 10 | Accessibility specialist | **Done** (round 10); **re-audited in round 23**: X1 to X9, X11 still hold in a real browser; X12 to X15 (new screens) fixed; X10 is deliberate | X1 to X15, Round 10, Round 23 |
 | 11 | Backend architect / SRE | **Done** (round 3); R9 is the owner's | R1 to R9 |
 | 12 | Performance engineer | **Done** (round 9); **re-audited in round 22**: P10 (admin funnel panel) fixed, 1.1 s to 0.2 s at 20,000 members; P5 is a watch item | P1 to P10, Round 9, Round 22 |
 | 13 | QA / test engineer | **Done** (round 3); Q4 gaps | Q1 to Q4 |
@@ -633,7 +633,7 @@ Each role: read its findings in this file, open the code, mark every "fixed" as 
 | 8 | Role 5 Growth | **Done** (below) |
 | 9 | Role 8 Language | **Skipped by you** (round 8 stands) |
 | 10 | Role 12 Performance | **Done** (Round 22, below) |
-| 11 | Role 10 Accessibility | Not started |
+| 11 | Role 10 Accessibility | **Done** (Round 23, below) |
 | 12 | Role 9 Brand | Not started |
 | 13 | Role 7 UX research | Not started |
 | 14 | Role 4 Product manager | Not started |
@@ -936,3 +936,21 @@ Same method as round 9: invented members in PostgreSQL 16 (3,000, then 20,000, a
 **Tests:** `npm test` on PostgreSQL 16: **353 passing** (348 before; 4 for part 1, 1 for P10). The P10 test compares every funnel step to the old member-by-member definition (kept inside the test as the reference), on matches written from both sides, with chats before and after the tracking date. **Bugs put back once (all caught):** "said yes" ignoring which side said it, "spoke" ignoring the tracking date, feedback read from one side only.
 
 **Not done / not tested:** the sign-up page and admin page in a real browser (checked by reading the code and by tests of their text only); Render; real data (invented data is more even than real data).
+
+## Round 23. Accessibility re-audit (role 10)
+
+Same method as round 10: the real site in Chromium at phone width (light and dark), axe-core on every screen, then the things axe cannot see. The round 10 browser check (`test/a11y/`) was rerun first: **its findings X1 to X9 and X11 still hold.** It needed one repair of its own: its seeded members had never answered the two marriage questions, so since round 15 the People list was empty in that check (a fault in the check, not the site). I then pointed it at what was built after round 10: the two marriage questions (sign-up box, "answer now" dialog, the bar), the invitation on an empty list, and the admin page with its funnel and growth panels, which round 10 had only looked at through axe at a glance.
+
+| # | Finding | Sev | Status |
+|---|---|---|---|
+| X10 | One-minute photo viewer | Low | Open, deliberate (safety rule), unchanged. |
+| X12 | **The invitation on an empty People list used a level-4 heading under the level-1 page title** (skips two levels; it came with the growth work in round 21). Screen reader users who jump by heading land in a broken outline. | Low | **Fixed:** level 2, same look. |
+| X13 | **The marriage tap-choices had no name.** Each row ("Marital status", "How many wives?") is a group of buttons, but the group was announced just as "group", not by its question. | Medium | **Fixed:** each group is named by its question. |
+| X14 | **The greyed-out "One wife only"** (shown to a married man) just read as "dimmed", with no reason. | Medium | **Fixed:** it now reads "One wife only (not available when you are married)"; sighted users see no change. |
+| X15 | **Admin page** (one person, but she must be able to use it): (a) two funnel tables had a column heading with no text; (b) tables wider than a phone scroll sideways but the keyboard could not reach them; (c) the overview's section titles were level 3 with no level 2 above them; there was no way to jump by heading in order. | Low | **Fixed:** (a) hidden word "Group"; (b) each table area can be focused, is named by its caption, and scrolls with the arrow keys; (c) level 2. |
+
+**Tests:** `npm test` on PostgreSQL 16: **356 passing** (353 before; 3 new quick ones in `test/unit/a11y.test.js`). The browser check went from 52 to **90 checks, all passing** (new: the invite prompt, the marriage box and dialog for a single and a married man, the bar, the admin page in both themes). **Bugs put back once (all caught, by the browser check and, where possible, a quick test):** the level-4 heading; unnamed groups; the unexplained greyed-out option; the empty table heading; the unreachable scrolling table; the level-3 headings.
+
+**Not tested, as in round 10:** a real screen reader (TalkBack, VoiceOver), a real phone, real Windows high-contrast mode, Firefox and Safari. New this round: the **sign-up page itself** in the browser check is covered only through the same marriage-question code (the box is built by one function, used there and in the dialog), not by walking the whole sign-up flow; the admin page was checked with axe and the keyboard rules above, not by a person using it with a screen reader.
+
+**Changed:** `public/index.html`, `public/admin.html`, `test/a11y/check.py`, `test/a11y/harness.js`, `test/unit/a11y.test.js`, this file. No server change, no database change, nothing new stored. Restart after the deploy (pages are read at start-up).
