@@ -28,8 +28,8 @@ app.post('/api/chat',lim(120),wrap(async(q,s)=>{
   s.json({text:t});
 }));
 const PAGE=+E.PROFILE_PAGE||30; // cards per page: a small page makes bulk copying of profiles slow
-app.get('/api/profiles',lim(60),wrap(async(q,s)=>{const me=uid(q)||0,pg=Math.min(200,Math.max(1,parseInt(q.query.page,10)||1));
-  if(!me&&pg===1)count('guest_browse'); // a visitor without an account looked at the cards (a number only)
+app.get('/api/profiles',lim(60),wrap(async(q,s)=>{const me=uid(q)||0,pg=me?Math.min(200,Math.max(1,parseInt(q.query.page,10)||1)):1; // a visitor gets the first page only: asking for page 2, 3, ... used to let anyone read every profile without signing in (round 21, D10)
+  if(!me&&(parseInt(q.query.page,10)||1)===1)count('guest_browse'); // a visitor without an account looked at the cards (a number only)
   const u=me?(await pool.query('select gender from users where id=$1',[me])).rows[0]:null;
   const want=u&&u.gender?(u.gender==='man'?'woman':'man'):null;
   // Ranking: profiles the AI picked for this member come first (strong, then possible); someone who already liked this member

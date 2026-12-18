@@ -28,6 +28,7 @@ const aiHandler=(q,s,j)=>{
     aiCalls.push({kind:'interview',body:j});
     if(/write my profile now/i.test(lastText)||sys.includes('wants to stop the interview'))return reply(s,'PROFILE:A kind person who loves family\n\nI love my family and my church. I enjoy cooking, football and long walks, and I hope to build a peaceful home with a kind partner.');
     return reply(s,'Where are you from?')}
+  if(sys.includes('gentle relationship coach writing private notes')){aiCalls.push({kind:'coach_notes',body:j});return reply(s,'{"themes":[{"title":"Family","note":"You both talk about family."}],"questions":["Where would you like to live?"],"care":[]}')}
   reply(s,'ok')};
 
 // ---- database ----

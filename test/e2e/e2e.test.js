@@ -916,3 +916,44 @@ describe('sponsored dates',opts,()=>{
       assert.equal((await go(m2,'ours')).status,400);assert.equal((await go(m1,'undo')).status,200);assert.equal((await go(m2,'ours')).status,200);
       assert.equal((await api('GET','/api/admin/overview',{headers:ADMIN})).json.sponsor.used,1)
     }finally{delete process.env.SPONSOR_DATES}})});
+
+describe('the AI coach reads a chat only when both people agree (role 3, D3, round 21 audit)',opts,()=>{
+  let a,b,c,m,ia,ib;
+  const calls=()=>aiCalls.filter(x=>x.kind==='coach_notes');
+  const digests=async()=>(await q("select count(*)::int n from coach_digests where match_id=$1 and kind='chat'",[m])).rows[0].n;
+  const say=async(n,tag)=>{for(let i=0;i<n;i++)await q("insert into messages(match_id,from_id,body) values($1,$2,$3)",[m,i%2?ib:ia,tag+' message '+i])};
+  const run=()=>app.ctx.coachDigests();
+  before(async()=>{
+    a=await signUp({name:'Coachee',gender:'man'});b=await signUp({name:'Partner',gender:'woman'});c=await signUp({name:'Outsider',gender:'man'});
+    ia=await idOf(a.phone);ib=await idOf(b.phone);m=await seedChat(ia,ib);aiCalls.length=0});
+  test('asking for the coach is not enough: nothing is read until the other person agrees',async()=>{
+    assert.equal((await api('POST','/api/coach/chat',{cookie:a.cookie,body:{id:m,on:true}})).status,200);
+    await sleep(30);await say(12,'before-agree');await run();
+    assert.equal(calls().length,0,'the AI was shown a chat that only one person had agreed to');assert.equal(await digests(),0)});
+  test('only messages sent after the second person agreed are read',async()=>{
+    assert.equal((await api('POST','/api/coach/agree',{cookie:b.cookie,body:{id:m,agree:true}})).status,200);
+    await run();assert.equal(calls().length,0,'messages from before the second agreement were read');
+    await sleep(30);await say(8,'after-agree');await run();
+    assert.equal(calls().length,1);const sent=JSON.stringify(calls()[0].body.messages);
+    assert.ok(sent.includes('after-agree'));assert.ok(!sent.includes('before-agree'));assert.equal(await digests(),1)});
+  test('someone who is not in the chat cannot agree to it',async()=>{
+    assert.equal((await api('POST','/api/coach/agree',{cookie:c.cookie,body:{id:m,agree:true}})).status,400)});
+  test('when either person withdraws, reading stops at once, even though a note is due',async()=>{
+    assert.equal((await api('POST','/api/coach/agree',{cookie:b.cookie,body:{id:m,agree:false}})).status,200);
+    await q("update coach_digests set at=now()-interval '4 days' where match_id=$1",[m]); // a later note would be due: 5 new messages and 3 days
+    await say(8,'after-withdraw');await run();
+    assert.equal(calls().length,1,'the chat was read after one person withdrew');assert.equal(await digests(),1);
+    const note=(await q("select body from messages where match_id=$1 and from_id is null order by id desc limit 1",[m])).rows[0].body;assert.match(note,/does not agree/)})});
+
+describe('a visitor who is not signed in gets one page of cards only (role 3, D10, round 21 audit)',opts,()=>{
+  test('page 2 and 3 give a visitor the same first page; a signed-in member can still page on',async()=>{
+    await q('truncate users cascade');
+    for(let i=0;i<75;i++)await seedUser({name:'Card'+i,gender:'woman',town:'Tamale'});
+    await q("update users set public=true,work='Trader',tagline='hi'");
+    const pages=[];for(const p of [1,2,3])pages.push((await api('GET','/api/profiles?page='+p)).json);
+    const seen=new Set(pages.flatMap(x=>x.list.map(c=>c.id)));
+    assert.ok(seen.size<=30,'a visitor read '+seen.size+' different profiles without signing in');
+    assert.deepEqual(pages[1].list.map(c=>c.id),pages[0].list.map(c=>c.id));assert.equal(pages[0].more,false);
+    const man=await signUp({name:'Reader',gender:'man'});
+    const m1=(await api('GET','/api/profiles?page=1',{cookie:man.cookie})).json,m2=(await api('GET','/api/profiles?page=2',{cookie:man.cookie})).json;
+    assert.equal(m1.more,true);assert.ok(m2.list.length>0&&!m2.list.some(c=>m1.list.some(d=>d.id===c.id)),'a signed-in member should still get a second, different page')})});

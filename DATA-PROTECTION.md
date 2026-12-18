@@ -34,7 +34,7 @@ Phone numbers, ages, photos and who someone wants to marry are personal. Religio
 Scrambled passwords with lockout after 5 wrong tries; sign-in codes that expire and allow 5 tries; rate limits; phone-number and money-request blocking in chat; photos checked, stripped of camera location data and stamped with the viewer's name; photos and numbers shared only by mutual choice; report and pause; blocked list stored as scrambled numbers; chats deleted after 30 days; account deletion.
 
 ## Added in this version
-Safe browser headers; writes from other websites refused; red admin warning for weak secrets or a missing photo key; admin activity log; consent date and notice version saved; "Download my data" (with a "last downloaded" note); texts with no links and, apart from the meeting text (name and number, both agreed), no names; sessions that expire and are cancelled on sign-out, new password and pause; a daily limit of 5 sign-in codes per number; visitors see only first name, age and headline; "Block" in chats; "Pause my profile"; 12-month unused-account warning and deletion; photos encrypted before saving; a yearly privacy reminder; safety tips and a no-screenshot reminder in chats and on the match page; extra scam words (airtime, MoMo, mobile money, gift card, MoneyGram, crypto, forex, customs fee, recharge card).
+Safe browser headers; writes from other websites refused; red admin warning for weak secrets or a missing photo key; admin activity log; consent date and notice version saved; "Download my data" (with a "last downloaded" note); texts with no links and, apart from the meeting text (name and number, both agreed), no names; sessions that expire and are cancelled on sign-out, new password and pause; a daily limit of 5 sign-in codes per number; visitors (not signed in) see only the first page of cards: first name, age, man or woman, headline, town, work and the Confirmed badge (never bio, religion, marital status or polygamy view); "Block" in chats; "Pause my profile"; 12-month unused-account warning and deletion; photos encrypted before saving; a yearly privacy reminder; safety tips and a no-screenshot reminder in chats and on the match page; extra scam words (airtime, MoMo, mobile money, gift card, MoneyGram, crypto, forex, customs fee, recharge card).
 
 ## Also added since
 - **Reports no longer pause anyone automatically.** The chat ends, the two are blocked from each other, and the team reads the report on the admin page and chooses "Pause" or "Dismiss".
@@ -61,7 +61,7 @@ Safe browser headers; writes from other websites refused; red admin warning for 
 
 ## AI coach and plans (added December 2026)
 - The AI coach interview and chat reading are processed by the same AI provider outside Ghana. Update the privacy notice and consent wording with your lawyer before launch.
-- Chat reading is switched on by one member without the other member's agreement. The other member is told in the chat and sees a banner. Your lawyer should confirm this notice is enough under Act 843, or whether you should require both members to agree.
+- (Replaced in review round 1, see below: the coach now reads a chat only if **both** members agree. The lawyer should still confirm that is enough.)
 - Religion is no longer collected at sign-up. It is an optional tag.
 - Coach interview transcripts are deleted `COACH_RAW_DAYS` days after the interview is finished. Summaries stay until the member deletes them or their account.
 
@@ -73,7 +73,7 @@ Safe browser headers; writes from other websites refused; red admin warning for 
 - **Appeal route:** "Contact us about my account" in the menu works for paused members too, with a stated reply time (`REPLY_TIME`, default "2 working days"; the privacy notice says 2 working days, so change both together).
 - **Report buttons** (asked for money / fake / rude or threatening / married / other); the admin queue shows urgent ones first, then oldest first.
 - **Confirmed badge:** the reviewer must tick that the profile photo and the selfie show the same person. Changing the profile photo removes the badge until the ID is sent again.
-- **Profile list:** 30 per page, and town and work are shown only on the open profile.
+- **Profile list:** 30 per page, and for signed-in members town and work are shown only on the open profile (visitors: see round 21).
 - **Honest photo wording:** "we make it hard, we cannot make it impossible".
 
 ## Added in review round 4
@@ -94,3 +94,4 @@ Safe browser headers; writes from other websites refused; red admin warning for 
 - **Marital status and polygamy view.** Required. A married man also says whether his marriage is customary or Islamic (`users.marriage_kind`). Shown on cards, used as a hard filter in matching, included in "Download my data", deleted with the account. A married man cannot choose "one wife only".
 - **Voice notes (OFF at launch; set `VOICE_NOTES=on` to enable).** If switched on: saved scrambled (same key as photos), playable only by the two people in the chat, deleted with the chat (30 days) or the account. The team cannot listen to them and they are not checked for numbers or money asks; the report button is the protection. Voice notes do not count towards the 7 days and 20 messages.
 - **Sponsored dates.** The admin records only which couple is sponsored, who picks the place, and when. Needs both people ID-Confirmed and the admin's call to be ticked first. No payment details are stored.
+- **Visitors (round 21 audit).** Someone who is not signed in sees the first 30 cards only (first name, age, man or woman, headline, town, work, Confirmed badge) and cannot ask for more pages. Before this fix a visitor could page through every public profile. The privacy notice still says visitors see only name, age, man or woman and headline: it needs the owner's decision (REVIEW.md, D9).

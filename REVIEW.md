@@ -10,7 +10,7 @@ For each role: (1) review as that expert and write the findings with a severity;
 |---|---|---|---|
 | 1 | Trust and safety lead | **Done** (round 1) | T1 to T7 |
 | 2 | Security engineer | **Done** (round 1); S4, S5, S7, S8 open | S1 to S9 |
-| 3 | Data protection officer (Act 843) | **Done** (round 1); D5, D7 open; lawyer to confirm | D1 to D7 |
+| 3 | Data protection officer (Act 843) | **Done** (round 1); **re-audited in round 21**: D1 to D4, D6 confirmed, D10 fixed; D5, D7 open; D9 is the owner's decision; lawyer to confirm | D1 to D14 |
 | 4 | Product manager | **Done** (round 13); M6, M7 are the owner's decisions, M8 waits for role 15 | M1 to M12, Round 13, `PRODUCT.md` |
 | 5 | Growth / marketplace strategist | **Done** (round 7); G4, G5, G6, G7 open | G1 to G9, Round 7 |
 | 6 | Conversion and retention analyst | **Done** (round 6); C7, C8 open | C1 to C8, Round 6 |
@@ -43,7 +43,7 @@ For each role: (1) review as that expert and write the findings with a severity;
 - **Lawyer:** D3, D4, D5, D6 and the notice wording; the two new profile answers (round 4).
 
 ## Current state of the code
-Test run: `npm test` = **305 tests**, all passing on PostgreSQL 16 in round 21 (the database ones are skipped without `TEST_DATABASE_URL`). Code layout: `server.js` (about 60 lines, wiring only), `lib/` (shared code, now including `compress.js`), `routes/` (one file per area); see README. Never tested: the real AI and Arkesel services, a real phone or a real screen reader (TalkBack, VoiceOver), Render, Node 20. Browser check (by hand, not in `npm test`): `test/a11y/`, see its README; it was run in round 13 in real Chromium: **64 checks passed** (not re-run in round 14: only the admin page changed, which it does not cover; I looked at the admin page by hand, see Round 14). Latest zip: `Ndaliri-reviewed-round14.zip`. The writing rules are in `BRAND.md`; the script for watching real users is `UX-TEST.md`; what we are aiming at and how we know is `PRODUCT.md`; how to run the site day to day is `OPERATIONS.md`.
+Test run: `npm test` = **310 tests**, all passing on PostgreSQL 16 in round 21 (the database ones are skipped without `TEST_DATABASE_URL`). Code layout: `server.js` (about 60 lines, wiring only), `lib/` (shared code, now including `compress.js`), `routes/` (one file per area); see README. Never tested: the real AI and Arkesel services, a real phone or a real screen reader (TalkBack, VoiceOver), Render, Node 20. Browser check (by hand, not in `npm test`): `test/a11y/`, see its README; it was run in round 13 in real Chromium: **64 checks passed** (not re-run in round 14: only the admin page changed, which it does not cover; I looked at the admin page by hand, see Round 14). Latest zip: `Ndaliri-round21-role3.zip`. The writing rules are in `BRAND.md`; the script for watching real users is `UX-TEST.md`; what we are aiming at and how we know is `PRODUCT.md`; how to run the site day to day is `OPERATIONS.md`.
 
 ---
 
@@ -609,7 +609,7 @@ Not done, for the next review to check
 
 ## Round 21: launch check (final review, in progress)
 
-**Changed in this round (code, tests pass 305/305 on PostgreSQL 16):** chat area now fills the screen height (`.jrow`), so the message box no longer drops off-screen in long chats; People hides members who have not answered marital status and polygamy; a married man must say "Customary" or "Islamic" (`users.marriage_kind`) and cannot choose "one wife only" (server and screen); **voice notes are now OFF at launch** (owner's decision): no microphone, no voice step text, the server refuses them (404) unless `VOICE_NOTES=on` is set; the voice sentences were removed from the safety text and the privacy notice, so if you switch them on again put them back, add a per-chat limit (S10) and re-check the promises; sponsored dates need both people ID-Confirmed, the admin's "called" tick, run one at a time, and give a clear reason when refused; menu item "Contact us"; privacy notice says the two answers are required. People for visitors (not signed in) now shows town and work on the short card again (owner's decision, round 21); signed-in members still see them only on the open profile; bios are never in the list. Welcome line unchanged: "For single people in Tamale..." (owner's decision).
+**Changed in this round (code, tests pass 310/310 on PostgreSQL 16 after the role 3 audit; 305 before):** chat area now fills the screen height (`.jrow`), so the message box no longer drops off-screen in long chats; People hides members who have not answered marital status and polygamy; a married man must say "Customary" or "Islamic" (`users.marriage_kind`) and cannot choose "one wife only" (server and screen); **voice notes are now OFF at launch** (owner's decision): no microphone, no voice step text, the server refuses them (404) unless `VOICE_NOTES=on` is set; the voice sentences were removed from the safety text and the privacy notice, so if you switch them on again put them back, add a per-chat limit (S10) and re-check the promises; sponsored dates need both people ID-Confirmed, the admin's "called" tick, run one at a time, and give a clear reason when refused; menu item "Contact us"; privacy notice says the two answers are required. People for visitors (not signed in) now shows town and work on the short card again (owner's decision, round 21); signed-in members still see them only on the open profile; bios are never in the list. Welcome line unchanged: "For single people in Tamale..." (owner's decision).
 
 **Known gaps found in round 21, not yet fixed**
 - **Members are not told to answer the two marital questions: BUILT later in round 21.** Sign-up now asks them as tap choices (marital status; "Your marriage: Customary or Islamic" for a married man; how many wives, or for a woman whether she would accept a husband with other wives; "One wife only" is greyed out for a married man). A one-line bar with an "Answer" button shows on People and Home until a member has answered, and opens the same tap choices in a box. Checked: the picker logic in a simulated page, and the server rules by tests. **Not seen in a real browser.** Profile settings still uses dropdowns (next UI fix: swap them for the same tap choices).
@@ -624,8 +624,8 @@ Each role: read its findings in this file, open the code, mark every "fixed" as 
 | Order | Role | Audit status |
 |---|---|---|
 | 1 | Role 2 Security | **Done** (below) |
-| 2 | Role 3 Data protection | **Next** |
-| 3 | Role 1 Trust and safety | Not started |
+| 2 | Role 3 Data protection | **Done** (below) |
+| 3 | Role 1 Trust and safety | **Next** |
 | 4 | Role 14 AI quality | Not started |
 | 5 | Role 11 Reliability | Not started |
 | 6 | Role 13 Testing | Not started |
@@ -657,6 +657,42 @@ Each role: read its findings in this file, open the code, mark every "fixed" as 
 
 **New finding S10 (Medium): voice-note storage (only matters if voice notes are switched on again).** A voice note can be up to 1 MB and the only limit is 20 per 10 minutes per member, with no cap per chat, so one member could fill the database. Fix: cap voice notes per chat (for example 30) and per day.
 **New finding S11 (Low):** `/api/talk/voice` accepts three audio types by the first bytes of the file; tested with random bytes and HTML (both refused). Good. Not tested: a real audio file that carries something else hidden inside it.
+
+#### Audit: Role 3 Data protection (round 21)
+
+Method: read every place a text is sent, the coach reading loop, the export, the nightly clean-up, the account delete and what is sent to the AI; ran the whole suite on PostgreSQL 16 (305 passed before I changed anything); put each old bug back once to see whether a test fails.
+
+| # | Claimed | Result in the code |
+|---|---|---|
+| D1 | Fixed: no names in texts except the meeting text | **Confirmed.** I read all 20 places that send a text. Only `routes/talk.js` (the meeting text) has a name and a number, and only after both people have tapped "meet". Test: "no text message anywhere in this flow carried a name". Cannot be fixed by code: the text still starts "N'Daliri:" and says "You both said yes", which shows on a lock screen. |
+| D2 | Fixed: the team's phone gets no names or numbers | **Confirmed.** All 8 team texts are fixed sentences ("See the admin page", or counts). Tested (`adminTexts ... See the admin page`). |
+| D3 | Fixed: coach reads a chat only if both agree | **Confirmed in code, but it had NO test.** The "Tested" line in Round 1 follow-up was true when written, but no test was left in the suite: I removed the both-agree check and all 305 tests still passed. **Added 4 tests** (asking is not enough; only messages after the second agreement are read; a stranger cannot agree; withdrawing stops reading even when a note is due). With the check removed, 3 of them fail; with the time window cut back to the first agreement, 1 fails. |
+| D4 | Fixed: ratings and notes in "Download my data" | **Confirmed**, tested. **Partly complete:** see D12. |
+| D5 | Open (lawyer): data goes abroad | **Still open, still right.** Exact list in D5 below. |
+| D6 | Fixed: reports 12 months, blocked numbers 24, log 12 | **Confirmed**, tested ("retention removes old reports, blocked numbers and logs"). Runs in the daytime hourly run. Also deleted: coach notes after 90 days, AI usage counts after 90 days, daily counters after 400 days. |
+| D7 | Open (owner) | **Still open, still right.** The red admin warning for a missing `PHOTO_KEY` is in `lib/core.js`. **The "N'Daliri Breach Response Plan" that `DATA-PROTECTION.md` says exists is not in this zip**; `OPERATIONS.md` only points to rule 13 (two lines). Please confirm you have the one-page plan, or ask me to write it. |
+| D8 | Open (lawyer, low): round 6 counters | **Unchanged.** |
+
+**D5 in detail (what leaves Ghana, read from the code), for the lawyer.**
+- Matching: age, man or woman, town, religion, work, whether they want children, when they hope to marry, and the whole profile text. No name, no phone number. Marital status and polygamy view are **not** sent (the database filters on them).
+- The interview: first name, age, man or woman, and the answers. The profile check sends the headline and profile text each time a profile is saved. The photo check sends the photo itself. ID images and selfies are **never** sent.
+- The coach interview: the answers. Coach notes on a chat: both first names and ages, the recent chat messages (text only, up to 150, first 300 characters of each, never photos or shared numbers), the asker's own coach answers and the other person's answers that they ticked as shareable.
+- The privacy notice names: interview answers, profile, town, religion, work, photos, coach answers and chat reading. It does **not** say that age, man or woman, wanting children and marriage timing go in matching, that first names go in the coach notes, or that the profile text is checked by the AI each time it is saved.
+
+**New findings in this audit**
+
+| # | Finding | Sev | Status |
+|---|---|---|---|
+| D9 | **The privacy notice is out of date about visitors.** It says visitors see only first name, age, man or woman and headline. Since the owner's round 21 decision the visitor card also has **town, work, the Confirmed badge and a "new" flag** (religion, bio, marital status and polygamy are still hidden). `DATA-PROTECTION.md` said the same wrong thing. | Medium | **Open: your decision.** Either (A) reword the notice, for example: "Visitors who are not signed in see only your first name, age, man or woman, headline, town, work and whether you are Confirmed. Signed-in members also see your religion tag and bio." (and decide whether to bump the notice version, because this is a change of meaning), or (B) take town and work off the visitor cards again. I changed `DATA-PROTECTION.md` only, not the notice. |
+| D10 | **Anyone could read every profile without signing in.** `/api/profiles?page=2, 3, ...` worked for visitors, 30 cards a page, so one person could read all public profiles (name, age, headline, town, work) at 60 pages per window. The Role 2 audit marked "visitors get 30 cards" as Confirmed; that was wrong, it only checked page 1. | High | **Fixed now:** a visitor always gets page 1 (`routes/profiles.js`). A signed-in member can still page. Test added; with the old line back it fails ("a visitor read 75 different profiles"). The "visitor browse" counter still counts only real page-1 visits. |
+| D11 | **Coach notes outlive a withdrawal.** When one person stops agreeing, reading stops, but notes already written (they can quote what the other person wrote) stay with the asker for 90 days, and the notice does not say 90 days. | Low | **Lawyer / your decision:** say it in the notice, or delete a chat's notes when someone withdraws. |
+| D12 | **"Download my data" leaves out some things we hold:** the reports the member sent, the result of their ID check, their plan, and the exact words of their coach interview while they still exist (up to `COACH_RAW_DAYS`, default 7). The people they showed interest in are given as a count only (right, those are other people's details). | Low | Open. Easy to add; ask. |
+| D13 | **IP addresses are kept** (as the key of the rate-limit table) for about a day after each limit window; the notice does not mention them. | Low | Lawyer: one sentence in the notice. |
+| D14 | **`DATA-PROTECTION.md` contradicted the code** in two places: it still said one member can switch chat reading on alone (replaced by the both-agree rule in round 1), and that visitors see only first name, age and headline. | Doc | **Fixed now** (see the file). |
+
+**Also checked and fine:** the admin page cannot read chat messages (it only counts them); deleting an account removes the person and, through the database, their chats, interests, requests, reports, ID check and coach data (only a scrambled number is kept if the account was paused after a report); sessions last 1 day, or 90 days with "remember me", as the notice says; accounts unused for 12 months get a warning text at 11 months and are deleted a month later; voice notes are off, so there is nothing about them in the notice and no stored recordings are reachable.
+
+**Not tested:** the real AI provider's retention setting (D5, you must check it in your Anthropic account), a real Arkesel text on a real lock screen, and the notice wording with a lawyer.
 
 ---
 
