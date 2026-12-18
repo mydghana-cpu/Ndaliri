@@ -69,7 +69,11 @@ app.post('/api/interest',lim(60),wrap(async(q,s)=>{
   if(me.flagged)return s.status(403).json({error:'Your account is paused.'});
   const them=(await pool.query(`select 1 from users where id=$1 and public and bio is not null and marital is not null and polygamy is not null and gender<>$2 and not exists(select 1 from blocks bl where (bl.from_id=$3 and bl.to_id=$1) or (bl.from_id=$1 and bl.to_id=$3)) and not exists(select 1 from users me where me.id=$3 and ${conflictSql('users','me')})`,[to,me.gender,id])).rows[0];if(!them)return s.status(404).json({error:'This person cannot receive interest yet, or is not available.'});
   // a daily ceiling on new interests, so nobody can message-blast the whole list (harassment and scraping both look like this)
-  if((await pool.query("select count(*)::int n from interests where from_id=$1 and created_at>now()-interval '24 hours'",[id])).rows[0].n>=(+E.INTEREST_DAILY||25))return s.status(429).json({error:'You have shown interest in many people today. Please come back tomorrow.'});
+  // Counted in its own 24-hour counter, not by counting the rows in `interests`: taking an interest back deletes the row, which used to
+  // reset the count and let one person like everybody, 25 at a time (round 21, T3). Liking someone already liked is not counted again.
+  if(!(await pool.query('select 1 from interests where from_id=$1 and to_id=$2',[id,to])).rowCount){
+    const hit=(await pool.query("insert into rate_hits(k,n,reset_at) values($1,1,now()+interval '24 hours') on conflict(k) do update set n=case when rate_hits.reset_at<=now() then 1 else rate_hits.n+1 end,reset_at=case when rate_hits.reset_at<=now() then now()+interval '24 hours' else rate_hits.reset_at end returning n",['interest:'+id])).rows[0];
+    if(hit.n>(+E.INTEREST_DAILY||25))return s.status(429).json({error:'You have shown interest in many people today. Please come back tomorrow.'})}
   await pool.query('insert into interests(from_id,to_id) values($1,$2) on conflict do nothing',[id,to]);
   const chat=await openMutual(id,to);matchSoon();s.json({ok:true,chat});
 }));

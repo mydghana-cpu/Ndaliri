@@ -957,3 +957,32 @@ describe('a visitor who is not signed in gets one page of cards only (role 3, D1
     const man=await signUp({name:'Reader',gender:'man'});
     const m1=(await api('GET','/api/profiles?page=1',{cookie:man.cookie})).json,m2=(await api('GET','/api/profiles?page=2',{cookie:man.cookie})).json;
     assert.equal(m1.more,true);assert.ok(m2.list.length>0&&!m2.list.some(c=>m1.list.some(d=>d.id===c.id)),'a signed-in member should still get a second, different page')})});
+
+describe('taking an interest back does not reset the daily limit (role 1, T3, round 21 audit)',opts,()=>{
+  test('with a cap of 3, un-liking and liking again still stops at 3 in a day',async()=>{
+    await q('truncate users cascade');await q('delete from rate_hits');
+    const me=await signUp({name:'Blaster',gender:'man'});await api('POST','/api/bio',{cookie:me.cookie,body:{bio:'I am a gentle, hardworking person who loves family, faith and cooking.'}});
+    const ids=[];for(let i=0;i<8;i++)ids.push(await seedUser({name:'Target'+i,gender:'woman'}));
+    const like=(id,on)=>api('POST','/api/interest',{cookie:me.cookie,body:{id,on}});
+    const first=[];for(const id of ids.slice(0,5))first.push((await like(id,true)).status);
+    assert.deepEqual(first,[200,200,200,429,429]);
+    for(const id of ids.slice(0,3))await like(id,false);
+    const again=[];for(const id of ids.slice(3,8))again.push((await like(id,true)).status);
+    assert.deepEqual(again,[429,429,429,429,429],'un-liking gave back the daily allowance');
+    assert.equal((await like(ids[0],true)).status,429);
+    assert.ok((await q("select n from rate_hits where k like 'interest:%'")).rows[0].n>=3,'the day\'s count is kept even after likes are taken back')})});
+
+describe('the Confirmed badge means the profile photo is the person on the card (role 1, T7, round 21 audit)',opts,()=>{
+  test('approval needs the "same person" tick when there is a profile photo, and a new photo removes the badge',async()=>{
+    const u=await signUp({name:'Badge',gender:'woman'}),id=await idOf(u.phone);
+    const jpeg=()=>{const b=Buffer.alloc(1200,7);Buffer.from([0xFF,0xD8,0xFF,0xC0,0x00,0x11,0x08,0x01,0x00,0x01,0x00,0x03]).copy(b);return b.toString('base64')}; // a tiny fake JPEG: right header and size, 256 by 256
+    assert.equal((await api('POST','/api/photo',{cookie:u.cookie,body:{data:jpeg()}})).status,200);
+    await q("insert into id_checks(user_id,id_img,selfie) values($1,'\\x01','\\x02')",[id]);
+    const decide=b=>api('POST','/api/admin/idcheck',{headers:ADMIN,body:{user:id,decision:'approve',...b}});
+    assert.equal((await decide({})).status,400);assert.equal((await decide({photo_match:false})).status,400);
+    assert.equal((await q('select confirmed from users where id=$1',[id])).rows[0].confirmed,false,'confirmed without the photo check');
+    assert.equal((await decide({photo_match:true})).status,200);
+    assert.equal((await q('select confirmed from users where id=$1',[id])).rows[0].confirmed,true);
+    const again=await api('POST','/api/photo',{cookie:u.cookie,body:{data:jpeg()}});assert.equal(again.status,200);assert.equal(again.json.badgeRemoved,true);
+    assert.equal((await q('select confirmed from users where id=$1',[id])).rows[0].confirmed,false);
+    assert.equal((await q('select status from id_checks where user_id=$1',[id])).rows[0].status,'photo_changed')})});
