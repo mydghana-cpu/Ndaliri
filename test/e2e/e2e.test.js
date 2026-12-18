@@ -1067,3 +1067,70 @@ describe('a web-only server does not run the matcher (role 11, R14)',opts,()=>{
       delete process.env.ROLE;assert.ok(delays(()=>app.ctx.matchSoon()).includes(60000));app.ctx.cancelMatchSoon()}
     finally{if(old===undefined)delete process.env.ROLE;else process.env.ROLE=old;app.ctx.cancelMatchSoon()}})});
 
+
+// ---- role 13 audit (round 21): routes that no test called before ----
+describe('recovering a password with a texted code (role 13, Q5)',opts,()=>{
+  const getCode=async phone=>{const before=sms.length;assert.equal((await api('POST','/api/otp',{body:{phone}})).status,200);const m=await waitFor(()=>sms.slice(before).find(x=>/code is (\d{6})/.test(x.message)));return m.message.match(/code is (\d{6})/)[1]};
+  test('a wrong code, a short password and a reused code all fail; the right code sets the new password and ends every old sign-in',async()=>{
+    const u=await signUp({name:'Forgot',gender:'woman'});
+    const code=await getCode(u.phone);
+    const wrong=code==='000000'?'111111':'000000';
+    assert.equal((await api('POST','/api/login',{body:{phone:u.phone,code:wrong,password:'brand-new-pass-9'}})).status,400);
+    assert.equal((await api('POST','/api/signin',{body:{phone:u.phone,password:u.pw}})).status,200,'a failed recovery must not change the password');
+    assert.equal((await api('POST','/api/login',{body:{phone:u.phone,code,password:'short'}})).status,400);
+    const ok=await api('POST','/api/login',{body:{phone:u.phone,code,password:'brand-new-pass-9'}});assert.equal(ok.status,200);assert.ok(ok.cookie);
+    assert.equal((await api('GET','/api/me',{cookie:ok.cookie})).json.name,'Forgot');
+    assert.deepEqual((await api('GET','/api/me',{cookie:u.cookie})).json,{},'the old sign-in must stop working (a lost phone, a shared phone)');
+    assert.equal((await api('POST','/api/signin',{body:{phone:u.phone,password:u.pw}})).status,400);
+    assert.equal((await api('POST','/api/signin',{body:{phone:u.phone,password:'brand-new-pass-9'}})).status,200);
+    assert.equal((await api('POST','/api/login',{body:{phone:u.phone,code,password:'another-pass-77'}})).status,400,'a code works once')});
+  test('a locked-out member is let back in by the code, and the lock is cleared',async()=>{
+    const u=await signUp({name:'Locked',gender:'man'});
+    for(let i=0;i<5;i++)await api('POST','/api/signin',{body:{phone:u.phone,password:'nope-nope-'+i}});
+    assert.equal((await api('POST','/api/signin',{body:{phone:u.phone,password:u.pw}})).status,400,'locked');
+    const r=await api('POST','/api/login',{body:{phone:u.phone,code:await getCode(u.phone),password:'after-lock-pass-3'}});assert.equal(r.status,200);
+    assert.equal((await api('POST','/api/signin',{body:{phone:u.phone,password:'after-lock-pass-3'}})).status,200)});
+  test('a number with no profile gets 404 even with a valid code',async()=>{
+    const phone=H.newPhone();
+    assert.equal((await api('POST','/api/login',{body:{phone,code:await getCode(phone),password:'some-password-12'}})).status,404)})});
+
+describe('pausing my own profile (role 13, Q5)',opts,()=>{
+  const row=async id=>(await q('select paused,public,matching,flagged from users where id=$1',[id])).rows[0];
+  test('pause hides me and ends open suggestions but keeps real chats; two pauses in a row still restore my first settings; resume restores them',async()=>{
+    const u=await signUp({name:'Rester',gender:'woman'}),id=await idOf(u.phone);
+    const o1=await seedUser({name:'Opp1',gender:'man'}),o2=await seedUser({name:'Opp2',gender:'man'});
+    await q('update users set public=true,matching=true where id=$1',[id]);
+    const prop=(await q("insert into matches(a,b,rating,status,proposed_at) values($1,$2,'strong','proposed',now()) returning id",[Math.min(id,o1),Math.max(id,o1)])).rows[0].id;
+    const chat=await seedChat(id,o2);
+    const on=await api('POST','/api/pause',{cookie:u.cookie,body:{on:true}});assert.equal(on.status,200);assert.deepEqual([on.json.paused,on.json.public,on.json.matching],[true,false,false]);
+    assert.equal((await q('select status from matches where id=$1',[prop])).rows[0].status,'closed');
+    assert.equal((await q('select status from matches where id=$1',[chat])).rows[0].status,'connected','a chat already under way is not touched');
+    await api('POST','/api/pause',{cookie:u.cookie,body:{on:true}});
+    const off=await api('POST','/api/pause',{cookie:u.cookie,body:{on:false}});assert.deepEqual([off.json.paused,off.json.public,off.json.matching],[false,true,true],'pausing twice lost the first settings')});
+  test('a member the team has flagged cannot come back by pausing and resuming',async()=>{
+    const u=await signUp({name:'Flagged',gender:'man'}),id=await idOf(u.phone);
+    await q('update users set public=true,matching=true where id=$1',[id]);
+    await api('POST','/api/pause',{cookie:u.cookie,body:{on:true}});
+    await q('update users set flagged=true where id=$1',[id]);
+    await api('POST','/api/pause',{cookie:u.cookie,body:{on:false}});
+    const r=await row(id);assert.equal(r.public,false);assert.equal(r.matching,false)});
+  test('pause needs a sign-in',async()=>assert.equal((await api('POST','/api/pause',{body:{on:true}})).status,401))});
+
+describe('privacy reminder and the public switch (role 13, Q5)',opts,()=>{
+  test('the yearly privacy reminder shows after a year and goes away when the member taps OK',async()=>{
+    const u=await signUp({name:'Remind',gender:'woman'}),id=await idOf(u.phone);
+    await q("update users set privacy_ack=now()-interval '400 days' where id=$1",[id]);
+    assert.equal((await api('GET','/api/me',{cookie:u.cookie})).json.remind,true);
+    assert.equal((await api('POST','/api/privacy/ack',{cookie:u.cookie,body:{}})).status,200);
+    assert.equal((await api('GET','/api/me',{cookie:u.cookie})).json.remind,false);
+    assert.equal((await api('POST','/api/privacy/ack',{body:{}})).status,401)});
+  test('"show my profile" cannot switch on for a paused or flagged member, and needs a sign-in',async()=>{
+    const u=await signUp({name:'Public',gender:'man'}),id=await idOf(u.phone);
+    assert.equal((await api('POST','/api/consent',{cookie:u.cookie,body:{public:true}})).status,200);
+    assert.equal((await q('select public from users where id=$1',[id])).rows[0].public,true);
+    for(const col of ['paused','flagged']){
+      await q(`update users set public=false,${col}=true where id=$1`,[id]);
+      await api('POST','/api/consent',{cookie:u.cookie,body:{public:true}});
+      assert.equal((await q('select public from users where id=$1',[id])).rows[0].public,false,col+' member went public');
+      await q(`update users set ${col}=false where id=$1`,[id])}
+    assert.equal((await api('POST','/api/consent',{body:{public:true}})).status,401)})});

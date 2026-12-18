@@ -628,8 +628,8 @@ Each role: read its findings in this file, open the code, mark every "fixed" as 
 | 3 | Role 1 Trust and safety | **Done** (below) |
 | 4 | Role 14 AI quality | **Done** (below) |
 | 5 | Role 11 Reliability | **Done** (below) |
-| 6 | Role 13 Testing | **Next** |
-| 7 | Role 6 Conversion and retention | Not started |
+| 6 | Role 13 Testing | **Done** (below) |
+| 7 | Role 6 Conversion and retention | **Next** |
 | 8 | Role 5 Growth | Not started |
 | 9 | Role 8 Language | Not started |
 | 10 | Role 12 Performance | Not started |
@@ -782,6 +782,34 @@ Method: read the start-up, shutdown, database, session, admin and chat-waiting c
 **Not tested:** Render itself (restarts, health check, backups, the worker as a second service), Node 20, a real database outage lasting minutes (the probes cut one connection or held all of them), the page's retry in a real browser (checked in the code and by a test of the page text only).
 
 **Changed:** `lib/shutdown.js` (new), `lib/core.js`, `lib/matcher.js`, `server.js`, `public/index.html`, `.env.example`, tests, this file.
+
+#### Audit: Role 13 Testing (round 21)
+
+Method: ran the whole suite on PostgreSQL 16 (329 passing) and again with no database; listed all 69 routes and searched every test for a call to each (the wiring test is left out, because it only checks that a route is registered, not what it does); read what Q4 said was missing; added tests for the riskiest gaps; put five bugs back one at a time to prove the new tests can fail.
+
+| # | Claimed | Result in the code |
+|---|---|---|
+| Q1 | Fixed: `npm test` runs tests, quick ones without a database | **Confirmed.** The claim said 151 tests; there are now **337** (179 quick ones that need no database, 158 that do). With no database set the 158 are skipped as groups and the 179 pass. |
+| Q2 | Partly fixed: rules in `lib/`, routes still in `server.js` | **Confirmed, and finished.** The routes now live in `routes/` (10 files) and `server.js` is 62 lines. `test/unit/wiring.test.js` checks all 69 routes are still registered and that every name a part takes from the shared toolbox exists. |
+| Q3 | Added: GitHub workflow runs the tests on every push | **Partly.** The file is there and runs the same command I ran (database service, `npm ci`, `npm test`, Node 20 and 22). I cannot see GitHub, so I cannot say it has ever run. I ran Node 22 only; Node 20 is untested here. |
+| Q4 | Open: photos and ID checks, AI coach, plans and grants, pause, account deletion, screens in a browser | **Partly done earlier, still partly open.** Since that note, tests were added for photo upload, ID approval, admin pause, account deletion, the coach agreeing to read a chat, and the export. Still not covered: the points under Q6. |
+
+**New findings**
+
+| # | Finding | Sev | Status |
+|---|---|---|---|
+| Q5 | **Password recovery had no test.** `/api/login` is the "sign in with a code and choose a new password" route, which is how a locked-out or forgetful member gets back in. Nothing called it, nor the member's own "Pause my profile", the yearly privacy reminder or the "show my profile" switch. | High | **Fixed: 8 new tests** (the file ends with three groups). They check: a wrong code or a short password changes nothing; the right code sets the new password, and the old password and the old sign-in both stop working; a code works once; a lock-out is cleared; a number with no profile gets 404; pausing hides the member and ends open suggestions but leaves chats under way; pausing twice still restores the first settings; a flagged member cannot come back by pausing and resuming; the "show my profile" switch cannot turn on for a paused or flagged member; the privacy reminder appears after a year and clears when tapped. The routes tested need a sign-in or a code. |
+| Q6 | **29 of the 69 routes are still not called by any test.** By area: coach (`/api/coach`, `notes`, `compare`, `interview`, `reset`, `share`); plans and grants (`/api/plans`, `/api/plans/request`, `/api/fees`, `/api/admin/grant`); ID and photos (`/api/idcheck`, `/api/admin/idchecks`, `/api/admin/idimage`, `/api/photo/mine`, `/api/photo/remove`, `/api/talk/photo` both ways); matching (`/api/matching`, `/api/match/next`, `/api/match/feedback`); admin (`/api/admin/note`, `/api/admin/report`, `/api/admin/request`, `/api/admin/run`); other (`/api/setup`, `/api/gender`, `/api/next`, `/api/contact`, `/api/otp/peek`). Some may be covered by tests that call the code directly instead of the route; I did not check each one. | Medium | Open. Next to cover, in this order: `/api/idcheck` and `/api/admin/idimage` (private ID images), `/api/admin/grant` and `/api/plans/request` (money and access), `/api/photo/remove`, `/api/matching` (the on/off switch for matching), `/api/match/feedback`. |
+| Q7 | **The browser accessibility check is not part of `npm test` or the GitHub run.** It needs Chromium and Python and is run by hand (`bash test/a11y/run.sh`). No test opens the real page: the sign-up picker, the chat box, the pause button and the help dialog are checked only by reading code or by that hand run. | Medium | Open (by design; needs a browser in CI to change). |
+| Q8 | **All end-to-end tests share one server and one database, run in order.** One group's leftovers can change another group's result, and a failure in an early group can show up later. They have passed on every run here (about 55 seconds). | Low | Accepted. Look again if a test starts failing only in the full run. |
+
+**Tests:** `npm test` on PostgreSQL 16: **337 passing** (329 before; 8 new, all in `test/e2e/e2e.test.js`). **Old bugs put back once** (all caught by the new tests): login no longer ends old sign-ins; login no longer clears the lock; a second pause overwrites the saved settings; resume ignores the flagged mark; the public switch ignores a pause. **Not put back:** the privacy reminder test (it passed first time and I did not break it to see it fail), so treat it as coverage, not proof.
+
+**Not tested:** the GitHub workflow itself, Node 20, a real browser, Render, the real text and AI services (all tests use pretend ones).
+
+**Changed:** `test/e2e/e2e.test.js` and this file. No site code changed.
+
+---
 
 ---
 
