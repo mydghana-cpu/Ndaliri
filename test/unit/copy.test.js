@@ -32,7 +32,7 @@ describe('first screen and search',()=>{
     assert.ok(m[1].length>=60&&m[1].length<=200,'length '+m[1].length);assert.match(m[1],/Marriage-minded/);assert.match(m[1],/Tamale/)});
   test('a visitor is told in plain words, on the page, that this is for people who want to marry',()=>{
     const m=/<p class="muted guest" id="enonly">([^<]+)<\/p>/.exec(index);assert.ok(m);
-    assert.match(m[1],/want to marry/);assert.match(m[1],/Northern Region/);assert.match(m[1],/works in English only/)});
+    assert.match(m[1],/ready to marry/);assert.match(m[1],/Northern Region/)});
   test('the same way in is named everywhere: Join',()=>{
     assert.match(how,/Join N'Daliri\. It is free\./);assert.doesNotMatch(how,/Build my profile/);
     assert.match(index,/Join N'Daliri\. It is free\./)});

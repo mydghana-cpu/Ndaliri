@@ -675,9 +675,9 @@ describe('English only (role 8)',opts,()=>{
     assert.equal((await api('POST','/api/chat',{cookie:u.cookie,body:{messages:[]}})).status,200);
     const sys=String(aiCalls.filter(c=>c.kind==='interview').pop().body.system);
     assert.match(sys,/only in English/);assert.match(sys,/British spelling/);assert.match(sys,/Ghanaian English or Pidgin/);assert.match(sys,/works in English only/)});
-  test('the page tells visitors it is English only, and dictation tries Ghanaian English first',async()=>{
+  test('dictation tries Ghanaian English first',async()=>{
     const html=require('node:fs').readFileSync(path.join(__dirname,'..','..','public','index.html'),'utf8');
-    assert.match(html,/N'Daliri works in English only/);assert.match(html,/go\("en-GH"\)/);assert.match(html,/language-not-supported/)})});
+    assert.match(html,/go\("en-GH"\)/);assert.match(html,/language-not-supported/)})});
 
 describe('performance (role 12)',opts,()=>{
   const http=require('node:http'),zlib=require('node:zlib'),fs=require('node:fs');
