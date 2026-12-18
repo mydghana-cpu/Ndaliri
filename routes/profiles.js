@@ -39,7 +39,7 @@ app.get('/api/profiles',lim(60),wrap(async(q,s)=>{const me=uid(q)||0,pg=Math.min
       fm.rating as fit,case when fm.a=$1 then fm.common_a else fm.common_b end as why,b.from_id is not null as likes_me
     from users u left join interests a on a.from_id=$1 and a.to_id=u.id left join interests b on b.from_id=u.id and b.to_id=$1
     left join matches fm on fm.a=least($1::int,u.id) and fm.b=greatest($1::int,u.id) and fm.status in ('ready','proposed') and fm.rating in ('strong','possible')
-    where u.public and not u.flagged and u.bio is not null and u.id<>$1 and ($2::text is null or u.gender=$2)
+    where u.public and not u.flagged and u.bio is not null and u.marital is not null and u.polygamy is not null and u.id<>$1 and ($2::text is null or u.gender=$2)
       and not exists(select 1 from users me where me.id=$1 and ${conflictSql('u','me')})
       and not exists(select 1 from blocks bl where (bl.from_id=$1 and bl.to_id=u.id) or (bl.from_id=u.id and bl.to_id=$1)))
     select id,name,age,gender,bio,tagline,town,religion,work,marital,polygamy,confirmed,fresh,liked,chat,fit,why from l

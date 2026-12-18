@@ -96,13 +96,26 @@ app.post('/api/admin/idcheck',admin,wrap(async(q,s)=>{
   if(u)await text(u,ok?'Your ID check is done. Your profile now shows the Confirmed badge.':'We could not confirm your ID this time. Open the menu to see why and try again.');
   await audit('idcheck:'+(ok?'approved':'rejected'),id);s.json({ok:true})}));
 app.post('/api/admin/request',admin,wrap(async(q,s)=>{await pool.query('update requests set done=$1 where id=$2',[!!q.body.done,parseInt(q.body.id,10)||0]);await audit(q.body.done?'request:done':'request:reopen',parseInt(q.body.id,10)||0);s.json({ok:true})}));
-// Sponsored first dates: only the first SPONSOR_DATES couples you approve, each once, and only couples who both agreed to meet.
+// Sponsored first dates: only the first SPONSOR_DATES couples you approve, each once, and only couples who both agreed to meet, are both ID-Confirmed, and whom you have called.
 app.post('/api/admin/sponsor',admin,wrap(async(q,s)=>{
   const id=parseInt(q.body.id,10)||0,kind=q.body.kind,max=+(E.SPONSOR_DATES??10);
   if(kind==='undo'){await pool.query('update matches set sponsor_kind=null,sponsor_at=null where id=$1',[id]);await audit('sponsor:undo',id,null);return s.json({ok:true})}
   if(!['own','ours'].includes(kind))return s.status(400).json({error:'Choose who picks the place.'});
-  const r=await pool.query('update matches set sponsor_kind=$2,sponsor_at=now() where id=$1 and meet_at is not null and reported_at is null and sponsor_at is null and (select count(*) from matches where sponsor_at is not null)<$3 returning id',[id,kind,max]);
-  if(!r.rowCount)return s.status(400).json({error:'Not possible: all '+max+' sponsored dates are used, or this couple has not agreed to meet, or is already sponsored.'});
+  // One at a time (the lock stops two clicks together from passing the limit). Both people must be ID-Confirmed and you must have called them.
+  const cl=await pool.connect();let why=null;
+  try{await cl.query('begin');await cl.query('select pg_advisory_xact_lock(7001)');
+    const m=(await cl.query('select m.meet_at,m.reported_at,m.sponsor_at,m.called,(select confirmed from users where id=m.a) ca,(select confirmed from users where id=m.b) cb from matches m where m.id=$1',[id])).rows[0];
+    const used=(await cl.query('select count(*)::int n from matches where sponsor_at is not null')).rows[0].n;
+    if(!m)why='This couple was not found.';
+    else if(m.sponsor_at)why='This couple is already sponsored.';
+    else if(m.reported_at)why='This couple has a report on it.';
+    else if(!m.meet_at)why='This couple has not both agreed to meet.';
+    else if(!m.ca||!m.cb)why='Both people must be ID-Confirmed first.';
+    else if(!m.called)why='Call the couple and tick "called" first.';
+    else if(used>=max)why='All '+max+' sponsored dates are used.';
+    else await cl.query('update matches set sponsor_kind=$2,sponsor_at=now() where id=$1',[id,kind]);
+    await cl.query('commit')}catch(e){await cl.query('rollback').catch(()=>{});throw e}finally{cl.release()}
+  if(why)return s.status(400).json({error:why});
   await audit('sponsor:'+kind,id,null);s.json({ok:true})}));
 app.post('/api/admin/note',admin,wrap(async(q,s)=>{
   await pool.query('update matches set admin_note=$1,called=$2 where id=$3',[String(q.body.note||'').slice(0,1000),!!q.body.called,parseInt(q.body.id,10)||0]);await audit('couple:note',parseInt(q.body.id,10)||0,q.body.called?'called':'not called');s.json({ok:true});

@@ -858,13 +858,14 @@ describe('marital status and polygamy',opts,()=>{
     for(const u of [man,no,ok])await api('POST','/api/bio',{cookie:u.cookie,body:{bio:'I am a gentle person who loves family and cooking.'}});
     await q('update users set public=true where phone=any($1)',[[man.e164,no.e164,ok.e164]]);
     const set=(u,body)=>api('POST','/api/details',{cookie:u.cookie,body});
-    await set(man,{marital:'married',polygamy:'yes'});await set(no,{polygamy:'no'});await set(ok,{polygamy:'yes'});
+    assert.equal((await set(man,{marital:'married',polygamy:'yes'})).status,400);assert.equal((await set(man,{marital:'married',marriage_kind:'customary',polygamy:'no'})).status,400); // a married man must say customary or Islamic, and cannot say one wife only
+    await set(man,{marital:'married',marriage_kind:'customary',polygamy:'yes'});await set(no,{polygamy:'no'});await set(ok,{polygamy:'yes'});
     assert.equal((await q('select polygamy from users where phone=$1',[ok.e164])).rows[0].polygamy,'either');
     await set(ok,{marital:'married'});
     assert.equal((await q('select marital from users where phone=$1',[ok.e164])).rows[0].marital,'single');
     await q('update users set marital=null where phone=$1',[man.e164]);
     const r=await api('POST','/api/interest',{cookie:man.cookie,body:{id:1,on:true}});assert.equal(r.status,400);assert.match(r.text,/marital status/);
-    await set(man,{marital:'married',polygamy:'yes'});
+    await set(man,{marital:'married',marriage_kind:'islamic',polygamy:'yes'});
     const names=async u=>{const r=await api('GET','/api/profiles',{cookie:u.cookie});return JSON.stringify(r)};
     assert.ok(!(await names(no)).includes('"Wed"'));assert.ok((await names(ok)).includes('"Wed"'))})});
 
@@ -900,7 +901,13 @@ describe('sponsored dates',opts,()=>{
       const [m1,m2]=[await mk(1),await mk(2)],go=(id,kind)=>api('POST','/api/admin/sponsor',{headers:ADMIN,body:{id,kind}});
       assert.equal((await go(m1,'own')).status,400);
       await q('update matches set meet_at=now() where id=any($1)',[[m1,m2]]);
-      assert.equal((await go(m1,'bad')).status,400);assert.equal((await go(m1,'own')).status,200);
+      assert.equal((await go(m1,'bad')).status,400);
+      // both must be ID-Confirmed, and the admin must have called them
+      assert.equal((await go(m1,'own')).status,400);
+      await q('update users set confirmed=true where id in (select a from matches where id=any($1) union select b from matches where id=any($1))',[[m1,m2]]);
+      assert.match((await go(m1,'own')).text,/called/);
+      await q('update matches set called=true where id=any($1)',[[m1,m2]]);
+      assert.equal((await go(m1,'own')).status,200);
       assert.equal((await go(m2,'ours')).status,400);assert.equal((await go(m1,'undo')).status,200);assert.equal((await go(m2,'ours')).status,200);
       assert.equal((await api('GET','/api/admin/overview',{headers:ADMIN})).json.sponsor.used,1)
     }finally{delete process.env.SPONSOR_DATES}})});

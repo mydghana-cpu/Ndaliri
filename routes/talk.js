@@ -5,7 +5,7 @@ module.exports=function(ctx){
 const {app,signedIn,wrap,pool,waiters,PHOTO_SECS,sealPhoto,openPhoto,lim,mineMatch,ping,wake,person,text,MEET,matchSoon,adminText}=ctx;
 // Milestones: number sharing and "Let's meet" open after enough days and messages from BOTH people. Only counts, never what was said.
 const journey=async(m,me)=>{const needDays=+(E.CHAT_GATE_DAYS??7),needMsgs=+(E.CHAT_GATE_MSGS??20),other=m.a===me?m.b:m.a;
-  const c=(await pool.query('select count(*) filter (where from_id=$2)::int mine,count(*) filter (where from_id=$3)::int theirs from messages where match_id=$1 and (kind is null or kind=$4)',[m.id,me,other,'voice'])).rows[0];
+  const c=(await pool.query('select count(*) filter (where from_id=$2)::int mine,count(*) filter (where from_id=$3)::int theirs from messages where match_id=$1 and kind is null',[m.id,me,other])).rows[0];
   const p=(await pool.query('select a_photo and b_photo as photos,meet_at is not null as met from matches where id=$1',[m.id])).rows[0]||{};
   const days=Math.max(0,Math.floor((Date.now()-new Date(m.connected_at))/86400000));
   return{voice:Math.min(c.mine,c.theirs)>=Math.ceil(needMsgs/2),days,needDays,needMsgs,mine:c.mine,theirs:c.theirs,photos:!!p.photos,open:!!p.met||(days>=needDays&&c.mine>=needMsgs&&c.theirs>=needMsgs)}};

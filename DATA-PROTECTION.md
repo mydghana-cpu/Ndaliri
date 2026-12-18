@@ -88,3 +88,9 @@ Safe browser headers; writes from other websites refused; red admin warning for 
 
 ## Added in review round 14
 - **Reminders to the team**: when a report, help request or ID check has waited longer than promised, the team's phone(s) get one text a day with counts only (no names, no numbers). `ADMIN_PHONE` may hold up to three numbers. The day it was sent is kept as one plain number in the daily counters (`admin_nudge`), and a count of failed texts (`sms_fail`) the same way: a day, a name and a number, no member id and no phone number, deleted after 400 days like the other counters. Nothing else is stored.
+
+## Added in round 21
+
+- **Marital status and polygamy view.** Required. A married man also says whether his marriage is customary or Islamic (`users.marriage_kind`). Shown on cards, used as a hard filter in matching, included in "Download my data", deleted with the account. A married man cannot choose "one wife only".
+- **Voice notes.** Saved scrambled (same key as photos), playable only by the two people in the chat, deleted with the chat (30 days) or the account. The team cannot listen to them and they are not checked for numbers or money asks; the report button is the protection. Voice notes do not count towards the 7 days and 20 messages.
+- **Sponsored dates.** The admin records only which couple is sponsored, who picks the place, and when. Needs both people ID-Confirmed and the admin's call to be ticked first. No payment details are stored.
