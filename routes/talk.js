@@ -3,6 +3,13 @@ const E=process.env;
 const {chatBlock,phoneOf}=require('../lib/filters');
 module.exports=function(ctx){
 const {app,signedIn,wrap,pool,waiters,PHOTO_SECS,lim,mineMatch,ping,wake,person,text,MEET,matchSoon,adminText}=ctx;
+// Milestones: number sharing and "Let's meet" open after enough days and messages from BOTH people. Only counts, never what was said.
+const journey=async(m,me)=>{const needDays=+(E.CHAT_GATE_DAYS??7),needMsgs=+(E.CHAT_GATE_MSGS??20),other=m.a===me?m.b:m.a;
+  const c=(await pool.query('select count(*) filter (where from_id=$2)::int mine,count(*) filter (where from_id=$3)::int theirs from messages where match_id=$1 and kind is null',[m.id,me,other])).rows[0];
+  const p=(await pool.query('select a_photo and b_photo as photos,meet_at is not null as met from matches where id=$1',[m.id])).rows[0]||{};
+  const days=Math.max(0,Math.floor((Date.now()-new Date(m.connected_at))/86400000));
+  return{days,needDays,needMsgs,mine:c.mine,theirs:c.theirs,photos:!!p.photos,open:!!p.met||(days>=needDays&&c.mine>=needMsgs&&c.theirs>=needMsgs)}};
+const LOCKED='Not open yet. Keep chatting: the bar beside your chat shows what is left.';
 app.get('/api/talk',signedIn,wrap(async(q,s)=>{
   const m=(await pool.query('select * from matches where id=$1 and (a=$2 or b=$2)',[parseInt(q.query.id,10)||0,q.me])).rows[0];
   if(!m||!m.connected_at)return s.status(404).json({error:'This chat is not available any more.'});
@@ -17,7 +24,7 @@ app.get('/api/talk',signedIn,wrap(async(q,s)=>{
     ms=await load();
   }
   const f=(await pool.query('select a_photo,b_photo,a_view_at,b_view_at,a_meet,b_meet,a_seen,b_seen,meet_at,ended_at,reported_at,coach_a,coach_b,coach_ok_a,coach_ok_b from matches where id=$1',[m.id])).rows[0];if(!f)return s.status(404).json({error:'This chat is not available any more.'}); // deleted while we waited
-  s.json({messages:ms.map(x=>({id:x.id,body:x.body,kind:x.kind||'text',mine:x.from_id===q.me,med:x.from_id==null,at:x.at})),read:mine?f.b_seen:f.a_seen,photo:{have:(await pool.query('select 1 from users where id=$1 and photo is not null',[q.me])).rowCount>0,mine:mine?f.a_photo:f.b_photo,theirs:mine?f.b_photo:f.a_photo,...(w=>({expired:w.left<=0&&w.on,left:Math.max(0,w.left)}))((vv=>vv?{on:true,left:Math.ceil(PHOTO_SECS+5-(Date.now()-new Date(vv))/1000)}:{on:false,left:0})(mine?f.a_view_at:f.b_view_at))},coach:{mine:!!(mine?f.coach_a:f.coach_b),theirs:!!(mine?f.coach_b:f.coach_a),okMine:!!(mine?f.coach_ok_a:f.coach_ok_b),okTheirs:!!(mine?f.coach_ok_b:f.coach_ok_a),note:(await pool.query('select id,kind from coach_digests where match_id=$1 and for_user=$2 order by id desc limit 1',[m.id,q.me])).rows[0]||null},iMeet:mine?f.a_meet:f.b_meet,meet_at:f.meet_at,closed:!!(f.ended_at||f.reported_at)});
+  s.json({journey:await journey(m,q.me),messages:ms.map(x=>({id:x.id,body:x.body,kind:x.kind||'text',mine:x.from_id===q.me,med:x.from_id==null,at:x.at})),read:mine?f.b_seen:f.a_seen,photo:{have:(await pool.query('select 1 from users where id=$1 and photo is not null',[q.me])).rowCount>0,mine:mine?f.a_photo:f.b_photo,theirs:mine?f.b_photo:f.a_photo,...(w=>({expired:w.left<=0&&w.on,left:Math.max(0,w.left)}))((vv=>vv?{on:true,left:Math.ceil(PHOTO_SECS+5-(Date.now()-new Date(vv))/1000)}:{on:false,left:0})(mine?f.a_view_at:f.b_view_at))},coach:{mine:!!(mine?f.coach_a:f.coach_b),theirs:!!(mine?f.coach_b:f.coach_a),okMine:!!(mine?f.coach_ok_a:f.coach_ok_b),okTheirs:!!(mine?f.coach_ok_b:f.coach_ok_a),note:(await pool.query('select id,kind from coach_digests where match_id=$1 and for_user=$2 order by id desc limit 1',[m.id,q.me])).rows[0]||null},iMeet:mine?f.a_meet:f.b_meet,meet_at:f.meet_at,closed:!!(f.ended_at||f.reported_at)});
 }));
 app.post('/api/talk',lim(60),signedIn,wrap(async(q,s)=>{
   const m=await mineMatch(q),t=String(q.body.text||'').trim().slice(0,500);
@@ -32,6 +39,7 @@ app.post('/api/talk',lim(60),signedIn,wrap(async(q,s)=>{
 }));
 app.post('/api/talk/number',lim(10),signedIn,wrap(async(q,s)=>{
   const m=await mineMatch(q);if(!m||!m.connected_at||m.ended_at||m.reported_at)return s.status(400).json({error:'This chat is closed.'});
+  if(!(await journey(m,q.me)).open)return s.status(403).json({error:LOCKED});
   if((await pool.query('select 1 from users where id in($1,$2) and flagged',[m.a,m.b])).rowCount)return s.status(400).json({error:'This chat is closed.'});
   if((await pool.query("select 1 from messages where match_id=$1 and from_id=$2 and kind='number'",[m.id,q.me])).rowCount)return s.json({ok:true});
   const me=await person(q.me);
@@ -45,6 +53,7 @@ app.post('/api/talk/number',lim(10),signedIn,wrap(async(q,s)=>{
 }));
 app.post('/api/talk/meet',lim(20),signedIn,wrap(async(q,s)=>{
   const m=await mineMatch(q);if(!m||!m.connected_at||m.ended_at||m.reported_at)return s.status(400).json({error:'This chat is closed.'});
+  if(!(await journey(m,q.me)).open)return s.status(403).json({error:LOCKED});
   const col=m.a===q.me?'a_meet':'b_meet',other=m.a===q.me?m.b:m.a;
   await pool.query(`update matches set ${col}=true where id=$1`,[m.id]);
   // both agreeing is also a swap of numbers (the two texts below carry them), so the funnel counts it as one (round 13)

@@ -285,6 +285,15 @@ input,select,textarea,.filter button,.lspeed{border-color:var(--edge)}
  .cm.me,.cm.them{border:1px solid CanvasText}
  .bar li{border-top-color:CanvasText}.bar li.ok,.bar li.now{border-top-color:Highlight}
 }
+.jrow{display:grid;grid-template-columns:minmax(0,1fr) 32px;gap:6px}.jrow .chat{min-width:0}
+.jrail{border:0;background:none;padding:14px 0;cursor:pointer;display:flex;justify-content:center;min-height:200px}
+.jtrack{position:relative;width:4px;height:100%;background:var(--line);border-radius:4px}
+.jtrack i{position:absolute;inset:0 0 auto;background:linear-gradient(var(--accent),var(--pop));border-radius:4px}
+.jtrack b{position:absolute;left:-5px;width:14px;height:14px;margin-top:-7px;border-radius:50%;box-sizing:border-box;background:var(--bg);border:2px solid var(--edge)}.jtrack b.on{background:var(--accent);border-color:var(--accent)}
+.jsheet{width:min(100%,420px);margin:auto auto 0;border:0;border-radius:22px 22px 0 0;padding:20px;background:var(--bg);color:var(--text)}.jsheet::backdrop{background:rgba(20,12,38,.55)}
+.jsheet ol{list-style:none;margin:0 0 12px;padding:0}.jsheet li{position:relative;padding:0 0 14px 30px}.jsheet li small{display:block;color:var(--muted)}
+.jsheet li::before{content:"";position:absolute;left:0;top:3px;width:14px;height:14px;border-radius:50%;border:2px solid var(--edge)}.jsheet li.on::before{background:var(--accent);border-color:var(--accent)}
+.jsheet li::after{content:"";position:absolute;left:8px;top:23px;bottom:2px;width:2px;background:var(--line)}.jsheet li:last-child::after{display:none}.jsheet .btn{width:100%}
 </style>
 </head>
 <body>
@@ -519,10 +528,24 @@ const OPENERS=["What is a weekend like for you?","What do you enjoy doing most?"
 function chatView(box,m){
  viewChat=m.id;
  const w=document.createElement("div");w.className="wa";
- w.innerHTML='<div class="wahead"><button type="button" class="ic back" aria-label="Back to chats"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><span class="av" aria-hidden="true"></span><button type="button" class="wname" aria-expanded="false"><b></b><small>Tap to see bio</small></button><button type="button" class="meet">Let\'s meet</button><button type="button" class="ic dots" aria-label="More options" aria-expanded="false"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div><div class="wmenu" hidden></div><div class="wbio" hidden><p></p></div><div class="pbar" hidden></div><div class="coachbar" role="status" hidden></div><div class="coachnote" role="status" hidden></div><div class="chat"></div><p class="err" role="alert"></p><form class="send"><input maxlength="500" placeholder="Message" aria-label="Message" autocomplete="off" enterkeyhint="send"><button type="submit" aria-label="Send"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3 20l19-8L3 4v6l12 2-12 2z"/></svg></button></form>';
+ w.innerHTML='<div class="wahead"><button type="button" class="ic back" aria-label="Back to chats"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><span class="av" aria-hidden="true"></span><button type="button" class="wname" aria-expanded="false"><b></b><small>Tap to see bio</small></button><button type="button" class="meet" hidden>Let\'s meet</button><button type="button" class="ic dots" aria-label="More options" aria-expanded="false"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div><div class="wmenu" hidden></div><div class="wbio" hidden><p></p></div><div class="pbar" hidden></div><div class="coachbar" role="status" hidden></div><div class="coachnote" role="status" hidden></div><div class="chat"></div><p class="err" role="alert"></p><form class="send"><input maxlength="500" placeholder="Message" aria-label="Message" autocomplete="off" enterkeyhint="send"><button type="submit" aria-label="Send"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3 20l19-8L3 4v6l12 2-12 2z"/></svg></button></form>';
  const q=s=>w.querySelector(s),list=q(".chat"),err=q(".err"),inp=q("input"),menu=q(".wmenu"),meet=q(".meet"),dots=q(".dots"),row=q("form");
  q(".av").textContent=m.name[0];w.setAttribute("role","region");w.setAttribute("aria-label","Chat with "+m.name);q(".wname b").textContent=m.name+", "+m.age+(m.confirmed?" \u2713":"");q(".wbio p").textContent=m.bio||"";{const lc=listenCard(q(".wbio"),m.name,m.bio);if(lc)q(".wbio").prepend(lc)}
  q(".wname").onclick=()=>{const p=q(".wbio");p.hidden=!p.hidden;if(p.hidden)stopSpeech();q(".wname").setAttribute("aria-expanded",!p.hidden);q(".wname small").textContent=p.hidden?"Tap to see bio":"Tap to hide bio"};
+ const jr=document.createElement("div");jr.className="jrow";list.before(jr);const rail=document.createElement("button");rail.type="button";rail.className="jrail";jr.append(list,rail);
+ const jd=document.createElement("dialog");jd.className="jsheet";jd.setAttribute("aria-label","Your journey");w.append(jd);
+ const paintJourney=j=>{const both=Math.min(j.mine,j.theirs),f=(a,b)=>b?Math.min(1,a/b):1,half=Math.ceil(j.needMsgs/2);
+  const steps=[["You matched","Say hello.",1],["Getting to know",half+" messages each",f(both,half)],["Taking time",j.needDays+" days of chatting",f(j.days,j.needDays)],["Real conversation",j.needMsgs+" messages each",f(both,j.needMsgs)],["Ready to meet","Numbers and Let\u2019s meet open",j.open?1:0]];
+  const done=steps.filter(x=>x[2]>=1).length,pct=j.open?100:Math.round((f(j.days,j.needDays)+f(both,j.needMsgs))*45);
+  rail.textContent="";rail.setAttribute("aria-label","Your journey: "+done+" of 5 steps. Tap for details.");
+  const tr=document.createElement("span");tr.className="jtrack";const fill=document.createElement("i");fill.style.height=pct+"%";tr.append(fill);
+  steps.forEach((x,i)=>{const d=document.createElement("b");d.style.top=i*25+"%";if(x[2]>=1)d.className="on";tr.append(d)});rail.append(tr);
+  jd.textContent="";const h=document.createElement("h3");h.textContent=j.open?"You can meet now":"Your journey";const ol=document.createElement("ol");
+  steps.forEach(x=>{const li=document.createElement("li");if(x[2]>=1)li.className="on";const t=document.createElement("strong");t.textContent=x[0];const sm=document.createElement("small");sm.textContent=x[1];li.append(t,sm);ol.append(li)});
+  const n=document.createElement("p");n.textContent="Day "+j.days+". You sent "+j.mine+", "+m.name+" sent "+j.theirs+"."+(j.photos?" Photos swapped.":"")+" Time helps, but it does not prove someone is honest. Never send money.";
+  const x=document.createElement("button");x.type="button";x.className="btn";x.textContent="Back to chat";x.onclick=()=>jd.close();jd.append(h,ol,n,x);
+  shr.hidden=!j.open||!!m.phone;meet.hidden=!j.open||!!m.phone};
+ rail.onclick=()=>jd.showModal();
  let last=0,dead=false,day="";const photoMsg={mine:null,theirs:null};let curP=null,theirImg=null,myImg=null;
  q(".back").onclick=()=>{stopSpeech();location.hash="#chats"};
  const shut=()=>{const had=menu.contains(document.activeElement);menu.hidden=true;dots.setAttribute("aria-expanded","false");if(had)dots.focus()};
@@ -596,7 +619,7 @@ function chatView(box,m){
   if(near)list.scrollTop=list.scrollHeight};
  const ticks=read=>{if(!read)return;list.querySelectorAll(".tick").forEach(k=>{if(!k.dataset.read&&new Date(read)>=new Date(k.dataset.at))tickSet(k,true)})};
  async function poll(wait){if(dead||!document.body.contains(list)){dead=true;return false}
-  try{const r=await fetch("/api/talk?id="+m.id+"&since="+last+(wait?"&wait=1":""));if(!r.ok)return false;const d=await r.json();draw(d.messages);ticks(d.read);if(d.coach&&window.ndCoachBar){ndCoachBar(q(".coachbar"),d.coach,m.name);ndCoachNote(q(".coachnote"),d.coach.note,m)}if(d.photo&&!d.closed){paintPhotos(d.photo);photoBar(q(".pbar"),m,d.photo,poll,err,{mine:!!photoMsg.mine,theirs:!!photoMsg.theirs});hide.hidden=!d.photo.mine}
+  try{const r=await fetch("/api/talk?id="+m.id+"&since="+last+(wait?"&wait=1":""));if(!r.ok)return false;const d=await r.json();draw(d.messages);ticks(d.read);if(d.journey)paintJourney(d.journey);if(d.coach&&window.ndCoachBar){ndCoachBar(q(".coachbar"),d.coach,m.name);ndCoachNote(q(".coachnote"),d.coach.note,m)}if(d.photo&&!d.closed){paintPhotos(d.photo);photoBar(q(".pbar"),m,d.photo,poll,err,{mine:!!photoMsg.mine,theirs:!!photoMsg.theirs});hide.hidden=!d.photo.mine}
    if(d.closed){dead=true;row.hidden=true;q(".pbar").hidden=true;err.textContent="This chat has ended.";meet.hidden=true;return false}
    if(d.meet_at&&!m.phone){dead=true;box.dataset.open="";loadMatch();return false}
    if(!m.phone){meet.textContent=d.iMeet?"Waiting…":"Let's meet";meet.disabled=d.iMeet}return true}catch(e){return false}}
@@ -897,7 +920,7 @@ function photoBar(bar,m,p,refresh,err,have){
   b2.onclick=async()=>{try{const g=await partnerPhoto(m.id);viewPhoto(g.src,g.ratio,false,g.left)}catch(x){err.textContent=x.message}};return}
  if(p.mine){h.textContent="You sent your photo";sm.textContent=m.name+" will see it once they send theirs too.";return}
  if(p.theirs){h.textContent=m.name+" sent you their photo";sm.textContent="Send yours to see it. Neither shows until you both send."}
- else{h.textContent="Swap photos before you meet?";sm.textContent="You each send a photo. Neither shows until you both have sent one, and then each appears in your chat."}
+ else{h.textContent="Swap photos before you meet?";sm.textContent="Neither shows until you both send."}
  if(p.have)btn(p.theirs?"Send my photo and see theirs":"Send my photo","btn",go);else picker(acts,p.theirs?"Add my photo and see theirs":"Add my photo",go);
  if(!p.theirs)btn("Not now","more",()=>{try{sessionStorage.setItem(hidden,"1")}catch(e){}bar.dataset.state="";bar.hidden=true})}
 // ---- paid help ----

@@ -19,7 +19,7 @@ before(async()=>{
   smsSrv=await H.mockServer(H.smsHandler);aiSrv=await H.mockServer(H.aiHandler);
   Object.assign(process.env,{DATABASE_URL:H.URL_,SESSION_SECRET:'test-secret-test-secret-12345',ADMIN_KEY:'test-admin-key-123',ANTHROPIC_API_KEY:'x',ARKESEL_API_KEY:'x',MODEL:'test-model',
     ANTHROPIC_URL:`http://127.0.0.1:${aiSrv.address().port}/v1/messages`,SMS_URL:`http://127.0.0.1:${smsSrv.address().port}/sms`,INTEREST_DAILY:'3',MEET_PLACE:'Test Park',ADMIN_PHONE:'0249990000',OTP_IP_HOURLY:'1000'});
-  delete process.env.NODE_ENV;delete process.env.RENDER;
+  delete process.env.NODE_ENV;delete process.env.RENDER;process.env.CHAT_GATE_DAYS='0';process.env.CHAT_GATE_MSGS='0';
   app=require('../../server');
   srv=await app.start({port:0,jobs:false});
   H.setBase('http://127.0.0.1:'+srv.address().port);
@@ -867,3 +867,15 @@ describe('marital status and polygamy',opts,()=>{
     await set(man,{marital:'married',polygamy:'yes'});
     const names=async u=>{const r=await api('GET','/api/profiles',{cookie:u.cookie});return JSON.stringify(r)};
     assert.ok(!(await names(no)).includes('"Wed"'));assert.ok((await names(ok)).includes('"Wed"'))})});
+
+describe('chat milestones',opts,()=>{
+  test('numbers and meeting stay locked until both have chatted long enough',async()=>{
+    const a=await signUp({name:'Gate',gender:'man'}),b=await signUp({name:'Keep',gender:'woman'});
+    const id=async u=>(await q('select id from users where phone=$1',[u.e164])).rows[0].id,x=await id(a),y=await id(b);
+    const m=(await q("insert into matches(a,b,rating,status,connected_at) values($1,$2,'strong','closed',now()-interval '8 days') returning id",[Math.min(x,y),Math.max(x,y)])).rows[0].id;
+    process.env.CHAT_GATE_DAYS='7';process.env.CHAT_GATE_MSGS='1';
+    try{const share=()=>api('POST','/api/talk/number',{cookie:a.cookie,body:{id:m}});
+      assert.equal((await share()).status,403);assert.equal((await api('POST','/api/talk/meet',{cookie:a.cookie,body:{id:m}})).status,403);
+      await api('POST','/api/talk',{cookie:a.cookie,body:{id:m,text:'Hello'}});assert.equal((await share()).status,403);
+      await api('POST','/api/talk',{cookie:b.cookie,body:{id:m,text:'Hi'}});assert.equal((await share()).status,200);
+    }finally{process.env.CHAT_GATE_DAYS='0';process.env.CHAT_GATE_MSGS='0'}})});
