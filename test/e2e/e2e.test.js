@@ -1207,3 +1207,76 @@ describe('privacy reminder and the public switch (role 13, Q5)',opts,()=>{
       assert.equal((await q('select public from users where id=$1',[id])).rows[0].public,false,col+' member went public');
       await q(`update users set ${col}=false where id=$1`,[id])}
     assert.equal((await api('POST','/api/consent',{body:{public:true}})).status,401)})});
+
+describe('members from before the two marriage questions (round 22)',opts,()=>{
+  const funnel=async(days=0)=>(await api('GET','/api/admin/funnel?days='+days,{headers:ADMIN})).json;
+  const BIO='I am a gentle person who loves family and cooking.';
+  const person=async(name,gender)=>{const u=await signUp({name,gender});await api('POST','/api/bio',{cookie:u.cookie,body:{bio:BIO}});await q('update users set public=true where phone=$1',[u.e164]);return u};
+  const blank=(u,legacy)=>q('update users set marital=null,polygamy=null,marriage_legacy=$2 where phone=$1',[u.e164,legacy]);
+  const seen=async(viewer,name)=>JSON.stringify((await api('GET','/api/profiles',{cookie:viewer.cookie})).json).includes('"'+name+'"');
+  test('an earlier member with no answers is ready, waiting, and shown in People; a new one with no answers is not',async()=>{
+    const b=await funnel(0),n=x=>x?x.n:0;
+    const viewer=await person('Viewer','woman'),old=await person('OldTimer','man'),fresh=await person('NewNoAnswer','man');
+    await blank(old,true);await blank(fresh,false);
+    assert.ok(await seen(viewer,'OldTimer'),'shown in People');assert.ok(!(await seen(viewer,'NewNoAnswer')),'a new profile still needs the answers');
+    const f=await funnel(0);
+    assert.equal(n(f.waiting.man)-n(b.waiting.man),1);assert.equal(f.growth.supply.ready.man-b.growth.supply.ready.man,1);assert.equal(f.members.man.ready-b.members.man.ready,1);
+    await q('delete from users where phone=any($1)',[[viewer.e164,old.e164,fresh.e164]])});
+  test('an earlier member can show interest, and receive it, without answering; a new member cannot',async()=>{
+    const old=await person('OldHand','man'),oldW=await person('OldWoman','woman'),fresh=await person('FreshHand','man');
+    await blank(old,true);await blank(oldW,true);await blank(fresh,false);
+    const id=async u=>(await q('select id from users where phone=$1',[u.e164])).rows[0].id;
+    let r=await api('POST','/api/interest',{cookie:old.cookie,body:{id:await id(oldW),on:true}});assert.equal(r.status,200,r.text);
+    r=await api('POST','/api/interest',{cookie:fresh.cookie,body:{id:await id(oldW),on:true}});assert.equal(r.status,400);assert.match(r.text,/marital status/);
+    await q('delete from users where phone=any($1)',[[old.e164,oldW.e164,fresh.e164]])});
+  test('/api/me tells the page, so an earlier member is not shown the "Two answers needed" bar',async()=>{
+    const old=await person('OldBar','man'),fresh=await person('FreshBar','man');await blank(old,true);await blank(fresh,false);
+    assert.equal((await api('GET','/api/me',{cookie:old.cookie})).json.marriage_legacy,true);assert.equal((await api('GET','/api/me',{cookie:fresh.cookie})).json.marriage_legacy,false);
+    const i=require('node:fs').readFileSync(path.join(__dirname,'..','..','public','index.html'),'utf8');assert.match(i,/needAns=!!u\.name&&!u\.marriage_legacy/);
+    await q('delete from users where phone=any($1)',[[old.e164,fresh.e164]])});
+  test('the migration stamps the members who have no answers once, and never a later member',async()=>{
+    const a=await person('StampMe','man'),half=await person('StampHalf','woman'),full=await person('StampFull','man');await q('update users set marital=null,polygamy=null where phone=$1',[a.e164]);await q('update users set polygamy=null where phone=$1',[half.e164]);
+    await q('alter table users drop column marriage_legacy');await app.migrate();
+    const flags=async()=>Object.fromEntries((await q('select name,marriage_legacy l from users where name=any($1)',[['StampMe','StampHalf','StampFull']])).rows.map(r=>[r.name,r.l]));
+    assert.deepEqual(await flags(),{StampMe:true,StampHalf:true,StampFull:false},'only members with a missing answer are stamped');
+    const late=await person('StampLate','man');await q('update users set marital=null where phone=$1',[late.e164]);await app.migrate();
+    assert.equal((await q('select marriage_legacy l from users where name=$1',['StampLate'])).rows[0].l,false,'a second run does not stamp anyone new');
+    await q('delete from users where phone=any($1)',[[a.e164,half.e164,full.e164,late.e164]])});
+});
+
+describe('the funnel counts members in one pass over matches (role 12, P10)',opts,()=>{
+  const {READY}=require('../../lib/filters');
+  // The member-by-member definition the report used before round 22: one question to the matches table per member and per step. It is the reference.
+  const oldWay=async()=>{
+    const track=(await q("select min(day)::text d from daily_counts where k='tracking_started'")).rows[0].d,tracked=`'${track||'2100-01-01'}'::date`;
+    const rows=(await q(`with w as (select id,gender,bio,photo is not null has_photo,(${READY}) is_ready from users)
+      select coalesce(w.gender,'unset') g,count(*)::int signed_up,count(*) filter (where w.bio is not null)::int profile,count(*) filter (where w.has_photo)::int photo,count(*) filter (where w.is_ready)::int ready,
+      count(*) filter (where exists(select 1 from matches m where (m.a=w.id or m.b=w.id) and m.proposed_at is not null))::int proposed,
+      count(*) filter (where exists(select 1 from matches m where m.proposed_at is not null and ((m.a=w.id and m.a_yes) or (m.b=w.id and m.b_yes))))::int said_yes,
+      count(*) filter (where exists(select 1 from matches m where (m.a=w.id or m.b=w.id) and m.connected_at is not null))::int chat,
+      count(*) filter (where exists(select 1 from matches m where (m.a=w.id or m.b=w.id) and m.connected_at>=${tracked}))::int chat_tracked,
+      count(*) filter (where exists(select 1 from matches m where m.connected_at>=${tracked} and ((m.a=w.id and m.a_spoke_at is not null) or (m.b=w.id and m.b_spoke_at is not null))))::int spoke,
+      count(*) filter (where exists(select 1 from matches m where (m.a=w.id or m.b=w.id) and m.meet_at is not null))::int meet,
+      count(*) filter (where exists(select 1 from matches m where (m.a=w.id or m.b=w.id) and (m.a_feedback='going_well' or m.b_feedback='going_well')))::int going_well from w group by 1`)).rows;
+    const out={all:{},man:{},woman:{}};for(const r of rows){const g=r.g==='man'||r.g==='woman'?r.g:null;for(const k of Object.keys(r)){if(k==='g')continue;out.all[k]=(out.all[k]||0)+r[k];if(g)out[g][k]=(out[g][k]||0)+r[k]}}
+    return out};
+  test('every step gives the same count as asking about each member one by one',async()=>{
+    const ids=[];for(let i=0;i<8;i++)ids.push(await seedUser({name:'Fn'+i,gender:i%2?'woman':'man'}));
+    const M=(a,b,o)=>{const [x,y]=a<b?[a,b]:[b,a],sw=a>b; // o is written from a's point of view
+      return q(`insert into matches(a,b,rating,status,a_yes,b_yes,proposed_at,connected_at,meet_at,a_feedback,b_feedback,a_spoke_at,b_spoke_at) values($1,$2,'strong','closed',$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+        [x,y,sw?o.byes:o.ayes,sw?o.ayes:o.byes,o.proposed||null,o.connected||null,o.meet||null,sw?o.bfb:o.afb,sw?o.afb:o.bfb,sw?o.bspoke:o.aspoke,sw?o.aspoke:o.bspoke])};
+    const old='2020-01-01',recent=new Date().toISOString();
+    await q("insert into daily_counts(day,k,n) values(current_date-30,'tracking_started',1) on conflict do nothing");
+    await M(ids[0],ids[1],{ayes:true,proposed:old});                                                    // proposed, only the first said yes
+    await M(ids[2],ids[1],{byes:true,proposed:old});                                                    // the second member says yes from the b side
+    await M(ids[3],ids[0],{ayes:false,byes:true,proposed:old,connected:old,afb:'going_well',aspoke:old});  // chat before tracking began (so its first message is not counted); feedback on the a side
+    await M(ids[4],ids[5],{proposed:recent,connected:recent,aspoke:recent,ayes:true,byes:true,meet:recent,bfb:'going_well'}); // chat after tracking, one spoke, met, feedback from b
+    await M(ids[6],ids[5],{proposed:recent,connected:recent,bspoke:recent});                            // spoke from the b side
+    await M(ids[7],ids[6],{});                                                                          // suggested, never proposed
+    const want=await oldWay(),got=(await funnel(0)).members;
+    for(const g of ['all','man','woman'])assert.deepEqual(got[g],want[g],g);
+    assert.ok(got.all.said_yes>0&&got.all.spoke>0&&got.all.going_well>0&&got.all.meet>0&&got.all.chat_tracked>0&&got.all.chat>got.all.chat_tracked,'the check covers every step');
+    await q("delete from daily_counts where k='tracking_started' and day=current_date-30");
+    await q('delete from users where id=any($1)',[ids])});
+  const funnel=async(days=0)=>(await api('GET','/api/admin/funnel?days='+days,{headers:ADMIN})).json;
+});

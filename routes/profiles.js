@@ -1,6 +1,6 @@
 // Routes: profiles. Moved out of server.js unchanged; see REVIEW.md ("Round 5").
 const E=process.env;
-const {unsafeText,REMOVED}=require('../lib/filters');
+const {unsafeText,REMOVED,answeredSql}=require('../lib/filters');
 const {conflictSql}=require('../lib/matching');
 module.exports=function(ctx){
 const {app,lim,wrap,uid,pool,ai,modProfile,rematch,signedIn0,matchSoon,starter,person,text,count}=ctx;
@@ -39,7 +39,7 @@ app.get('/api/profiles',lim(60),wrap(async(q,s)=>{const me=uid(q)||0,pg=me?Math.
       fm.rating as fit,case when fm.a=$1 then fm.common_a else fm.common_b end as why,b.from_id is not null as likes_me
     from users u left join interests a on a.from_id=$1 and a.to_id=u.id left join interests b on b.from_id=u.id and b.to_id=$1
     left join matches fm on fm.a=least($1::int,u.id) and fm.b=greatest($1::int,u.id) and fm.status in ('ready','proposed') and fm.rating in ('strong','possible')
-    where u.public and not u.flagged and u.bio is not null and u.marital is not null and u.polygamy is not null and u.id<>$1 and ($2::text is null or u.gender=$2)
+    where u.public and not u.flagged and u.bio is not null and ${answeredSql('u')} and u.id<>$1 and ($2::text is null or u.gender=$2)
       and not exists(select 1 from users me where me.id=$1 and ${conflictSql('u','me')})
       and not exists(select 1 from blocks bl where (bl.from_id=$1 and bl.to_id=u.id) or (bl.from_id=u.id and bl.to_id=$1)))
     select id,name,age,gender,bio,tagline,town,religion,work,marital,polygamy,confirmed,fresh,liked,chat,fit,why from l
@@ -64,10 +64,10 @@ app.post('/api/interest',lim(60),wrap(async(q,s)=>{
   const id=uid(q),to=+q.body.id;if(!id)return s.status(401).json({error:'Please sign in first.'});
   if(!Number.isInteger(to)||to<1||to>2147483647||to===id)return s.status(400).json({error:'That profile is not available.'});
   if(!q.body.on){await pool.query('delete from interests where from_id=$1 and to_id=$2',[id,to]);return s.json({ok:true})}
-  const me=(await pool.query('select bio,gender,flagged,marital,polygamy from users where id=$1',[id])).rows[0];if(!me||!me.bio)return s.status(400).json({error:'Finish your own profile first.'});
-  if(!me.marital||!me.polygamy)return s.status(400).json({error:'First answer marital status and polygamy in Profile settings.'});
+  const me=(await pool.query('select bio,gender,flagged,marital,polygamy,marriage_legacy from users where id=$1',[id])).rows[0];if(!me||!me.bio)return s.status(400).json({error:'Finish your own profile first.'});
+  if(!me.marriage_legacy&&(!me.marital||!me.polygamy))return s.status(400).json({error:'First answer marital status and polygamy in Profile settings.'});
   if(me.flagged)return s.status(403).json({error:'Your account is paused.'});
-  const them=(await pool.query(`select 1 from users where id=$1 and public and bio is not null and marital is not null and polygamy is not null and gender<>$2 and not exists(select 1 from blocks bl where (bl.from_id=$3 and bl.to_id=$1) or (bl.from_id=$1 and bl.to_id=$3)) and not exists(select 1 from users me where me.id=$3 and ${conflictSql('users','me')})`,[to,me.gender,id])).rows[0];if(!them)return s.status(404).json({error:'This person cannot receive interest yet, or is not available.'});
+  const them=(await pool.query(`select 1 from users where id=$1 and public and bio is not null and ${answeredSql('users')} and gender<>$2 and not exists(select 1 from blocks bl where (bl.from_id=$3 and bl.to_id=$1) or (bl.from_id=$1 and bl.to_id=$3)) and not exists(select 1 from users me where me.id=$3 and ${conflictSql('users','me')})`,[to,me.gender,id])).rows[0];if(!them)return s.status(404).json({error:'This person cannot receive interest yet, or is not available.'});
   // a daily ceiling on new interests, so nobody can message-blast the whole list (harassment and scraping both look like this)
   // Counted in its own 24-hour counter, not by counting the rows in `interests`: taking an interest back deletes the row, which used to
   // reset the count and let one person like everybody, 25 at a time (round 21, T3). Liking someone already liked is not counted again.

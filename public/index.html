@@ -816,7 +816,7 @@ function mqBuild(box,gender,v){const man=gender==="man",st={marital:v.marital||"
 function smqShow(g){const keep=smq?smq.get():{};$("#smqw").hidden=false;smq=mqBuild($("#smq"),g,keep)}
 function showNeed(){const inn=document.body.classList.contains("in"),v=interviewing?"start":tab;$("#needbar").hidden=!(needAns&&inn&&!interviewing&&(v==="home"||v==="match"))}
 async function checkNeed(force){if(!document.body.classList.contains("in")){needAns=null;showNeed();return}
- if(needAns===null||force){try{const u=await (await fetch("/api/me")).json();needAns=!!u.name&&!(u.marital&&u.polygamy&&(u.marital!=="married"||u.marriage_kind))}catch(e){return}}showNeed()}
+ if(needAns===null||force){try{const u=await (await fetch("/api/me")).json();needAns=!!u.name&&!u.marriage_legacy&&!(u.marital&&u.polygamy&&(u.marital!=="married"||u.marriage_kind))}catch(e){return}}showNeed()}
 $("#needgo").onclick=async()=>{try{const u=await (await fetch("/api/me")).json();$("#mqerr").textContent="";window.mqNow=mqBuild($("#mqbox"),u.gender,u);window.mqMe=u;$("#mqd").showModal()}catch(e){}};
 $("#mqsave").onclick=async()=>{const q=window.mqNow,u=window.mqMe||{};if(!q||!q.ok()){$("#mqerr").textContent="Please answer both questions.";return}
  $("#mqsave").disabled=true;try{const a=q.get();await api("/api/details",{town:u.town||"",religion:u.religion||"",work:u.work||"",marital:a.marital,marriage_kind:a.marriage_kind,polygamy:a.polygamy});$("#mqd").close();await checkNeed(true);if(tab==="home")loadPeople(false);else loadMatch()}catch(x){$("#mqerr").textContent=x.message}$("#mqsave").disabled=false};

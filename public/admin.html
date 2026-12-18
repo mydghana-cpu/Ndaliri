@@ -126,7 +126,7 @@ function renderFunnel(F){
  box.append(el("strong","Waiting for a first proposal"));
  const wt=[["man","Men"],["woman","Women"]].filter(([g])=>F.waiting[g]);
  if(!wt.length)box.append(el("p","Nobody who is ready to be matched is waiting for a first proposal.","sub"));
- else box.append(table("Ready to be matched (profile written, the two marriage questions answered, matching on, not paused), never yet proposed to.",["","Waiting","Under 3 days","3 to 7 days","Over 7 days","Median wait"],wt.map(([g,l])=>{const w=F.waiting[g];return[l,n(w.n),n(w.under3),n(w.d3to7),n(w.over7),w.medianDays==null?"–":w.medianDays+" days"]})));
+ else box.append(table("Ready to be matched (profile written, matching on, not paused; members who joined after round 22 must also have answered the two marriage questions), never yet proposed to.",["","Waiting","Under 3 days","3 to 7 days","Over 7 days","Median wait"],wt.map(([g,l])=>{const w=F.waiting[g];return[l,n(w.n),n(w.under3),n(w.d3to7),n(w.over7),w.medianDays==null?"–":w.medianDays+" days"]})));
  box.append(el("p",F.firstProposal.n?"Members who did get a first proposal waited a median of "+dur(F.firstProposal.medianHours)+" after their profile was ready ("+n(F.firstProposal.n)+" members).":"No member has had a first proposal in this period yet.","sub"));
  box.append(el("p","Many more people waiting on one side than the other is the supply problem. Recruit that side, as the growth notes say.","sub muted"));
  const P=F.proposals;box.append(el("strong","What happens to proposals"));

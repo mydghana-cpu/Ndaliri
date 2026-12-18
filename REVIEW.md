@@ -15,11 +15,11 @@ For each role: (1) review as that expert and write the findings with a severity;
 | 5 | Growth / marketplace strategist | **Done** (round 7); G4, G5, G6, G7 open | G1 to G9, Round 7 |
 | 6 | Conversion and retention analyst | **Done** (round 6); **re-audited in round 21**: C1 to C6 confirmed, C9 ("ready" counted wrongly) fixed, C10, C11 got tests; C7, C8, C12, C13 open | C1 to C13, Round 6 |
 | 7 | UX researcher | **Done as far as code reading can go** (round 12); U4 to U7 need real users, run `UX-TEST.md` | U1 to U9, Round 12 |
-| 8 | Localization and language | **Done** (round 8): English only, decided; L8 open | L1 to L9, Round 8 |
+| 8 | Localization and language | **Done** (round 8): English only, decided; L8 open. **Not re-audited in round 21: skipped on your instruction** | L1 to L9, Round 8 |
 | 9 | Brand and copywriter | **Done** (round 11); B6, B15 are the owner's | B1 to B16, Round 11 |
 | 10 | Accessibility specialist | **Done** (round 10); X8, X9, X10 open | X1 to X11, Round 10 |
 | 11 | Backend architect / SRE | **Done** (round 3); R9 is the owner's | R1 to R9 |
-| 12 | Performance engineer | **Done** (round 9); P5 is a watch item | P1 to P9, Round 9 |
+| 12 | Performance engineer | **Done** (round 9); **re-audited in round 22**: P10 (admin funnel panel) fixed, 1.1 s to 0.2 s at 20,000 members; P5 is a watch item | P1 to P10, Round 9, Round 22 |
 | 13 | QA / test engineer | **Done** (round 3); Q4 gaps | Q1 to Q4 |
 | 14 | AI / prompt engineer | **Done** (rounds 2 and 4); A7 closed in round 8 | A1 to A7, Round 4 |
 | 15 | Payments and fintech | Not started (plans are switched off) | |
@@ -631,8 +631,8 @@ Each role: read its findings in this file, open the code, mark every "fixed" as 
 | 6 | Role 13 Testing | **Done** (below) |
 | 7 | Role 6 Conversion and retention | **Done** (below) |
 | 8 | Role 5 Growth | **Done** (below) |
-| 9 | Role 8 Language | **Next** |
-| 10 | Role 12 Performance | Not started |
+| 9 | Role 8 Language | **Skipped by you** (round 8 stands) |
+| 10 | Role 12 Performance | **Done** (Round 22, below) |
 | 11 | Role 10 Accessibility | Not started |
 | 12 | Role 9 Brand | Not started |
 | 13 | Role 7 UX research | Not started |
@@ -864,7 +864,7 @@ Method: ran the whole suite on PostgreSQL 16 (341 passing at the start); read `l
 |---|---|---|---|
 | G10 | **New members could end up invisible and unmatched without anyone noticing.** The two marriage answers (round 15) were asked on the last sign-up step, but the page saved them in a second request after the account was made, and ignored it if that failed. The server never required them. A member whose second request failed had a profile but was hidden from the People page and from matching. This is also why the short side looked smaller than it was. | High | **Fixed.** The answers now travel inside the sign-up request itself. The server checks them with the same rules as Profile settings (a woman cannot be married, a married man must say customary or Islamic and cannot say "one wife only") **before** the text code is used up, so a member can correct a mistake without asking for a new code. A returning member who sets a new password keeps the answers already saved, and one who never gave them (signed up before round 15) now gets them. |
 
-**Members who signed up before this fix and never answered:** they are still hidden. They see the "Two answers needed" bar the next time they open the app. Members who do not come back stay hidden; the admin page shows how many in "Ready to be matched now" against "Profile written". A text reminder was not built (it costs one text per member; your decision).
+**Members who signed up before this fix and never answered:** first handled by showing them a bar; **changed in round 22 on your instruction: they now stay visible and matchable, and the two answers are required only of new sign-ups** (see Round 22 below).
 
 **Tests:** `npm test` on PostgreSQL 16: **348 passing** (341 before; 7 new: 3 quick ones in `test/unit/round21.test.js`, 4 in `test/e2e/e2e.test.js`). **Bugs put back once** (all caught): server stops requiring the answers, returning member's saved answers overwritten, page stops sending the answers. The test helper `signUp` now saves the answers through sign-up itself, so every other test also exercises the new path.
 
@@ -908,3 +908,31 @@ Done on your instructions: R15 (`jimp` and dead `stamp()` removed), T8 ("Also re
 **Tests:** `npm test` on PostgreSQL 16: **329 passing** (324 before; 1 database test for the report count, 4 in `test/unit/round21.test.js`). **Put back once:** the `repcount` field, the notice sentence, the admin page wording and the `jimp` require; each made a new test fail.
 
 **Not tested:** the admin page in a real browser (checked in the code and by a test of the page text only), Render, Node 20.
+
+## Round 22. Earlier members stay visible; performance re-audit (role 12)
+
+### 1. Members from before the two marriage questions stay visible and matchable
+
+**Your decision:** the two answers (marital status, polygamy) are required of new profiles only. Anyone who signed up before they were required keeps showing in People, can be matched, and can show interest, without answering.
+
+**How:** a new column `users.marriage_legacy`. The first time the site starts after this change, the migration sets it to true for every member who has no answer or only one, and **never again** (the migration checks whether the column already exists), so nobody who joins later is ever exempt. The single rule `READY` (`lib/filters.js`) now reads "answered, or legacy". Everything that used the old rule was moved to it: the matcher, the admin funnel and supply counts, the People list, and showing interest (both the sender and the person receiving it). Sign-up still demands both answers from everyone, including a returning legacy member who sets a new password. A legacy member who later fills in Profile settings is checked by the same rules as before. `/api/me` now includes `marriage_legacy`, so the page no longer shows them the "Two answers needed" bar.
+
+**What it does not change:** matching treats a missing answer as "no preference" (it always did: the filter ignores blanks), so an earlier member without answers is never excluded by someone else's answer, and a married man still needs a partner open to polygamy. A legacy married man who never answered is simply not known as married. That is the cost of your decision; the Terms still require married men to say so, and reports for hiding a marriage still work.
+
+**Tests:** 4 new in `test/e2e/e2e.test.js`: an earlier member is ready, waiting and in People while a new member with blank answers is not; the earlier member can send and receive interest while a new one cannot; `/api/me` and the page agree; the migration stamps only members with a missing answer, only once.
+**Bugs put back once (all caught):** the rule ignoring the flag; the migration stamping everybody; the page ignoring the flag.
+
+### 2. Role 12 Performance: re-audit
+
+Same method as round 9: invented members in PostgreSQL 16 (3,000, then 20,000, about three matches each, in every state), the admin funnel timed query by query. The numbers are from my machine with invented data. They show the shape, not what Render will give you.
+
+| # | Finding | Sev | Status |
+|---|---|---|---|
+| P1 to P4, P7 to P9 | Compression, caching, photo columns, the admin overview size, the matcher, start-up, the left-alone list | | **Still right.** Nothing new found by reading the code. |
+| P5 | The People list ranks every visible member per request | Low now | **Still a watch item.** The rule change in part 1 adds one `or` to its filter; the plan and time are unchanged (2.4 ms either way at 20,000). |
+| P6 | The funnel and retention panel | Low | **Was wrong: it had got slower.** At 3,000 members round 9 measured 0.1 s; the panel took 0.9 s, and about 1.1 s to 1.5 s at 20,000. See P10. |
+| P10 (new) | **The funnel "steps" query asked the matches table ten separate questions for every member** (proposed, said yes, chat, spoke, met and so on). Each new step added in rounds 6 and 21 made it worse: members times steps times matches. It was 90 % of the panel's time. The "first proposal" query had the same shape. | Low (one person, once a week), but it grew fastest | **Fixed.** Matches are read once, folded into one row per member, and joined. Same counts (checked on invented data in every window, with and without the tracking date, old code against new). **Admin funnel, 3,000 members: 0.75 s to 0.03 s; 20,000 members: 1.2 to 1.5 s to 0.18 to 0.23 s.** |
+
+**Tests:** `npm test` on PostgreSQL 16: **353 passing** (348 before; 4 for part 1, 1 for P10). The P10 test compares every funnel step to the old member-by-member definition (kept inside the test as the reference), on matches written from both sides, with chats before and after the tracking date. **Bugs put back once (all caught):** "said yes" ignoring which side said it, "spoke" ignoring the tracking date, feedback read from one side only.
+
+**Not done / not tested:** the sign-up page and admin page in a real browser (checked by reading the code and by tests of their text only); Render; real data (invented data is more even than real data).
