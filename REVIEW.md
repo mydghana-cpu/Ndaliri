@@ -1100,3 +1100,7 @@ Fixed:
 - Welcome: shorter picture, smaller headline, tighter steps and About so About, Browse profiles and Sign in fit the first screen (checked at 667, 740 and 812px high; about 9px of scroll on the smallest).
 Noted, not changed (owner's call): the safety line above the progress bar takes three lines on every visit; the "account paused" text on Today contains a personal email address written in the code (better to use "Contact us" or a setting).
 Not checked: a real phone; dark mode of the new dialog; the real server.
+
+## Round 39: step 2b decided, welcome spacing redone
+- Step 2b (meeting planner): owner chose the recommendation. One fixed public place, day and time agreed in the chat. Nothing built, nothing stored.
+- Welcome: one even column. The same gap (`--wg`, grows with the screen height) sits between the headline, steps, About and the buttons; free space is shared evenly; the picture grows with the screen; About no longer carries 48px of padding above and below; visitors no longer get the tab-bar space under the page. Fits without scrolling at 667, 740 and 812px high.

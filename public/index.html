@@ -168,16 +168,17 @@ body.q #log{flex:1;max-height:none;min-height:0}
 body.q #chat .send{position:sticky;bottom:0;background:var(--bg);padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px));z-index:2}
 html.kbopen body.q #chat .send{padding-bottom:8px}}
 @media (forced-colors:active){.choice button[aria-pressed="true"]{border:3px solid CanvasText}}
-/* round 31b: the welcome fills the screen: picture and headline on top, the steps, About and the two buttons spread down the page */
-body:not(.in):not(.gp) #home{display:flex;flex-direction:column;min-height:calc(100dvh - var(--hdrh,64px) - 30px)}
-body:not(.in):not(.gp) .wel{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:14px;padding-bottom:calc(2px + env(safe-area-inset-bottom,0px));text-align:center}
-body:not(.in):not(.gp) .wel .about{margin:0}body:not(.in):not(.gp) .wel{gap:8px}
-/* round 37: everything on the welcome fits the first screen: a shorter picture, a smaller headline, tighter steps and About */
-body:not(.in):not(.gp) #welcome img{width:auto;max-width:min(100%,320px);max-height:clamp(100px,21dvh,230px);margin-top:4px}
-body:not(.in):not(.gp) #welcome h2{font-size:clamp(1.4rem,6vw,1.9rem);margin:2px auto 4px}
-body:not(.in):not(.gp) .wel .steps{margin:0}body:not(.in):not(.gp) .wel .steps li{padding:8px 6px;gap:4px;font-size:.85rem}
-body:not(.in):not(.gp) .wel .about h2{font-size:1.05rem;margin:0 0 4px}body:not(.in):not(.gp) .wel .about p{font-size:.95rem;line-height:1.4;margin:0}
-body:not(.in):not(.gp) .wel #browse{margin:0}body:not(.in):not(.gp) .wel #siguest{margin:0}
+/* round 38: the welcome is one even column: picture, headline, steps, About, then the two buttons at the bottom. The same gap (--wg) sits between every part, and the picture grows with the screen height, so it looks right on a small phone and a tall one. */
+body:not(.in):not(.gp) #home{display:flex;flex-direction:column;min-height:calc(100dvh - var(--hdrh,64px) - 14px);--wg:clamp(10px,2.2dvh,26px)}
+body:not(.in):not(.gp) #welcome{flex:none;padding-top:6px}
+body:not(.in):not(.gp) #welcome img{width:auto;max-width:min(100%,340px);height:clamp(100px,23dvh,300px);object-fit:contain;margin:0 auto}
+body:not(.in):not(.gp) #welcome h2{font-size:clamp(1.45rem,6.2vw,1.95rem);margin:var(--wg) auto 0}
+body:not(.in):not(.gp) .wel{flex:1;display:flex;flex-direction:column;gap:var(--wg);text-align:center;padding-bottom:calc(4px + env(safe-area-inset-bottom,0px))}
+body:not(.in):not(.gp) .wel .steps{margin:auto 0 0}body:not(.in):not(.gp) .wel .steps li{padding:8px 6px;gap:4px;font-size:.85rem}
+body:not(.in):not(.gp) .wel .about{margin:auto auto 0;padding:0}body:not(.in):not(.gp) .wel .about h2{font-size:1.05rem;margin:0 0 4px}body:not(.in):not(.gp) .wel .about p{font-size:.95rem;line-height:1.45;margin:0}
+body:not(.in):not(.gp) .wel #browse{margin:auto 0 0}body:not(.in):not(.gp) .wel #siguest{margin:calc(8px - var(--wg)) 0 0}
+body:not(.in):not(.gp) #home{padding-bottom:6px} /* visitors have no tab bar, so no room is kept for one */
+@media (max-height:720px){body:not(.in):not(.gp) #home{--wg:9px}body:not(.in):not(.gp) #welcome img{height:clamp(90px,19dvh,200px)}body:not(.in):not(.gp) #welcome h2{font-size:clamp(1.3rem,5.6vw,1.6rem)}body:not(.in):not(.gp) .wel .steps li{padding:6px 4px;font-size:.8rem}body:not(.in):not(.gp) .wel .steps li b{width:28px;height:28px}body:not(.in):not(.gp) .wel .about p{font-size:.9rem;line-height:1.35}}
 /* round 31: a visitor sees the welcome first; the people list is its own page (#people) */
 body:not(.in):not(.gp) #home>h2.sr,body:not(.in):not(.gp) #filter,body:not(.in):not(.gp) #plive,body:not(.in):not(.gp) #plist{display:none}
 body.gp #welcome,body.gp .wel{display:none}

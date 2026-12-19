@@ -71,3 +71,9 @@ test('Today: the in-page "are you sure?" replaces every browser pop-up, with Can
   assert.match(html,/Change my mind/);
   assert.match(html,/body\.has-dock \.fcard2 \.actions\{padding-right:58px\}/);
 });
+test('welcome spacing: one even column, one shared gap, no leftover tab-bar space for visitors',()=>{
+  assert.match(html,/--wg:clamp\(10px,2\.2dvh,26px\)/);
+  assert.match(html,/\.wel\{flex:1;display:flex;flex-direction:column;gap:var\(--wg\)/);
+  assert.match(html,/\.wel \.about\{margin:auto auto 0;padding:0\}/);
+  assert.match(html,/body:not\(\.in\):not\(\.gp\) #home\{padding-bottom:6px\}/);
+});
