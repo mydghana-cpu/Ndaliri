@@ -189,6 +189,11 @@ body.dk-full #dheads{display:none}
 }
 @media (forced-colors:active){.dhead,.dp,.dpb{border:2px solid CanvasText}}
 @media print{#dock{display:none!important}}
+.pulse{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:0 0 12px;padding:0;list-style:none}
+.pulse li{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+.pulse b{display:block;font-size:1.35rem;line-height:1.2;color:var(--text)}.pulse span{display:block;font-size:.82rem;line-height:1.3;color:var(--muted);overflow-wrap:anywhere}
+.pulse li.hot{border-color:var(--accent)}.pulsenote{margin:0 0 12px;font-size:.9rem}
+@media (forced-colors:active){.pulse li{border:1px solid CanvasText}}
 /* R29-d: compact rows on Today (answered a proposal, or both said yes) */
 .fcard2.mini{padding:12px 14px}.mini .kicker{margin:0 0 6px}.mini .mrow{display:flex;align-items:center;gap:12px}.mini .mtext{flex:1;min-width:0}
 .mini .mtext strong{display:block}.mini .mtext small{display:block;color:var(--muted);line-height:1.3;font-size:.9rem}.mini .mrow>.btn{flex:none;min-height:44px;padding:0 16px;margin:0}
@@ -966,6 +971,18 @@ async function loadMatch(){const b0=$("#match"),c0=$("#chats"),skm=!b0.firstElem
  const sk=(box,n,cls)=>{for(let i=0;i<n;i++)make(box,"div","","sk"+(cls?" "+cls:"")).setAttribute("aria-hidden","true")};
  if(skm)sk(b0,2);if(skc)sk(c0,4,"row");b0.setAttribute("aria-busy","true");
  try{await loadMatch0()}finally{b0.removeAttribute("aria-busy");if(skm)b0.querySelectorAll(".sk").forEach(x=>x.remove());if(skc)c0.querySelectorAll(".sk").forEach(x=>x.remove())}}
+// R31-d: a few honest numbers so the site feels alive. They are drawn after the page has them; if the request fails nothing is shown.
+const few=v=>v.few?"a few":String(v.n);
+async function pulsePaint(box,waiting){const old=box.querySelector(".pulse");let slot=document.createElement("ul");slot.className="pulse";slot.setAttribute("aria-label","What is happening on N'Daliri this week");
+ try{const r=await fetch("/api/pulse");if(!r.ok)return;const d=await r.json(),items=[];
+  if(waiting>0)items.push([String(waiting),waiting===1?"person is waiting for your reply":"people are waiting for your reply",true]);
+  if(d.newPeople)items.push([few(d.newPeople),"new people joined this week"]);
+  if(d.bothYes)items.push([few(d.bothYes),"couples said yes to each other this week"]);
+  if(d.looking)items.push([few(d.looking),"people are looking for a match now"]);
+  if(!items.length)return;
+  items.slice(0,4).forEach(([n,t,hot])=>{const li=make(slot,"li","",hot?"hot":"");make(li,"b",n);make(li,"span",t)});
+  if(old)old.remove();const bar=box.querySelector("ul.bar");if(!bar)return;bar.after(slot);
+  if(d.hasPhoto===false&&d.photoPct!=null&&!box.querySelector(".pulsenote"))slot.after(Object.assign(document.createElement("p"),{className:"pulsenote muted",textContent:d.photoPct+"% of members have a photo. Adding yours helps people trust your profile."}))}catch(e){}}
 async function loadMatch0(){try{const r=await fetch("/api/match");if(!r.ok)return;const d=await r.json(),m=d.current,chats=d.chats||[],box=$("#match"),was=document.activeElement&&box.contains(document.activeElement)?document.activeElement.textContent:null;box.textContent="";make(box,"h2","Today","sr");setAuto(d.matching);{const sf=document.createElement("p");sf.className="safe";sf.textContent="Meet in daytime, in a public place, and tell someone. Never send money. Never screenshot or share profiles or chats.";box.append(sf)}
  const unread=chats.reduce((n,c)=>n+c.unread,0);setBadge(unread);
  const last=d.last,met=m&&m.feedback&&m.feedback!=="not_met";
@@ -973,6 +990,7 @@ async function loadMatch0(){try{const r=await fetch("/api/match");if(!r.ok)retur
  const step=well?5:m?(m.status==="proposed"?2:met?5:4):d.matching&&d.written?2:d.written?1:0;
  const bar=make(box,"ul","","bar");bar.setAttribute("aria-label","Your progress");
  ["Profile","Matching","Match","Both yes","Feedback"].forEach((t,i)=>{const done=well||(i===0?d.written:i===1?(d.matching||!!m):m?(i===2||(i===3&&m.status==="connected")||(i===4&&met)):false);const li=make(bar,"li",t,done?"ok":i===step?"now":"");if(done)li.setAttribute("aria-label",t+", done");else if(i===step)li.setAttribute("aria-current","step")});
+ const waiting=chats.filter(c=>turnOf(c)==="you").length;pulsePaint(box,waiting);
  const row=c=>make(c,"div","","actions yn");
  // the one thing to do next: answer a waiting proposal; else reply in the chat where it is your turn (newest first)
  const askOpen=!!(m&&m.status==="proposed"&&!m.answered),replyTo=chats.filter(c=>turnOf(c)==="you").sort((x,y)=>new Date(y.preview.at)-new Date(x.preview.at))[0];

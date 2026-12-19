@@ -12,6 +12,10 @@ app.post('/api/matching',lim(20),signedIn,wrap(async(q,s)=>{
   if(q.body.on)matchSoon();else await pool.query("update matches set status='closed' where status in ('proposed','ready') and (a=$1 or b=$1)",[q.me]);
   s.json({ok:true});
 }));
+// R31-d: the activity strip on Today (see lib/pulse.js): shared weekly counts, a few under 5, plus whether this member has a photo
+app.get('/api/pulse',signedIn,wrap(async(q,s)=>{
+  const c=await require('../lib/pulse').counts(pool),me=(await pool.query('select photo is not null as p from users where id=$1',[q.me])).rows[0];
+  s.json({...c,hasPhoto:!!(me&&me.p)})}));
 app.get('/api/match',signedIn,wrap(async(q,s)=>{
   const me=(await pool.query('select matching,flagged,bio from users where id=$1',[q.me])).rows[0];if(!me)return s.json({});
   // One query for the whole list (it used to run three more queries per chat, up to 50 chats): the other person, the unread count and the last message come back with each row.

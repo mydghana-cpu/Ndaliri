@@ -1064,3 +1064,9 @@ Written first into `UI-BUILD-PLAN.md` ("Owner decisions, round 29", R29-a to R29
 - Heads strip under the title bar switches chats. Size follows `visualViewport` (`--vvh`, `--vvt`); `html.kbopen` removes the home-bar gap while the keyboard is up.
 - One history step is pushed while a phone chat is open so Back closes it.
 - Not checked: a real phone (iOS Safari and Android Chrome keyboard behaviour), the browser checks (no Postgres here).
+
+## Round 31, step 4 (R31-d): activity numbers on Today
+- `lib/pulse.js` (counts, "a few" under 5, zero left out, one-minute cache) and `GET /api/pulse` in `routes/matches.js`; strip drawn by `pulsePaint` in `public/index.html`.
+- Only totals of data the site already has; no names, no per-person data. Profile views are not claimed because they are not recorded.
+- The photo share (rounded to 5) appears only with 20+ members, and only for a member without a photo.
+- Not checked: the database queries against a real database (none here), the browser checks, a real phone.
