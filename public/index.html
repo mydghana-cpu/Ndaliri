@@ -147,6 +147,8 @@ dialog::backdrop{background:rgba(20,12,38,.55)}
 .steps li b{position:relative;z-index:1;width:32px;height:32px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-size:.95rem}
 .steps li+li::before{content:"";position:absolute;top:16px;right:calc(50% + 20px);width:calc(100% - 40px);border-top:2px dashed var(--edge)}
 .about{max-width:36ch;margin:18px auto 14px;text-align:center}.about h2{font-size:1.05rem;margin:0 0 6px}.about p{margin:0;font-size:.95rem;line-height:1.45}#browse{margin:0 0 4px}
+select.selhid{width:1px!important;height:1px!important;min-height:0!important;padding:0!important;border:0!important;margin:0!important}
+#photostep>h2{font-family:inherit;font-size:1.17rem;font-weight:700;line-height:1.3;margin:0 0 8px}
 .choice{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .choice button{min-height:44px;padding:8px 14px;border-radius:22px;border:1.5px solid var(--edge);background:var(--surface);color:var(--text);font:inherit;font-size:.95rem;line-height:1.25;text-align:left;cursor:pointer;max-width:100%}
 .choice button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:700}
@@ -390,7 +392,7 @@ input,select,textarea,.filter button,.lspeed{border-color:var(--edge)}
  .bar li{border-top-color:CanvasText}.bar li.ok,.bar li.now{border-top-color:Highlight}
 }
 .jrow{display:grid;grid-template-columns:minmax(0,1fr) 32px;grid-template-rows:minmax(0,1fr);gap:6px;flex:1;min-height:0}.jrow .chat{min-width:0;min-height:0;height:100%;overflow-y:auto}
-.jrail{border:0;background:none;padding:14px 0;cursor:pointer;display:flex;justify-content:center;min-height:200px}
+.jrail[hidden]{display:none}.jrail{border:0;background:none;padding:14px 0;cursor:pointer;display:flex;justify-content:center;min-height:200px}
 .jtrack{position:relative;width:4px;height:100%;background:var(--line);border-radius:4px}
 .jtrack i{position:absolute;inset:0 0 auto;background:linear-gradient(var(--accent),var(--pop));border-radius:4px}
 .jtrack b{position:absolute;left:-5px;width:14px;height:14px;margin-top:-7px;border-radius:50%;box-sizing:border-box;background:var(--bg);border:2px solid var(--edge)}.jtrack b.on{background:var(--accent);border-color:var(--accent)}
@@ -493,7 +495,7 @@ input,select,textarea,.filter button,.lspeed{border-color:var(--edge)}
 </div>
 
 <div id="photostep" hidden>
-<h3>Add your photo</h3>
+<h2>Add your photo</h2>
 <p>Your photo is <strong>never on your profile</strong>. Only someone you are chatting with can see it, and only when you both choose to swap photos.</p>
 <div id="stepbox"></div>
 <button class="more" id="skipphoto" type="button">Skip for now</button>
@@ -587,7 +589,7 @@ input,select,textarea,.filter button,.lspeed{border-color:var(--edge)}
 <div role="group" aria-labelledby="fml"><p id="fml" class="kicker">Marital status</p><div class="chips" id="fmar"></div></div>
 <p id="fnote" class="muted" role="status"></p>
 <div class="actions"><button class="btn" id="fshow" type="button">Show people</button><button class="btn alt" id="fclear" type="button">Clear</button></div></dialog>
-<dialog id="viewer" aria-label="Photo"><button type="button" class="ic" data-close aria-label="Close">&times;</button><div class="shot" role="img"></div><div class="drain" hidden><i></i></div><p></p><button type="button" class="btn alt" id="savephoto" hidden>Save a copy</button></dialog>
+<dialog id="viewer" aria-label="Photo"><button type="button" class="ic" data-close aria-label="Close">&times;</button><div class="shot" role="img" aria-label="Photo"></div><div class="drain" hidden><i></i></div><p></p><button type="button" class="btn alt" id="savephoto" hidden>Save a copy</button></dialog>
 <dialog id="badgeinfo" aria-label="What Confirmed means"><button type="button" class="ic" data-close aria-label="Close">&times;</button><h3 style="margin-top:0">&#10003; Confirmed</h3><p>Our team checked this person's Ghana Card against their name and photo. We delete the ID images as soon as we decide.</p><p>It means the person is who they say they are. It is not a promise about how they will behave, so keep meeting safely: daytime, public place, tell someone.</p></dialog>
 <dialog id="notices" aria-label="Notice"><button type="button" class="ic" data-close aria-label="Close">&times;</button>
 <details id="n0" class="fcard2 ncard"><summary>Privacy</summary>
@@ -671,12 +673,12 @@ function chatView(box,m,opt){
  const q=s=>w.querySelector(s),list=q(".chat"),err=q(".err"),inp=q("input"),menu=q(".wmenu"),meet=q(".meet"),dots=q(".dots"),row=q("form");
  q(".av").textContent=m.name[0];w.setAttribute("role","region");w.setAttribute("aria-label","Chat with "+m.name);q(".wname b").textContent=m.name+", "+m.age+(m.confirmed?" \u2713":"");q(".wbio p").textContent=m.bio||"";{const lc=listenCard(q(".wbio"),m.name,m.bio);if(lc)q(".wbio").prepend(lc)}
  q(".wname").onclick=()=>{const p=q(".wbio");p.hidden=!p.hidden;if(p.hidden)stopSpeech();q(".wname").setAttribute("aria-expanded",!p.hidden);q(".wname small").textContent=p.hidden?"Tap to see bio":"Tap to hide bio"};
- const jr=document.createElement("div");jr.className="jrow";list.before(jr);const rail=document.createElement("button");rail.type="button";rail.className="jrail";jr.append(list,rail);
+ const jr=document.createElement("div");jr.className="jrow";list.before(jr);const rail=document.createElement("button");rail.type="button";rail.className="jrail";rail.hidden=true;jr.append(list,rail);
  const jd=document.createElement("dialog");jd.className="jsheet";jd.setAttribute("aria-label","Your journey");w.append(jd);
  const paintJourney=j=>{const both=Math.min(j.mine,j.theirs),f=(a,b)=>b?Math.min(1,a/b):1,half=Math.ceil(j.needMsgs/2);
   const fl=journeyFill(j),nm=jnames(j.needDays),tx=[["Say hello."],[half+(j.voiceOn?" messages each opens voice notes":" messages each")],...(j.needDays>0?[[j.needDays+" days of chatting"]]:[]),[j.needMsgs+" messages each"],["Numbers and Let\u2019s meet open"]],steps=nm.map((n,i)=>[n,tx[i][0],fl[i]]);
   const done=steps.filter(x=>x[2]>=1).length,pct=j.open?100:j.needDays>0?Math.round((f(j.days,j.needDays)+f(both,j.needMsgs))*45):Math.round(f(both,j.needMsgs)*90);
-  rail.textContent="";rail.setAttribute("aria-label","Your journey: "+done+" of "+steps.length+" steps. Tap for details.");
+  rail.textContent="";rail.hidden=false;rail.setAttribute("aria-label","Your journey: "+done+" of "+steps.length+" steps. Tap for details.");
   const tr=document.createElement("span");tr.className="jtrack";const fill=document.createElement("i");fill.style.height=pct+"%";tr.append(fill);
   steps.forEach((x,i)=>{const d=document.createElement("b");d.style.top=i*100/(steps.length-1)+"%";if(x[2]>=1)d.className="on";tr.append(d)});rail.append(tr);
   jd.textContent="";const h=document.createElement("h3");h.textContent=j.open?"You can meet now":"Your journey";const ol=document.createElement("ol");
@@ -820,7 +822,7 @@ function dockFull(on){const full=on&&dockPhone()&&DK.open.length>0,els=[document
   if(!st){st=document.createElement("div");st.className="dstrip";st.setAttribute("role","group");st.setAttribute("aria-label","Your other chats");const h=p.querySelector(".wahead");if(h)h.after(st);else p.prepend(st)}
   st.textContent="";
   DK.order.slice(0,8).forEach(o=>{const c=DK.chats.get(o);if(!c)return;const u=DK.unread.get(o)||0,b=dkb(st,"button","dhead"+(c.gender==="woman"?" woman":""));b.type="button";b.dataset.id=o;
-   b.setAttribute("aria-label","Chat with "+c.name+(u?", "+u+" unread":""));if(o===id)b.setAttribute("aria-current","true");
+   dkb(b,"span","sr","Chat with "+c.name+(u?", "+u+" unread":""));if(o===id)b.setAttribute("aria-current","true");
    dkb(b,"span","",c.name[0]).setAttribute("aria-hidden","true");if(u)dkb(b,"span","dbadge",u>9?"9+":u).setAttribute("aria-hidden","true");
    b.onclick=()=>{if(o!==id)dockOpen(o)}});
   if(had){const f=st.querySelector('[data-id="'+had+'"]');if(f)f.focus()}})}
@@ -840,7 +842,7 @@ function dockPaint(){dockFit();const dock=$("#dock"),on=dockShown()&&DK.order.le
   m.onclick=()=>{DK.open.slice().forEach(id=>dockClose(id));DK.min=true;try{localStorage.setItem("nd_dock_min","1")}catch(e){}dockPaint();const f=$("#dmini");if(f)f.focus()};
   const show=DK.order.slice(0,5);
   show.forEach(id=>{const c=DK.chats.get(id);if(!c)return;const u=DK.unread.get(id)||0,b=dkb(box,"button","dhead"+(c.gender==="woman"?" woman":""));b.type="button";b.dataset.id=id;
-   b.setAttribute("aria-label","Chat with "+c.name+(u?", "+u+" unread":""));b.setAttribute("aria-expanded",String(DK.open.includes(id)));
+   dkb(b,"span","sr","Chat with "+c.name+(u?", "+u+" unread":""));b.setAttribute("aria-expanded",String(DK.open.includes(id)));
    const same=show.some(o=>o!==id&&DK.chats.get(o)&&DK.chats.get(o).name[0].toLowerCase()===c.name[0].toLowerCase()); // two heads with the same first letter get two letters
    dkb(b,"span","",same?c.name.slice(0,2):c.name[0]).setAttribute("aria-hidden","true");if(u)dkb(b,"span","dbadge",u>9?"9+":u).setAttribute("aria-hidden","true");
    b.onclick=()=>DK.open.includes(id)?dockClose(id,true):dockOpen(id)});
@@ -860,7 +862,8 @@ function dockOpen(id){const c=DK.chats.get(id);if(!c||!dockShown()){location.has
  const p=document.createElement("section");p.className="dp";p.dataset.id=id;$("#dpanels").prepend(p);
  p.addEventListener("keydown",e=>{if(e.key==="Escape"&&!e.defaultPrevented&&!e.target.closest("dialog")){e.preventDefault();dockClose(id,true)}});
  chatView(p,c,{dock:true,draft:draftOf(id),close:()=>dockClose(id,true)});
- dockPaint();dockTitle()}
+ dockPaint();dockTitle();
+ if(dockPhone()){const h=p.querySelector(".wname")||p.querySelector(".back");if(h)h.focus({preventScroll:true})}} // R31-f: on a phone the chat covers the page, so focus goes into it (Escape and a screen reader then work)
 function dockClose(id,focus){const i=DK.open.indexOf(id);if(i<0)return;DK.open.splice(i,1);const p=$('#dpanels .dp[data-id="'+id+'"]');if(p)p.remove();
  DK.quiet.set(id,Date.now()+5000);DK.unread.set(id,0);stopSpeech();dockPaint();
  if(DK.pushed&&DK.open.length===0){DK.pushed=false;DK.skip=true;history.back()}
@@ -1216,7 +1219,7 @@ $("#dmarital").onchange=syncKind;
  ["dmarital","dkind","dpoly","dreligion","dkids","dwhen"].forEach(id=>{const sel=$("#"+id);if(!sel)return;
   const lab=document.querySelector('label[for="'+id+'"]'),g=document.createElement("div");g.className="choice";g.setAttribute("role","group");
   if(lab){lab.id=lab.id||id+"l";g.setAttribute("aria-labelledby",lab.id)}
-  sel.after(g);sel.classList.add("sr");sel.tabIndex=-1;sel.setAttribute("aria-hidden","true");
+  sel.after(g);sel.classList.add("sr","selhid");sel.tabIndex=-1;sel.setAttribute("aria-hidden","true");
   const paint=()=>{g.textContent="";[...sel.options].forEach(o=>{if(o.hidden)return;if(o.value===""&&!/^Prefer/.test(o.textContent))return; // "Choose" is not a choice; "Prefer not to say" is
    const b=document.createElement("button");b.type="button";b.textContent=o.textContent;b.setAttribute("aria-pressed",String(sel.value===o.value));b.disabled=o.disabled;
    b.onclick=()=>{if(sel.value===o.value)return;sel.value=o.value;sel.dispatchEvent(new Event("change",{bubbles:true}))};g.append(b)})};

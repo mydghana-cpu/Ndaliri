@@ -29,7 +29,7 @@ with sync_playwright() as p:
         ok(pg.evaluate("document.querySelector('.tabbar a[data-v=home]').getAttribute('aria-current')")=='page','current tab is aria-current=page')
         names=pg.evaluate("[...document.querySelectorAll('#plist .pp')][0].querySelectorAll('.acts button')").__class__ and pg.evaluate("[...document.querySelectorAll('#plist .pp')][0].getAttribute('aria-label')")
         ok(bool(names) and ',' in names,'each card is named after its person')
-        labs=pg.evaluate("[...document.querySelectorAll('#plist .pp')][0].querySelectorAll('.acts button')").__class__ and pg.evaluate("[...[...document.querySelectorAll('#plist .pp')][0].querySelectorAll('.acts button')].map(b=>b.getAttribute('aria-label'))")
+        labs=pg.evaluate("[...document.querySelectorAll('#plist .pp')][0].querySelectorAll('.acts button')").__class__ and pg.evaluate("[...[...document.querySelectorAll('#plist .pp')][0].querySelectorAll('.acts button')].map(b=>(b.querySelector('.sr')||b).textContent)")
         ok(all(labs) and all(re.search(r'(Read more about|Message|Interested in) \w+',l) for l in labs),'card buttons say who they are about: %s'%labs)
         ok(pg.get_attribute('#plive','role')=='status' and 'people shown' in pg.inner_text('#plive'),'the list reports how many people are shown')
         # Interested keeps focus
@@ -388,7 +388,7 @@ with sync_playwright() as p:
         ctx=b.new_context(viewport={'width':width,'height':812},color_scheme=scheme); ctx.add_cookies([{'name':ck[0],'value':ck[1],'url':B}]); pg=ctx.new_page(); pg.goto(B+'/#match'); pg.wait_for_timeout(2000)
         heads=pg.locator('#dheads .dhead'); n=heads.count()
         ok(pg.is_visible('#dock') and n==3,'dock: one head per open chat, three here: %d'%n)
-        labs=pg.evaluate("[...document.querySelectorAll('#dheads .dhead')].map(b=>b.getAttribute('aria-label'))")
+        labs=pg.evaluate("[...document.querySelectorAll('#dheads .dhead')].map(b=>(b.querySelector('.sr')||b).textContent)")
         ok(all(l.startswith('Chat with ') for l in labs),'dock: every head is named for its person: %s'%labs)
         ys=pg.evaluate("[...document.querySelectorAll('#dheads .dhead')].map(b=>{const r=b.getBoundingClientRect();return [Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height)]})")
         ok(len(set(y[0] for y in ys))==1 and ys==sorted(ys,key=lambda y:y[1]) and len({y[1] for y in ys})==n,'dock: heads are stacked one above the other: %s'%ys)

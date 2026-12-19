@@ -22,7 +22,7 @@ test('Delete my account is the last thing before Sign out, away from the safety 
 });
 test('the six Profile dropdowns get tap choices and the real select stays for loading and saving',()=>{
   assert.match(html,/\["dmarital","dkind","dpoly","dreligion","dkids","dwhen"\]\.forEach/);
-  assert.match(html,/sel\.classList\.add\("sr"\)/);
+  assert.match(html,/sel\.classList\.add\("sr","selhid"\)/);assert.match(html,/select\.selhid\{width:1px!important/);
   assert.match(html,/Object\.defineProperty\(sel,"value"/); // code that sets .value (loading, syncKind) redraws the choices
   assert.match(html,/b\.setAttribute\("aria-pressed",String\(sel\.value===o\.value\)\)/);
   assert.match(html,/sel\.dispatchEvent\(new Event\("change"/); // existing onchange (marriage kind) still runs
@@ -42,4 +42,12 @@ test('the interview on a phone: the conversation fills the room and the answer b
   assert.match(html,/body\.q #chat \.send\{position:sticky;bottom:0/);
   assert.match(html,/html\.kbopen body\.q #chat \.send\{padding-bottom:8px\}/);
   assert.match(html,/\$\("#msg"\)\.addEventListener\("focus"/);
+});
+test('accessibility review fixes: head names are real text, journey rail named, photo step heading level, phone chat takes focus',()=>{
+  assert.match(html,/dkb\(b,"span","sr","Chat with "\+c\.name/);
+  assert.doesNotMatch(html,/b\.setAttribute\("aria-label","Chat with "\+c\.name/);
+  assert.match(html,/rail\.hidden=true;jr\.append\(list,rail\)/);
+  assert.match(html,/<div id="photostep" hidden>\n<h2>Add your photo<\/h2>/);
+  assert.match(html,/<div class="shot" role="img" aria-label="Photo">/);
+  assert.match(html,/if\(dockPhone\(\)\)\{const h=p\.querySelector\("\.wname"\)/);
 });

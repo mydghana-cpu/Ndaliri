@@ -1073,3 +1073,14 @@ Written first into `UI-BUILD-PLAN.md` ("Owner decisions, round 29", R29-a to R29
 - Profile dropdowns: tap choices mirroring the hidden `<select>` (`value` setter redraws them); the Me checklist buttons focus the first choice.
 - Help/Contact/Report dialogs: phone bottom sheets; interview answer box sticks above the keyboard.
 - Not checked: a real phone, the browser/accessibility checks (no Postgres here). Not done: match screen review.
+
+## Round 35: accessibility review of the whole site (axe-core in Chromium, 375px phone, light and dark, plus desktop)
+Scanned: welcome, People (visitor and member), sign-in, sign-up, Today (with and without a proposal), Chats, full-screen chat, phone chat-head chat, Me with settings, menu, Help/Contact, interview, photo step, every dialog, and the four other pages. Keyboard, 320px width, 200% text, forced colours.
+Found and fixed:
+- Chat heads: the label "Chat with Fati" did not contain the visible letter (WCAG 2.5.3). The name is now real hidden text inside the head.
+- Journey rail in a chat had no name until the journey loaded: hidden until named.
+- Phone chat-head chat: focus was left on the page behind it, so Escape did nothing. Focus now goes into the chat.
+- Me at 320px scrolled sideways: the hidden dropdowns behind the tap choices were 320px wide. Now 1px.
+- Photo step heading jumped from level 1 to 3: now level 2. Photo viewer had no default name.
+Result: 0 axe violations on every screen above; no sideways scroll at 320px or 200% text; menu and phone chat close with Escape and return focus.
+Not covered: a screen reader on a real phone (VoiceOver, TalkBack), the real server (no Postgres here), and the existing `test/a11y/run.sh`. Run both. The new no-database scan is `bash test/a11y/quick/run.sh`.
