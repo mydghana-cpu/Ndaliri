@@ -18,20 +18,20 @@ test('the proposal window in the server is the 7 days the matcher really enforce
   assert.match(matcher,/proposed_at<now\(\)-interval '7 days'/);
 });
 test('the row numbers read the same settings as the chat screen',()=>{
-  assert.match(matches,/E\.CHAT_GATE_DAYS\?\?7/);assert.match(matches,/E\.CHAT_GATE_MSGS\?\?20/);
-  assert.match(talk,/E\.CHAT_GATE_DAYS\?\?7/);assert.match(talk,/E\.CHAT_GATE_MSGS\?\?20/);
+  assert.match(matches,/E\.CHAT_GATE_MSGS\?\?20/);
+  assert.match(talk,/E\.CHAT_GATE_MSGS\?\?20/);
   assert.match(matches,/m\.kind is null|x\.kind is null/);// same rule as routes/talk.js: shared numbers and photos are not chatting
 });
-test('the five steps come from one function, used by both the chat screen and the list',()=>{
+test('the four steps come from one function, used by both the chat screen and the list',()=>{
   assert.equal((html.match(/function journeyFill/g)||[]).length,1);
   assert.match(html,/const fl=journeyFill\(j\),steps=/);
-  assert.match(html,/journeyFill\(\{mine:c\.sent,theirs:c\.got,days:c\.days,open:c\.open,needDays:g\.days,needMsgs:g\.msgs\}\)/);
-  assert.match(html,/const JNAMES=\["You matched","Getting to know","Taking time","Real conversation","Ready to meet"\]/);
+  assert.match(html,/journeyFill\(\{mine:c\.sent,theirs:c\.got,open:c\.open,needMsgs:g\.msgs\}\)/);
+  assert.match(html,/const JNAMES=\["You matched","Getting to know","Real conversation","Ready to meet"\]/);
 });
 test('each chat row says whose turn it is in words, and the bar is decoration only (the words carry the meaning)',()=>{
   assert.match(html,/"Your turn":t==="them"\?"Waiting for "\+c\.name:"Say hello"/);
   assert.match(html,/bar\.setAttribute\("aria-hidden","true"\)/);
-  assert.match(html,/dn\+" of 5 steps done\. Next: "\+JNAMES\[dn\]/);
+  assert.match(html,/dn\+" of 4 steps done\. Next: "\+JNAMES\[dn\]/);
 });
 test('an ended chat shows no bar and no turn chip',()=>{
   assert.match(html,/const turnOf=c=>c\.ended\?""/);

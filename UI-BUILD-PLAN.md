@@ -28,6 +28,11 @@ Why this order: each step is chosen by the owner's worry measures in `PRODUCT.md
 | 6 | **Admin page**: the one number as a large figure with a 30-day line, funnel as horizontal bars with the biggest drop marked, reports as an urgent/waiting/done list, tables stacked on a phone | Owner's 15 minutes a week | `public/admin.html` | **Built, round 28** (see below) |
 | 7 | **"You both said yes" celebration screen**, **profile completeness ring** with a checklist | Motivation at the one big moment | Matches, Profile | Not started |
 | 8 | **Screens never reviewed**: interview, match screen, help and Contact us dialogs, menu grouped from 14 items into 3, Profile settings dropdowns swapped for tap choices | Round 21 gaps | Several | Not started |
+| 9 | **Chat heads**: small round tabs docked at the right edge, one per open chat (initial or first letter of the name), stacked vertically; tap one to open that chat as a small panel; several chats at once; unread badge and a notification when a message arrives | More replies, fewer one-sided chats | Chats, chat screen, `public/index.html`, `sw.js` | **Asked by owner, round 29. Not started** |
+| 10 | **Welcome page**: the three "how it works" steps take too much space; show them another way (compact row or one tap-to-open strip) | Fewer sign-up drop-offs | Welcome screen, `public/index.html` | **Asked by owner, round 29. Not started** |
+| 11 | **Today and "both said yes" cards must not take the whole screen**: after Interested / Not now, or after both say yes, the result goes into a small card or strip and the person keeps browsing | Faster scanning, less dead-end | Today, People, Matches | **Asked by owner, round 29. Not started** |
+| 12 | **Remove the 7 days of chatting before numbers and meeting open** (20 messages each stays) | Fewer chats stuck waiting | `routes/matches.js`, `routes/talk.js`, chat journey | **Done, round 29** |
+
 
 ## Step details
 
@@ -90,3 +95,20 @@ Mostly `public/admin.html`; one small read-only server addition (`GET /api/admin
 - **Tables stack on a phone** (under 600 px): each row becomes a small card with every value labelled; on a wide screen they are real tables again.
 - **Decision for you:** the big number counts chats that **started** in the last 30 days (as the funnel and `PRODUCT.md` already do); the line counts the **day each meeting was arranged**. They can differ a little, and the page says so under the line. If you would rather have one definition, the simplest is to change `PRODUCT.md` and the funnel to count meetings by the day they were arranged.
 - Not changed: the profiles list, the matches list and the ID check cards (their own tables are not the funnel tables).
+
+## Owner requests, round 29 (any chat: read this before steps 9 to 12)
+Do them one at a time, in the order 11, 10, 9 (smallest first), then step 7. Step 12 is done.
+
+**12. Chat gate (done).** The owner does not want to force people to wait: a meaningful talk can happen in one day. Numbers and "Let's meet" open after **20 messages from each person** (`CHAT_GATE_MSGS`). `CHAT_GATE_DAYS` is gone. The journey is now four steps: You matched, Getting to know (half the messages, opens voice notes), Real conversation (20 each), Ready to meet. 405 of 405 tests pass.
+
+**9. Chat heads.** Style: like Messenger bubbles, or the Arkesel assistant in the corner of its site. Rules to follow:
+- One round tab per open chat, stacked vertically on the right edge, showing the first letter of the name (the "alphabet"), never a photo (photos stay private, `PRODUCT.md`).
+- Tap opens a small panel over the page; two or more panels can be open together on a wide screen. On a phone (about 360 px) show one panel at a time and keep the tabs as a thin column, so the page is not covered.
+- Unread: a count on the tab, and the browser tab title shows the count. A new message pops the tab with a short, quiet animation (respect "reduce motion").
+- Notification: in the page first (no new dependency). A web push through `sw.js` is a later, separate decision. The text never contains the message or the name (promise A9 and the 160-character text rules), only "You have a new message".
+- Reuse the existing chat code (`talk`, `chatcore`); do not build a second chat. Needs a11y checks: each tab has a name ("Chat with Ama, 2 new"), keyboard use, focus returns to the tab on close.
+- Do not add "online now" lights or typing dots (see Not now).
+
+**10. Welcome page.** Replace the three big step blocks with one compact format (for example a single line of three numbered chips, or one "How it works" row that opens a short sheet). Keep the words in `BRAND.md`. The page must fit the first screen with the sign-up button visible at 360 px.
+
+**11. Today and "both said yes".** After Interested or Not now, and after both people say yes, do not replace the screen with one big card. Show a small card or strip (for example at the top or bottom, with Undo, as in step 4) and keep the list of people under it so the person can carry on browsing. The celebration in step 7 follows the same rule: a card the person can dismiss, never a full-screen dead end.

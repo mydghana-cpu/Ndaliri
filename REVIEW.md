@@ -1031,3 +1031,9 @@ Same method as round 10: the real site in Chromium at phone width (light and dar
 **Weak spots:** with few members the bars are a rough guide (the page already says so below 20 members). "Biggest drop" ignores steps with fewer than 5 people before them, so on a small trial it may name an early step while a later one is worse. Decided lately only knows the last 40 logged actions. Not seen on a real phone or in Firefox or Safari.
 
 **Next:** step 7 (the "You both said yes" celebration screen and the profile completeness ring).
+
+
+## Round 29: chat gate and owner requests
+**Built:** the 7 days of chatting before numbers and "Let's meet" are gone; only 20 messages from each person remain. The chat journey has four steps (it had five), in the chat sheet, the rail and the Chats list. `CHAT_GATE_DAYS` no longer exists (set it or not, nothing reads it). **Added to `UI-BUILD-PLAN.md`:** chat heads (9), compact welcome page (10), Today and both-yes cards that do not fill the screen (11).
+**Tests:** 405 of 405 pass on PostgreSQL 16 (226 quick, 179 database). Changed on purpose: the "too soon" check now expects open after 20 messages each even on day 3; the journey tests expect four steps. The browser checks in `test/a11y/check.py` were updated for four steps but NOT re-run this round.
+**Not seen:** a real phone or browser. Members who are in a chat today will see their journey bar jump forward.

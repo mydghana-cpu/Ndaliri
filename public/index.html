@@ -593,11 +593,11 @@ function chatView(box,m){
  const jr=document.createElement("div");jr.className="jrow";list.before(jr);const rail=document.createElement("button");rail.type="button";rail.className="jrail";jr.append(list,rail);
  const jd=document.createElement("dialog");jd.className="jsheet";jd.setAttribute("aria-label","Your journey");w.append(jd);
  const paintJourney=j=>{const both=Math.min(j.mine,j.theirs),f=(a,b)=>b?Math.min(1,a/b):1,half=Math.ceil(j.needMsgs/2);
-  const fl=journeyFill(j),steps=[[JNAMES[0],"Say hello.",fl[0]],[JNAMES[1],half+(j.voiceOn?" messages each opens voice notes":" messages each"),fl[1]],[JNAMES[2],j.needDays+" days of chatting",fl[2]],[JNAMES[3],j.needMsgs+" messages each",fl[3]],[JNAMES[4],"Numbers and Let\u2019s meet open",fl[4]]];
-  const done=steps.filter(x=>x[2]>=1).length,pct=j.open?100:Math.round((f(j.days,j.needDays)+f(both,j.needMsgs))*45);
-  rail.textContent="";rail.setAttribute("aria-label","Your journey: "+done+" of 5 steps. Tap for details.");
+  const fl=journeyFill(j),steps=[[JNAMES[0],"Say hello.",fl[0]],[JNAMES[1],half+(j.voiceOn?" messages each opens voice notes":" messages each"),fl[1]],[JNAMES[2],j.needMsgs+" messages each",fl[2]],[JNAMES[3],"Numbers and Let\u2019s meet open",fl[3]]];
+  const done=steps.filter(x=>x[2]>=1).length,pct=j.open?100:Math.round(f(both,j.needMsgs)*90);
+  rail.textContent="";rail.setAttribute("aria-label","Your journey: "+done+" of 4 steps. Tap for details.");
   const tr=document.createElement("span");tr.className="jtrack";const fill=document.createElement("i");fill.style.height=pct+"%";tr.append(fill);
-  steps.forEach((x,i)=>{const d=document.createElement("b");d.style.top=i*25+"%";if(x[2]>=1)d.className="on";tr.append(d)});rail.append(tr);
+  steps.forEach((x,i)=>{const d=document.createElement("b");d.style.top=i*100/3+"%";if(x[2]>=1)d.className="on";tr.append(d)});rail.append(tr);
   jd.textContent="";const h=document.createElement("h3");h.textContent=j.open?"You can meet now":"Your journey";const ol=document.createElement("ol");
   steps.forEach(x=>{const li=document.createElement("li");if(x[2]>=1)li.className="on";const t=document.createElement("strong");t.textContent=x[0];const sm=document.createElement("small");sm.textContent=x[1];li.append(t,sm);ol.append(li)});
   const n=document.createElement("p");n.textContent="Day "+j.days+". You sent "+j.mine+", "+m.name+" sent "+j.theirs+"."+(j.photos?" Photos swapped.":"")+" Time helps, but it does not prove someone is honest. Never send money.";
@@ -782,9 +782,9 @@ $("#fsheet").addEventListener("close",()=>{loadPeople();$("#fopen").focus()}); /
 const make=(box,tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;box.append(e);return e};
 const button=(box,label,cls,run)=>{const b=make(box,"button",label,cls);b.type="button";b.onclick=async()=>{b.disabled=true;try{await run()}catch(x){alert(x.message)}b.disabled=false};return b};
 const report=m=>askReport("What happened? Our team will read it and decide what to do.",async b=>{await api("/api/match/report",{id:m.id,...b});await loadMatch()});
-const JNAMES=["You matched","Getting to know","Taking time","Real conversation","Ready to meet"];
+const JNAMES=["You matched","Getting to know","Real conversation","Ready to meet"];
 // how far each of the five chat steps has got (0 to 1), from counts only; the chat screen and the Chats list both use this
-function journeyFill(j){const both=Math.min(j.mine,j.theirs),f=(a,b)=>b?Math.min(1,a/b):1;return[1,f(both,Math.ceil(j.needMsgs/2)),f(j.days,j.needDays),f(both,j.needMsgs),j.open?1:0]}
+function journeyFill(j){const both=Math.min(j.mine,j.theirs),f=(a,b)=>b?Math.min(1,a/b):1;return[1,f(both,Math.ceil(j.needMsgs/2)),f(both,j.needMsgs),j.open?1:0]}
 // whose turn it is in a chat: "you", "them", "hello" (nobody has written yet) or "" (ended)
 const turnOf=c=>c.ended?"":!c.preview||c.preview.med?"hello":c.preview.mine?"them":"you";
 const leftTxt=(n,them)=>n<1?"Closing soon":n+" day"+(n>1?"s":"")+" left "+(them?"for them ":"")+"to answer";
@@ -801,10 +801,10 @@ function chatList(list,g){const box=$("#chats");
   if(p){const at=new Date(p.at),d=dayName(at);make(a,"time",d==="Today"?hm(at):d)}
   const z=make(mid,"div","","l");make(z,"span",c.ended?"Ended. Tap to call "+c.phone:p?(p.mine?(p.read?"\u2713\u2713 ":"\u2713 "):"")+p.body:"Say hello","pv");
   if(c.unread)make(z,"span",c.unread,"new");
-  if(!c.ended&&g&&c.sent!=null){const fl=journeyFill({mine:c.sent,theirs:c.got,days:c.days,open:c.open,needDays:g.days,needMsgs:g.msgs}),dn=fl.filter(x=>x>=1).length,t=turnOf(c);
+  if(!c.ended&&g&&c.sent!=null){const fl=journeyFill({mine:c.sent,theirs:c.got,open:c.open,needMsgs:g.msgs}),dn=fl.filter(x=>x>=1).length,t=turnOf(c);
    const bar=make(mid,"div","","rsteps");bar.setAttribute("aria-hidden","true");fl.forEach(x=>make(bar,"i","",x>=1?"on":""));
    const st=make(mid,"div","","rstate");make(st,"span",t==="you"?"Your turn":t==="them"?"Waiting for "+c.name:"Say hello",t==="you"?"tchip warn":"tchip");
-   make(st,"span",dn>=5?"All 5 steps done":dn+" of 5 steps done. Next: "+JNAMES[dn],"state")}
+   make(st,"span",dn>=4?"All 4 steps done":dn+" of 4 steps done. Next: "+JNAMES[dn],"state")}
   b.dataset.cid=c.id;b.onclick=()=>{if(c.ended){location.href="tel:"+c.phone;return}retChat=c.id;location.hash="#chat-"+c.id}});
  const want=retChat||keep;retChat=0;if(want){const r=box.querySelector('[data-cid="'+want+'"]');if(r)r.focus()}}
 async function loadMatch(){const b0=$("#match"),c0=$("#chats"),skm=!b0.firstElementChild,skc=tab==="chats"&&!c0.firstElementChild;
