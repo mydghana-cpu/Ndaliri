@@ -25,7 +25,6 @@ const ROUTES=[
   "GET /api/me",
   "GET /api/next",
   "GET /api/photo/mine",
-  "GET /api/pulse",
   "GET /api/plans",
   "GET /api/profile",
   "GET /api/profiles",

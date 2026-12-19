@@ -22,7 +22,7 @@ test('the other chats are a row of heads under the title bar, with unread counts
 });
 test('the keyboard: the chat follows the visible area, the latest message stays in view, no auto-focus on a phone',()=>{
   assert.match(html,/st\.setProperty\("--vvh",Math\.round\(vh\)\+"px"\)/);
-  assert.match(html,/st\.classList\.toggle\("kbopen",kb\)/);
+  assert.match(html,/document\.documentElement\.classList\.toggle\("kbopen",kb\)/);
   assert.match(html,/c\.scrollTop=c\.scrollHeight/);
   assert.match(html,/html\.kbopen \.dp \.wa \.send\{padding-bottom:10px\}/);
   assert.match(html,/\.dp \.wa \.send\{padding-bottom:calc\(10px \+ env\(safe-area-inset-bottom,0px\)\)\}/);
