@@ -1058,3 +1058,9 @@ Written first into `UI-BUILD-PLAN.md` ("Owner decisions, round 29", R29-a to R29
 - Visitors now have a separate People page at `#people` (menu "People", `/profiles.html` and the Browse button lead there). The welcome no longer slides away after three seconds. No profiles are loaded on the welcome page. Same data as before: the server and `/api/profiles` are unchanged.
 - Tests: new `test/unit/round31.test.js`; three older tests that guarded the removed lines were updated (`copy.test.js`, `ux.test.js`, `round29.test.js`) and `test/a11y/check.py` line for the old privacy line.
 - Checked: all 249 unit tests that run without a database pass. NOT run in this round: the database tests and the browser checks (no Postgres here). Run `test/a11y/run.sh` before sending this out.
+
+## Round 31, step 3 (R31-c): chat dock rework
+- Phone chat is full screen with a solid background; `#dock` heads hide while it is open; `main`, header and tab bar are inert.
+- Heads strip under the title bar switches chats. Size follows `visualViewport` (`--vvh`, `--vvt`); `html.kbopen` removes the home-bar gap while the keyboard is up.
+- One history step is pushed while a phone chat is open so Back closes it.
+- Not checked: a real phone (iOS Safari and Android Chrome keyboard behaviour), the browser checks (no Postgres here).
