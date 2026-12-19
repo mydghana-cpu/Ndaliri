@@ -74,4 +74,5 @@ test('admin tables: no empty column heading, and a table that scrolls sideways c
   const admin=require('node:fs').readFileSync(require('node:path').join(__dirname,'..','..','public','admin.html'),'utf8');
   assert.match(admin,/if\(!h\)c\.append\(el\("span","Group","vh"\)\)/);
   assert.match(admin,/w\.tabIndex=0;w\.setAttribute\("role","region"\);w\.setAttribute\("aria-label",cap\)/);
-  assert.ok(!/el\("h3"/.test(admin));assert.match(admin,/h2\.gh\{/)});
+  // round 28: the only level-3 headings are the Urgent / Waiting groups directly under the "Reports" h2 (class rg); any other h3 would skip a level
+  assert.ok(!/el\("h3"(?![^;]*"rg)/.test(admin));assert.match(admin,/h2\.gh\{/)});

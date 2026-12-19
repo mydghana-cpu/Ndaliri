@@ -44,3 +44,8 @@ Where they stopped. What they said. What they pressed first. In the first chat: 
 - Ask the person to find only women within five years of their age. Do they find Filters? Do they understand "Show N people"?
 - Do the ticks ("Same faith as you") feel helpful, or pushy?
 - Open a profile: is the fact list easier to scan than the old chips? Do they notice the note about photos?
+
+## Step 6 (round 28): the admin page, for the owner
+- Open the admin page on your phone once a week and time yourself: can you read the one number, the biggest drop and the urgent reports in under two minutes?
+- Do you trust the big number? Does it matter that the line counts the day a meeting was arranged and the figure counts chats that started in the last 30 days?
+- Are the stacked tables easier to read than the old sideways-scrolling ones?

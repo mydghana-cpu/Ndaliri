@@ -183,6 +183,36 @@ with sync_playwright() as p:
         ok(pg.evaluate("document.querySelectorAll('#fun table').length")>=3,'the funnel panel drew its tables')
         axe(pg,scheme+' admin')
         ctx.close()
+    # round 28, UI step 6: the one number with a 30-day line, funnel bars with the biggest drop marked, reports as urgent / waiting / decided, tables stacked on a phone
+    def fake_overview(route):
+        r=route.fetch(); j=r.json(); us=j['users']
+        if len(us)>=3:
+            j['reports']=[{'from_id':us[0]['id'],'to_id':us[1]['id'],'reason':'asked me for money','category':'money','at':'2020-01-01T00:00:00Z','bio':'Hello there'},{'from_id':us[0]['id'],'to_id':us[2]['id'],'reason':'the photo is not them','category':'fake','at':'2020-01-02T00:00:00Z','bio':'Hi'}]
+            j['audit']=[{'at':'2020-01-03T00:00:00Z','action':'user:dismiss','target':us[2]['id'],'detail':None}]+j.get('audit',[])
+        route.fulfill(response=r,json=j)
+    for scheme,width in [('light',375),('dark',375),('light',900)]:
+        ctx=b.new_context(viewport={'width':width,'height':812},color_scheme=scheme); ctx.add_init_script("try{sessionStorage.setItem('ndk','test-admin-key-123')}catch(e){}"); pg=ctx.new_page(); pg.route('**/api/admin/overview',fake_overview); pg.goto(B+'/admin.html'); pg.wait_for_timeout(3000)
+        print('[%s %d] admin step 6'%(scheme,width))
+        ok(pg.is_visible('#hero') and pg.inner_text('#heron').replace(',','').isdigit() and 'led to a meeting' in pg.inner_text('#herot'),'the one number: a large figure and its words: '+pg.inner_text('#heron')+' '+pg.inner_text('#herot'))
+        ok(pg.get_attribute('#herosvg','role')=='img' and pg.get_attribute('#herosvg','aria-label').startswith('Meetings arranged each day over the last 30 days') and pg.locator('#herosvg polyline').count()==1,'the one number: the line is a named image with 30 days of data: '+pg.get_attribute('#herosvg','aria-label'))
+        ok(len(pg.inner_text('#heronote'))>20,'the one number: a note says how the line and the figure differ')
+        ok(pg.evaluate("document.querySelector('#hero').getBoundingClientRect().top")<pg.evaluate("document.querySelector('#stats').getBoundingClientRect().top"),'the one number comes before everything else on the page')
+        nb=pg.locator('#fun ol.fbars li').count(); ok(nb==10,'funnel: ten horizontal bars, one per step (%d)'%nb)
+        w=pg.locator('#fun ol.fbars li.worst'); ok(w.count()<=1 and (w.count()==0 or 'Biggest drop' in w.first.inner_text()) and pg.locator('#fun .fbars .tag').count()==w.count(),'funnel: at most one step is marked "Biggest drop", and only that one')
+        ok(pg.locator('#fun details summary',has_text='Show the numbers').count()==1 and pg.locator('#fun details table').count()==1,'funnel: the men and women table is kept, one tap away')
+        ok(all(bb['height']>=44 for bb in [pg.locator('#fun details summary').first.bounding_box()]),'funnel: the summary is at least 44 px tall')
+        hs=pg.locator('#reports h3').all_text_contents(); ok(hs==['Urgent (1)','Waiting (1)'],'reports: grouped as Urgent then Waiting: %s'%hs)
+        ok(pg.evaluate("(()=>{const h=[...document.querySelectorAll('#reports h3')],c=[...document.querySelectorAll('#reports .card')];return c.length==2&&h[0].compareDocumentPosition(c[0])&4&&c[0].compareDocumentPosition(h[1])&4&&h[1].compareDocumentPosition(c[1])&4&&c[0].textContent.includes('Asked for money')})()"),'reports: the money report sits under Urgent, the other under Waiting')
+        ok(pg.locator('#reports details summary',has_text='Decided lately (1)').count()==1,'reports: a Decided lately list shows recent decisions')
+        pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)"); pg.wait_for_timeout(200)
+        if width<600:
+            ok(pg.evaluate("(()=>{const tr=document.querySelector('#fun .ft tbody tr'),h=document.querySelector('#fun .ft thead');return getComputedStyle(tr).display==='block'&&h.getBoundingClientRect().width<=2})()"),'phone: table rows are stacked cards and the header row is not drawn')
+            ok(pg.evaluate("[...document.querySelectorAll('#fun .ft')].slice(0,1).every(t=>[...t.querySelectorAll('tbody td')].every(td=>td.dataset.l!==undefined||td.textContent===''))"),'phone: every value carries its column name')
+            ok(pg.evaluate("document.documentElement.scrollWidth<=innerWidth"),'phone: the admin page has no sideways scroll')
+        else:
+            ok(pg.evaluate("getComputedStyle(document.querySelector('#fun .ft tbody tr')).display")=='table-row','wide screen: tables stay real tables')
+        axe(pg,'%s %d admin step 6, everything open'%(scheme,width))
+        ctx.close()
     ctx=b.new_context(viewport={'width':375,'height':812}); pg=ctx.new_page(); pg.goto(B+'/'); pg.wait_for_timeout(1200)
     ok(pg.title().startswith("N'Daliri: meet someone"),'guest home keeps its full page title for search and sharing')
     pg.evaluate("location.hash='#start'"); pg.wait_for_timeout(600)

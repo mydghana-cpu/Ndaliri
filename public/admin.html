@@ -51,6 +51,21 @@ details.mwrap{border:1px solid var(--line);border-radius:14px;padding:0 12px 12p
 details.mwrap>summary::after{content:"";margin-left:auto;width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg)}details.mwrap[open]>summary::after{transform:rotate(-135deg)}
 .mrow .pmain strong{white-space:normal}.mrow>summary{min-height:50px}.mrow .pills .tag{font-size:.74rem;padding:1px 8px}.sub{font-size:.85rem;margin:2px 0}
 .ft{width:100%;border-collapse:collapse;font-size:.88rem}.ft caption{text-align:left;color:var(--muted);font-size:.82rem;padding:0 0 4px}.ft th,.ft td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}.ft th{font-weight:600;color:var(--muted)}.ft th:first-child,.ft td:first-child{text-align:left;white-space:normal}.ftw{overflow-x:auto}.ft td small{color:var(--muted)}
+/* UI step 6 (round 28): the one number, funnel bars, report groups, tables stacked on a phone */
+.hero{margin-top:16px}.hero .big{margin:0;font:700 1rem/1.3 system-ui,sans-serif}.hero .big b{font:700 3.2rem/1 Georgia,serif;color:var(--accent);display:block}
+.hero svg{display:block;width:100%;height:auto;margin-top:8px}.hero .hl{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round}.hero .ha{fill:var(--soft);stroke:none}.hero .hz{stroke:var(--line);stroke-width:1}.hero .hd{fill:var(--accent)}
+#fun details>summary,#reports details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+.hero .ax{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted)}
+.fbars{list-style:none;margin:8px 0;padding:0;display:grid;gap:10px}.fbars li{display:grid;gap:2px}.fbars .fl{display:flex;justify-content:space-between;gap:8px;font-size:.9rem}.fbars .fl>span:last-child{color:var(--muted);text-align:right}
+.fbars .tr{height:14px;border-radius:7px;background:var(--line);overflow:hidden}.fbars .tr i{display:block;height:100%;min-width:2px;background:var(--accent)}.fbars li.worst .tr i{background:var(--urgc)}.fbars li.worst .fl>span:first-child{font-weight:700}
+.fbars .tag{margin:0 0 0 6px;background:#C2185B;color:#fff}
+h3.rg{font:700 .8rem/1 system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}h3.rg.urgent{color:var(--urgc)}
+:root{--urgc:#C2185B}@media(prefers-color-scheme:dark){:root{--urgc:#FF8DB8}}
+@media(max-width:600px){.ft,.ft tbody{display:block}.ft caption{display:block;margin-bottom:6px}.ft td:empty{display:none}.ft thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .ft tr{display:block;border:1px solid var(--line);border-radius:12px;margin:0 0 8px;padding:6px 10px;background:var(--bg)}
+ .ft th,.ft td{display:flex;justify-content:space-between;gap:12px;text-align:right;white-space:normal;border:0;padding:3px 0}
+ .ft tbody th:first-child{display:block;text-align:left;color:var(--text);font-weight:700;padding-top:2px}
+ .ft td[data-l]::before{content:attr(data-l);color:var(--muted);font-weight:600;text-align:left}}
 #fun>strong{display:block;margin:18px 0 4px}#fun>strong:first-of-type{margin-top:8px}
 .log{font-size:.82rem;line-height:1.5}.log p{margin:2px 0;max-width:none}
 </style>
@@ -62,6 +77,7 @@ details.mwrap>summary::after{content:"";margin-left:auto;width:9px;height:9px;bo
 <div class="top"><h1>N'Daliri admin</h1><div class="act" style="margin:0"><button id="refresh" type="button">Refresh</button><button id="out" type="button">Lock</button></div></div>
 <p id="msg" role="alert"></p>
 <div id="warn"></div>
+<section class="card hero" id="hero" aria-labelledby="hero-h" hidden><h2 class="gh" id="hero-h">The one number</h2><p class="big"><b id="heron"></b><span id="herot"></span></p><svg id="herosvg" viewBox="0 0 300 56" role="img" aria-label="" preserveAspectRatio="none"></svg><div class="ax" aria-hidden="true"><span>30 days ago</span><span>today</span></div><p class="muted sub" id="heronote" style="font-size:.82rem"></p></section>
 <div id="stats"></div>
 <h2 id="idc-h">ID checks</h2><p class="muted" style="margin:0 0 8px">Compare the Ghana Card with the member's name and age. Then check that the selfie, the card and the profile photo show the same person: the badge tells other members that the profile photo is this person. The photos are deleted when you decide.</p><div class="list" id="idchecks"></div>
 <h2 id="rep-h">Reports</h2><p class="muted" style="margin:0 0 8px">Urgent first (asked for money, rude or threatening), then the longest waiting. Reply promptly: members were told to expect 2 working days.</p><div class="list" id="reports"></div>
@@ -90,7 +106,7 @@ const $=s=>document.querySelector(s);
 let key="",data=null;try{key=sessionStorage.getItem("ndk")||""}catch(e){}
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 async function api(path,body){const r=await fetch("/api/admin/"+path,{method:body?"POST":"GET",headers:{"x-admin-key":key,"Content-Type":"application/json"},body:body&&JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Something went wrong.");return j}
-async function load(){try{data=await api("overview");try{sessionStorage.setItem("ndk",key)}catch(e){}$("#login").hidden=true;$("#app").hidden=false;$("#msg").textContent="";render()}catch(x){($("#app").hidden?$("#err"):$("#msg")).textContent=x.message}}
+async function load(){try{data=await api("overview");try{sessionStorage.setItem("ndk",key)}catch(e){}$("#login").hidden=true;$("#app").hidden=false;$("#msg").textContent="";render();loadHero()}catch(x){($("#app").hidden?$("#err"):$("#msg")).textContent=x.message}}
 async function act(path,body){try{await api(path,body);await load()}catch(x){$("#msg").textContent=x.message}}
 const phone=u=>{const a=el("a","+"+u.phone);a.href="tel:+"+u.phone;return a};
 const person=u=>{const p=el("p");p.append(el("strong",u.name+", "+u.age),el("span"," "+(u.gender||"not set")+" · ","muted"),phone(u));return p};
@@ -107,12 +123,20 @@ function renderAiQ(){
  rows.forEach(f=>{const pc=x=>f.rated?Math.round(100*x/f.rated)+"%":"0%",pp=x=>f.proposed?Math.round(100*x/f.proposed)+"% of proposed":"no proposals yet";box.append(el("p",f.rating+": "+n(f.rated)+" rated, "+n(f.proposed)+" proposed ("+pc(f.proposed)+" of rated). Of those proposed: "+n(f.chats)+" chats ("+pp(f.chats)+"), "+n(f.meetings)+" agreed to meet ("+pp(f.meetings)+"), "+n(f.going_well)+" going well ("+pp(f.going_well)+")","sub"))});
  box.append(el("p","Compare the shares of PROPOSED pairs, not of rated ones: strong pairs are proposed first, and a pair can wait a long time for a turn. If \"strong\" does not lead to chats and meetings more often than \"possible\", the ratings are not adding value. Two cautions: members see the \"strong\" label, so part of any difference is the label, not the AI's skill; and judge only once there are dozens of proposals, because small numbers mislead.","sub muted"))}
 let funDays=30;
+async function loadHero(){const box=$("#hero"),svg=$("#herosvg");svg.textContent="";box.hidden=false;
+ try{const H=await api("hero"),NS="http://www.w3.org/2000/svg",mk=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);svg.append(e)};
+  $("#heron").textContent=Number(H.n).toLocaleString();$("#herot").textContent=H.n===1?"chat led to a meeting in the last 30 days":"chats led to a meeting in the last 30 days";
+  const d=H.daily,mx=Math.max(1,...d.map(x=>x.n)),X=i=>Math.round(i*3000/(d.length-1))/10,Y=v=>Math.round((52-v*46/mx)*10)/10,pts=d.map((x,i)=>X(i)+","+Y(x.n)).join(" ");
+  mk("line",{x1:0,x2:300,y1:52,y2:52,class:"hz"});mk("polygon",{points:"0,52 "+pts+" 300,52",class:"ha"});mk("polyline",{points:pts,class:"hl","vector-effect":"non-scaling-stroke"});
+  const top=d.reduce((a,x)=>x.n>a.n?x:a,d[0]);svg.setAttribute("aria-label","Meetings arranged each day over the last 30 days: "+H.arranged+" in all"+(top.n?", the most on "+top.day+" ("+top.n+")":"")+".");
+  $("#heronote").textContent=H.arranged||H.n?"The line shows the day each meeting was arranged ("+H.arranged+" in 30 days). The big number counts chats that started in the last 30 days, so the two can differ a little.":"No chat has led to a meeting yet. This number starts when two people agree to meet."}
+ catch(x){$("#heron").textContent="\u2013";$("#herot").textContent="The one number could not be loaded: "+x.message;$("#heronote").textContent=""}}
 async function loadFunnel(){const box=$("#fun");try{renderFunnel(await api("funnel?days="+funDays))}catch(x){box.textContent="";box.append(el("p","The funnel could not be loaded: "+x.message,"muted"))}}
 function renderFunnel(F){
  const box=$("#fun");box.textContent="";
  const n=x=>Number(x||0).toLocaleString(),pc=(a,b)=>b?Math.round(100*a/b)+"%":"–",dur=x=>x==null?"–":x<48?(Math.round(x*10)/10)+" hours":(Math.round(x/2.4)/10)+" days";
  const table=(cap,head,rows)=>{const w=el("div",null,"ftw"),tb=el("table",null,"ft");tb.append(el("caption",cap));const tr=el("tr");head.forEach(h=>{const c=el("th",h||null);if(!h)c.append(el("span","Group","vh"));c.scope="col";tr.append(c)});const th=el("thead");th.append(tr);tb.append(th);const body=el("tbody");
-  rows.forEach(r=>{const x=el("tr");r.forEach((c,i)=>{const d=el(i?"td":"th",null);if(!i)d.scope="row";if(Array.isArray(c)){d.append(el("span",c[0]),el("small"," "+c[1]))}else d.textContent=c;x.append(d)});body.append(x)});tb.append(body);w.append(tb);w.tabIndex=0;w.setAttribute("role","region");w.setAttribute("aria-label",cap);return w}; // a table wider than the phone scrolls, so the keyboard must be able to reach it (round 22)
+  rows.forEach(r=>{const x=el("tr");r.forEach((c,i)=>{const d=el(i?"td":"th",null);if(!i)d.scope="row";else if(head[i])d.dataset.l=head[i];if(Array.isArray(c)){const v=el("span");v.append(el("span",c[0]),el("small"," "+c[1]));d.append(v)}else d.textContent=c;x.append(d)});body.append(x)});tb.append(body);w.append(tb);w.tabIndex=0;w.setAttribute("role","region");w.setAttribute("aria-label",cap);return w}; // a table wider than the phone scrolls, so the keyboard must be able to reach it (round 22)
  const bar=el("div",null,"bar"),sel=el("select");sel.setAttribute("aria-label","Period");
  [[7,"Last 7 days"],[30,"Last 30 days"],[90,"Last 90 days"],[0,"Everything"]].forEach(([v,l])=>{const o=el("option",l);o.value=v;if(v===F.days)o.selected=true;sel.append(o)});
  sel.onchange=()=>{funDays=+sel.value;loadFunnel()};bar.append(sel,el("span","Members who joined in this period, and proposals and chats that started in it.","muted sub"));box.append(bar);
@@ -121,8 +145,13 @@ function renderFunnel(F){
  box.append(el("strong","Where do members get stuck?"));
  const cell=(g,k,of)=>[n(g[k]),pc(g[k],of==null?g.signed_up:g[of])];
  const steps=[["Joined","signed_up",null],["Wrote a profile","profile","signed_up"],["Added a photo","photo","signed_up"],["Ready to be matched now","ready","profile"],["Was proposed a match","proposed","profile"],["Said yes to a proposal","said_yes","proposed"],["Got into a chat","chat","said_yes"],["Sent a message in the chat","spoke","chat_tracked"],["Agreed to meet or swapped numbers","meet","chat"],["Said it is going well","going_well","chat"]];
- box.append(table("Each cell: how many members, and the share of the step shown in the last column.",["Step","Everyone","Men","Women","Share of"],steps.map(([l,k,of])=>{const base=k==="spoke"?"chat_tracked":"signed_up";return[l,cell(A,k,base),cell(M,k,base),cell(W,k,base),k==="signed_up"?"":pc(A[k],A[of])+" of "+(of==="chat_tracked"?"members in newly started chats":(steps.find(s=>s[1]===of)||["","members"])[0].toLowerCase())]})));
- box.append(el("p","In the first three columns the percentage is out of everyone who joined; the last column is out of the step before. \"Sent a message\" only counts chats that started on or after "+(F.trackingSince||"the day the new measurements began")+" (earlier chats did not record who wrote first), so its percentages are out of the members in those chats, and a dash means there are none yet.","sub muted"));
+ {const worst=steps.filter(([l,k,of])=>of&&k!=="photo"&&A[of]>=5&&A[k]<A[of]).reduce((m,x)=>!m||A[x[1]]/A[x[2]]<A[m[1]]/A[m[2]]?x:m,null),ol=el("ol",null,"fbars");ol.setAttribute("aria-label","Members at each step");
+  steps.forEach(([l,k,of])=>{const li=el("li",null,worst&&worst[1]===k?"worst":""),fl=el("div",null,"fl"),a=el("span",l),b=el("span",n(A[k])+(of?" \u00b7 "+pc(A[k],A[of]):""));if(worst&&worst[1]===k)a.append(el("span","Biggest drop","tag"));fl.append(a,b);
+   const tr=el("div",null,"tr"),i=el("i");i.style.width=(A.signed_up?Math.max(0,Math.min(100,100*A[k]/A.signed_up)):0)+"%";tr.append(i);tr.setAttribute("aria-hidden","true");li.append(fl,tr);ol.append(li)});
+  box.append(ol);box.append(el("p",worst?"The biggest drop is at \""+worst[0]+"\": only "+pc(A[worst[1]],A[worst[2]])+" of the step before went on to it. Each bar is out of everyone who joined; the percentage is out of the step before. Steps with fewer than 5 people before them are not compared.":"No step has enough people yet to say where members get stuck.","sub muted"))}
+ const det=el("details");det.append(el("summary","Show the numbers for men and women"));
+ det.append(table("Each cell: how many members, and the share of the step shown in the last column.",["Step","Everyone","Men","Women","Share of"],steps.map(([l,k,of])=>{const base=k==="spoke"?"chat_tracked":"signed_up";return[l,cell(A,k,base),cell(M,k,base),cell(W,k,base),k==="signed_up"?"":pc(A[k],A[of])+" of "+(of==="chat_tracked"?"members in newly started chats":(steps.find(s=>s[1]===of)||["","members"])[0].toLowerCase())]})));
+ box.append(det);box.append(el("p","In the first three columns the percentage is out of everyone who joined; the last column is out of the step before. \"Sent a message\" only counts chats that started on or after "+(F.trackingSince||"the day the new measurements began")+" (earlier chats did not record who wrote first), so its percentages are out of the members in those chats, and a dash means there are none yet.","sub muted"));
  box.append(el("strong","Waiting for a first proposal"));
  const wt=[["man","Men"],["woman","Women"]].filter(([g])=>F.waiting[g]);
  if(!wt.length)box.append(el("p","Nobody who is ready to be matched is waiting for a first proposal.","sub"));
@@ -186,10 +215,14 @@ function render(){
    dismiss:async()=>{try{await api("report",{id:m.id,action:"dismiss"});await load()}catch(x){alert(x.message)}}})});
  queue.sort((x,y)=>hot(y.cat)-hot(x.cat)||new Date(x.at)-new Date(y.at));
  if(!queue.length)rb.append(el("p","No reports waiting.","muted"));
- queue.forEach(r=>{const c=el("div",null,"card");c.append(el("span",CAT[r.cat]||r.cat,hot(r.cat)?"tag hot":"tag"),el("span",r.kind+" report","tag"),el("span",waiting(r.at),"tag"));
+ const draw=r=>{const c=el("div",null,"card");c.append(el("span",CAT[r.cat]||r.cat,hot(r.cat)?"tag hot":"tag"),el("span",r.kind+" report","tag"),el("span",waiting(r.at),"tag"));
   const more=((data.repcount||{})[r.who.id]||1)-1;if(more>0)c.append(el("span","Also reported by "+more+(more===1?" other member":" other members"),"tag hot"));c.append(person(r.who));
   if(r.bio)c.append(el("p",r.bio));c.append(el("p","Reported by "+((r.from||{}).name||"a member")+": "+(r.text||"no words added")));
-  const row=el("div",null,"act"),p=el("button","Pause account","main"),x=el("button","Dismiss");p.type=x.type="button";p.onclick=r.pause;x.onclick=r.dismiss;row.append(p,x);c.append(row);rb.append(c)});
+  const row=el("div",null,"act"),p=el("button","Pause account","main"),x=el("button","Dismiss");p.type=x.type="button";p.onclick=r.pause;x.onclick=r.dismiss;row.append(p,x);c.append(row);rb.append(c)};
+ const urgent=queue.filter(r=>hot(r.cat)),later=queue.filter(r=>!hot(r.cat));
+ if(urgent.length){rb.append(el("h3","Urgent ("+urgent.length+")","rg urgent"));urgent.forEach(draw)}
+ if(later.length){rb.append(el("h3","Waiting ("+later.length+")","rg"));later.forEach(draw)}
+ {const done=(data.audit||[]).filter(a=>/^(report|user):(pause|dismiss)$/.test(a.action));if(done.length){const d=el("details");d.append(el("summary","Decided lately ("+done.length+")"));done.slice(0,10).forEach(a=>{const u=by.get(+a.target);d.append(el("p",(a.action.endsWith("pause")?"Paused ":"Dismissed a report on ")+(u?u.name:"a member")+" \u00b7 "+new Date(a.at).toLocaleDateString("en-GB"),"muted"))});rb.append(d)}}
  const qb=$("#requests");qb.textContent="";const rq=(data.requests||[]).filter(r=>by.has(r.user_id));
  const rk=(r,host)=>{const c=el("div",null,"card"),age=Math.floor((Date.now()-new Date(r.at))/864e5),u0=by.get(r.user_id);c.append(el("span",KIND[r.kind]||r.kind,r.done?"tag":"tag hot"),el("span",new Date(r.at).toLocaleDateString("en-GB"),"tag"));if(!r.done)c.append(el("span",age<1?"Today":age+" day"+(age===1?"":"s")+" waiting",age>=2?"tag hot":"tag"));if(u0.flagged)c.append(el("span","Account paused","tag hot"));c.append(person(u0));
   if(r.with_id&&by.has(r.with_id))c.append(el("p","With:"),person(by.get(r.with_id)));if(r.note)c.append(el("p",r.note));

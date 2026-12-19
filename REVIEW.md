@@ -1,6 +1,6 @@
 # N'Daliri review: STATUS BOARD (read this first)
 
-*Last updated: 18 December 2026, after Round 27 (UI build plan, step 5). Roles 1 to 16 finished in rounds 1 to 14; round 15 and role 17 (UI) in rounds 15 to 18. Round 21 is the final line-by-line audit, one role per chat turn: see "Round 21 audit tracker" below. Any new chat: read this board, then the round sections below, before doing anything. When you finish a role, update this board, add a round section, and bump the test count.*
+*Last updated: 18 December 2026, after Round 28 (UI build plan, step 6). Roles 1 to 16 finished in rounds 1 to 14; round 15 and role 17 (UI) in rounds 15 to 18. Round 21 is the final line-by-line audit, one role per chat turn: see "Round 21 audit tracker" below. Any new chat: read this board, then the round sections below, before doing anything. When you finish a role, update this board, add a round section, and bump the test count.*
 
 ## How the work is done
 For each role: (1) review as that expert and write the findings with a severity; (2) build the fixes; (3) test against a real PostgreSQL (`TEST_DATABASE_URL`, see README), and put an old bug back once to confirm the tests can fail; (4) record what was **not** tested; (5) update this file and the zip. Anything marked **Lawyer** needs a Ghanaian lawyer. Anything marked **You** needs the owner, not code.
@@ -43,7 +43,7 @@ For each role: (1) review as that expert and write the findings with a severity;
 - **Lawyer:** D3, D4, D5, D6 and the notice wording; the two new profile answers (round 4).
 
 ## Current state of the code
-Test run: `npm test` = **397 tests**, all passing on PostgreSQL 16 in round 27 (341 in round 21). Quick ones need no database (220 now; the rest are skipped without `TEST_DATABASE_URL`). Code layout: `server.js` (about 60 lines, wiring only), `lib/` (shared code, now including `compress.js`), `routes/` (one file per area); see README. Never tested: the real AI and Arkesel services, a real phone or a real screen reader (TalkBack, VoiceOver), Render, Node 20. Browser check (by hand, not in `npm test`): `test/a11y/`, see its README; it was run in round 13 in real Chromium: **64 checks passed** (not re-run in round 14: only the admin page changed, which it does not cover; I looked at the admin page by hand, see Round 14). Latest zip: `Ndaliri-round21-role3.zip`. The writing rules are in `BRAND.md`; the script for watching real users is `UX-TEST.md`; what we are aiming at and how we know is `PRODUCT.md`; how to run the site day to day is `OPERATIONS.md`.
+Test run: `npm test` = **405 tests**, all passing on PostgreSQL 16 in round 28 (341 in round 21). Quick ones need no database (226 now; the rest are skipped without `TEST_DATABASE_URL`). Code layout: `server.js` (about 60 lines, wiring only), `lib/` (shared code, now including `compress.js`), `routes/` (one file per area); see README. Never tested: the real AI and Arkesel services, a real phone or a real screen reader (TalkBack, VoiceOver), Render, Node 20. Browser check (by hand, not in `npm test`): `test/a11y/`, see its README; it was run in round 13 in real Chromium: **64 checks passed** (not re-run in round 14: only the admin page changed, which it does not cover; I looked at the admin page by hand, see Round 14). Latest zip: `Ndaliri-round21-role3.zip`. The writing rules are in `BRAND.md`; the script for watching real users is `UX-TEST.md`; what we are aiming at and how we know is `PRODUCT.md`; how to run the site day to day is `OPERATIONS.md`.
 
 ---
 
@@ -1017,3 +1017,17 @@ Same method as round 10: the real site in Chromium at phone width (light and dar
 **Weak spots:** counts and filters work on the loaded pages only (stated in the sheet). The "Same faith" test is weak when the test member has no faith set. Not seen on a real phone, with TalkBack or VoiceOver, Firefox or Safari. Whether members find the fit chips useful or pushy needs real people (`UX-TEST.md`).
 
 **Next:** step 6.
+
+## Round 28: UI step 6, admin page (role 17)
+
+**Built** (design in `UI-BUILD-PLAN.md`, step 6): the one number first, as a large figure with a 30-day line; the funnel as horizontal bars with the biggest drop marked (the table kept inside a details); reports as Urgent / Waiting / Decided lately; tables stacked on a phone.
+
+**Server:** one new read-only route, `GET /api/admin/hero` (admin key; counts and days only, no names or numbers), and `heroReport()` in `lib/funnel.js`. Nothing else changed.
+
+**Tests:** 405 (226 quick, 179 database), all passing on PostgreSQL 16. 6 new quick ones in `test/unit/round28.test.js` (I broke four rules one at a time and the tests failed each time); 2 new database tests (admin only, counts only, the figure and the line against matches I insert with known dates, and the figure equals the 30-day funnel). One older test (`a11y.test.js`, "headings start at level 2") was narrowed on purpose: the only level-3 headings allowed are the Urgent and Waiting groups directly under the Reports heading. Browser check (Chromium, light and dark at 375 px and light at 900 px): **333 pass** (290 before). The 43 new ones cover the one number and its line, the bars and the single marked drop, the details with the table, report order, Decided lately, stacked rows with every value labelled, no sideways scroll, real tables on a wide screen, and axe with everything open. The overview is faked in these checks to add two reports and a decided one, so the shared test data stays as it was.
+
+**Found on the way:** (1) the pink Urgent heading and the biggest-drop bar were too dim in dark mode (axe `color-contrast`); they now use a lighter pink in dark. (2) the "Biggest drop" tag inherited a grey text colour from my own selector. (3) The first stacked-table version squeezed the caption into a narrow column and pushed each number and its percentage to opposite edges; fixed after looking at screenshots.
+
+**Weak spots:** with few members the bars are a rough guide (the page already says so below 20 members). "Biggest drop" ignores steps with fewer than 5 people before them, so on a small trial it may name an early step while a later one is worse. Decided lately only knows the last 40 logged actions. Not seen on a real phone or in Firefox or Safari.
+
+**Next:** step 7 (the "You both said yes" celebration screen and the profile completeness ring).

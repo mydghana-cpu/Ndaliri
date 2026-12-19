@@ -1336,3 +1336,32 @@ describe('the funnel counts members in one pass over matches (role 12, P10)',opt
     await q('delete from users where id=any($1)',[ids])});
   const funnel=async(days=0)=>(await api('GET','/api/admin/funnel?days='+days,{headers:ADMIN})).json;
 });
+
+describe('the one number and its 30-day line (round 28, UI step 6)',opts,()=>{
+  const hero=async()=>(await api('GET','/api/admin/hero',{headers:ADMIN}));
+  const day=n=>new Date(Date.now()-n*864e5).toISOString().slice(0,10);
+  test('only the admin can read it, and it holds counts and days only',async()=>{
+    assert.equal((await api('GET','/api/admin/hero')).status,403);
+    assert.equal((await api('GET','/api/admin/hero',{headers:{'x-admin-key':'nope-nope-nope'}})).status,403);
+    const r=await hero();assert.equal(r.status,200);
+    assert.deepEqual(Object.keys(r.json).sort(),['arranged','daily','n']);
+    assert.deepEqual(Object.keys(r.json.daily[0]).sort(),['day','n'])});
+  test('the figure counts chats that started in 30 days and led to a meeting; the line counts the day the meeting was arranged',async()=>{
+    const b=(await hero()).json;
+    assert.equal(b.daily.length,30);assert.equal(b.daily[29].day,day(0));assert.equal(b.daily[0].day,day(29));
+    assert.equal(b.arranged,b.daily.reduce((a,x)=>a+x.n,0),'the line adds up');
+    const ids=[];for(let i=0;i<5;i++)ids.push(await seedUser({name:'Hero'+i,gender:i%2?'woman':'man'}));
+    const M=(x,y,connected,meet)=>q(`insert into matches(a,b,rating,status,connected_at,meet_at) values($1,$2,'strong','connected',now()-($3||' days')::interval,${meet==null?'null':"now()-($4||' days')::interval"})`,meet==null?[x,y,connected]:[x,y,connected,meet]);
+    await M(ids[0],ids[1],3,2);    // started 3 days ago, meeting 2 days ago: in the figure and on the line
+    await M(ids[0],ids[2],40,5);   // started 40 days ago, meeting 5 days ago: on the line only
+    await M(ids[0],ids[3],3,null); // chatting, no meeting: in neither
+    await M(ids[0],ids[4],60,45);  // long ago: in neither
+    const a=(await hero()).json,at=(d,x)=>x.daily.find(z=>z.day===day(d)).n;
+    assert.equal(a.n-b.n,1,'the figure');
+    assert.equal(a.arranged-b.arranged,2,'the line');
+    assert.equal(at(2,a)-at(2,b),1);assert.equal(at(5,a)-at(5,b),1);
+    assert.equal(at(3,a)-at(3,b),0);
+    // the same figure as "chats led to a meeting" in the funnel for 30 days
+    const f=(await api('GET','/api/admin/funnel?days=30',{headers:ADMIN})).json;assert.equal(f.toMeet.n,a.n);
+    await q('delete from matches where a=any($1) or b=any($1)',[ids]);await q('delete from users where id=any($1)',[ids])});
+});
