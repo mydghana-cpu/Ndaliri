@@ -7,7 +7,7 @@ const html=fs.readFileSync(path.join(__dirname,'..','..','public/index.html'),'u
 const menu=html.match(/<dialog id="menu"[\s\S]*?<\/dialog>/)[0];
 
 test('the menu has exactly three groups',()=>{
-  const heads=[...menu.matchAll(/<p class="msec[^"]*">([^<]*)<\/p>/g)].map(m=>m[1]);
+  const heads=[...menu.matchAll(/<button type="button" class="msec[^"]*"[^>]*>([^<]*)<\/button>/g)].map(m=>m[1]);
   assert.deepEqual(heads,['Explore','Matching and help','Account and safety']);
 });
 test('every menu item is still there',()=>{
@@ -50,4 +50,16 @@ test('accessibility review fixes: head names are real text, journey rail named, 
   assert.match(html,/<div id="photostep" hidden>\n<h2>Add your photo<\/h2>/);
   assert.match(html,/<div class="shot" role="img" aria-label="Photo">/);
   assert.match(html,/if\(dockPhone\(\)\)\{const h=p\.querySelector\("\.wname"\)/);
+});
+test('each menu group is a button that opens and closes its items, closed to start with',()=>{
+  const g=[...menu.matchAll(/<button type="button" class="msec[^"]*" id="(mh\d)" aria-expanded="false" aria-controls="(mg\d)">/g)];
+  assert.equal(g.length,3);
+  for(const [,h,c] of g)assert.match(menu,new RegExp('<div class="mgrp" id="'+c+'" role="group" aria-labelledby="'+h+'" hidden>'));
+  assert.match(html,/function collapseMenu\(\)/);assert.match(html,/collapseMenu\(\);\$\("#menu"\)\.showModal\(\)/);
+  assert.ok(menu.indexOf('id="so"')>menu.lastIndexOf('</div>')); // Sign out stays outside the groups
+});
+test('visitors still reach Privacy, Safety and Terms: the last group is not members-only',()=>{
+  assert.match(menu,/<button type="button" class="msec" id="mh3"/);
+  const g3=menu.slice(menu.indexOf('id="mg3"'));
+  for(const n of ['n0','n1','n2'])assert.match(g3,new RegExp('<button type="button" class="mi" data-note="'+n+'"'));
 });

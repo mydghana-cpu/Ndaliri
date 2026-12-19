@@ -1084,3 +1084,8 @@ Found and fixed:
 - Photo step heading jumped from level 1 to 3: now level 2. Photo viewer had no default name.
 Result: 0 axe violations on every screen above; no sideways scroll at 320px or 200% text; menu and phone chat close with Escape and return focus.
 Not covered: a screen reader on a real phone (VoiceOver, TalkBack), the real server (no Postgres here), and the existing `test/a11y/run.sh`. Run both. The new no-database scan is `bash test/a11y/quick/run.sh`.
+
+## Round 36: the menu groups open when tapped
+- The three menu groups (Explore, Matching and help, Account and safety) are buttons (`aria-expanded`, `aria-controls`); their items sit in a hidden group until tapped. The menu starts with all groups closed every time it opens. Sign out stays visible at the bottom.
+- Fixed a mistake from round 34: the last group was members-only, so visitors lost Privacy, Safety and Terms. It is now shown to everyone (its member-only items stay member-only).
+- Checked in Chromium (visitor and member): open/close, keyboard Enter, reopens closed, Contact us still opens from inside a group, axe 0 violations.

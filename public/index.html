@@ -135,6 +135,12 @@ dialog::backdrop{background:rgba(20,12,38,.55)}
 .mhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px;font:700 1.25rem Literata,Georgia,serif;color:var(--accent)}
 .mi{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;flex:none;width:100%;border:0;background:none;color:var(--text);font:600 1rem Figtree,system-ui,sans-serif;text-align:left;text-decoration:none;padding:0;cursor:pointer;margin:0}
 .sw input{width:24px;min-height:24px;flex:none;accent-color:var(--accent)}
+.msec{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:50px;flex:none;margin:0;padding:0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--text);font:700 1rem Figtree,system-ui,sans-serif;text-align:left;cursor:pointer}
+body:not(.in) .msec.member{display:none}body.in .member.msec{display:flex!important}
+.msec::after{content:"";flex:none;width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-right:4px;transition:transform .15s}
+.msec[aria-expanded="true"]::after{transform:rotate(-135deg)}
+.mgrp{display:block;padding:0 0 6px 10px;border-bottom:1px solid var(--line)}.mgrp[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.msec::after{transition:none}}
 #menu hr{width:100%;border:0;border-top:1px solid var(--line);margin:8px 0}
 #so{margin-top:auto;flex:none}
 #notices{width:min(560px,92vw);border-radius:20px;padding:12px 20px 20px}#notices .ic{display:flex;margin-left:auto}#notices .note{max-height:65dvh;border:0;background:none;padding:0}
@@ -421,11 +427,14 @@ input,select,textarea,.filter button,.lspeed{border-color:var(--edge)}
 <a href="#me" data-v="me"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg><span>Me</span></a>
 </nav>
 <dialog id="menu" aria-label="Menu"><div class="mhead"><span class="brand">N'Daliri</span><button type="button" class="ic" data-close aria-label="Close menu">&times;</button></div>
-<p class="msec">Explore</p>
+<button type="button" class="msec" id="mh1" aria-expanded="false" aria-controls="mg1">Explore</button>
+<div class="mgrp" id="mg1" role="group" aria-labelledby="mh1" hidden>
 <a class="mi guest" href="#people">People</a>
 <a class="mi" href="how-it-works.html">How it works</a>
 <button type="button" class="mi" id="invite">Invite a friend</button>
-<p class="msec member">Matching and help</p>
+</div>
+<button type="button" class="msec member" id="mh2" aria-expanded="false" aria-controls="mg2">Matching and help</button>
+<div class="mgrp" id="mg2" role="group" aria-labelledby="mh2" hidden>
 <label class="mi member sw">Find me matches<input id="auto" type="checkbox"></label>
 <label class="mi member sw">Show my profile<input id="pub" type="checkbox"></label>
 <button type="button" class="mi member" id="coachbtn">AI coach</button>
@@ -433,7 +442,9 @@ input,select,textarea,.filter button,.lspeed{border-color:var(--edge)}
 <button type="button" class="mi member" data-help="meet">Arrange a meeting</button>
 <button type="button" class="mi member" data-help="counsel">Counselling</button>
 <button type="button" class="mi member" data-help="contact">Contact us</button>
-<p class="msec member">Account and safety</p>
+</div>
+<button type="button" class="msec" id="mh3" aria-expanded="false" aria-controls="mg3">Account and safety</button>
+<div class="mgrp" id="mg3" role="group" aria-labelledby="mh3" hidden>
 <button type="button" class="mi member" id="idbtn">Get the Confirmed badge</button>
 <button type="button" class="mi member" id="pausebtn">Pause my profile</button>
 <button type="button" class="mi member" id="dl">Download my data</button>
@@ -443,6 +454,7 @@ input,select,textarea,.filter button,.lspeed{border-color:var(--edge)}
 <button type="button" class="mi" data-note="n2">Terms</button>
 <button type="button" class="mi" id="inst" hidden>Add to home screen</button>
 <button class="mi member danger" type="button" data-delete>Delete my account</button>
+</div>
 <button class="btn alt member" id="so" type="button">Sign out</button></dialog>
 
 <section id="home">
@@ -1142,7 +1154,10 @@ $("#sv").onclick=async()=>{$("#e4").textContent="";try{const r=await api("/api/l
 function openNote(id){["n0","n1","n2"].forEach(n=>$("#"+n).open=n===id);if($("#menu").open)$("#menu").close();if(!$("#notices").open)$("#notices").showModal()}
 document.querySelectorAll("[data-note]").forEach(b=>b.onclick=()=>openNote(b.dataset.note));
 document.querySelector('a[href="#notices"]').addEventListener("click",e=>{e.preventDefault();openNote("n0")});
-$("#menubtn").onclick=()=>{$("#inst").hidden=!window.ndInstall;$("#menu").showModal()};
+$("#menubtn").onclick=()=>{$("#inst").hidden=!window.ndInstall;collapseMenu();$("#menu").showModal()};
+// R36: the menu groups open when tapped and start closed each time the menu opens
+function collapseMenu(){document.querySelectorAll("#menu .msec").forEach(b=>{b.setAttribute("aria-expanded","false");$("#"+b.getAttribute("aria-controls")).hidden=true})}
+document.querySelectorAll("#menu .msec").forEach(b=>b.onclick=()=>{const g=$("#"+b.getAttribute("aria-controls")),open=g.hidden;g.hidden=!open;b.setAttribute("aria-expanded",String(open))});
 $("#inst").onclick=()=>{$("#menu").close();window.ndInstall()};
 document.querySelectorAll("#menu,#notices,#help,#bye,#safe,#viewer,#idd,#badgeinfo,#mqd,#fsheet").forEach(d=>d.addEventListener("click",e=>{if(e.target===d||e.target.closest("[data-close],a"))d.close()}));
 let only="";
