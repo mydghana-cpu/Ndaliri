@@ -176,6 +176,13 @@ body.has-dock main{padding-bottom:calc(var(--dockh,0px) + 8px)}
 .mini .mtext strong{display:block}.mini .mtext small{display:block;color:var(--muted);line-height:1.3;font-size:.9rem}.mini .mrow>.btn{flex:none;min-height:44px;padding:0 16px;margin:0}
 .mini .yn{margin:8px 0 0}.mini .yn .btn{flex:0 0 auto;min-height:44px}.mini .chiprow{margin:8px 0 0}.mini .mfoot{margin-top:4px}.mini .mfoot .more{padding-left:0}
 .morebrowse{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin:0 0 16px}.morebrowse p{margin:0;flex:1 1 180px}.morebrowse .btn{flex:none;min-height:44px;margin:0}
+/* step 7: completeness ring, and the small pop when both said yes */
+.ringcard{padding:14px 16px}.ringrow{display:flex;align-items:center;gap:14px}.ringrow h3{margin:0 0 2px;font-size:1.05rem}.ringrow p{margin:0;font-size:.92rem}
+.ringsvg{position:relative;flex:none;width:64px;height:64px}.ringsvg svg{display:block}.ringsvg circle{fill:none;stroke-width:7}.ringsvg .rt{stroke:var(--line)}.ringsvg .rf{stroke:var(--accent);stroke-linecap:round}
+.ringsvg b{position:absolute;inset:0;display:grid;place-items:center;font-size:.9rem}
+.ringlist{list-style:none;margin:10px 0 0;padding:0}.ringlist li{margin:0}.ringlist .more{display:block;width:100%;min-height:44px;text-align:left;padding:0 4px}.ringlist .more::before{content:"+ ";font-weight:700}
+.fcard2.cele{border-color:var(--pop)}.cele .av{animation:yespop .6s ease-out 1}@keyframes yespop{0%{transform:scale(.8)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.cele .av{animation:none}}
 #welcome.gone{max-height:0!important;opacity:0;transform:translateY(-60px)}
 .filter{display:flex;gap:8px;margin-top:12px}.filter button{min-height:44px;padding:0 20px;border-radius:22px;border:1.5px solid var(--line);background:var(--bg);color:var(--text);font:600 .95rem Figtree,system-ui,sans-serif;cursor:pointer}
 .filter button[aria-pressed="true"]{background:var(--text);border-color:var(--text);color:var(--bg)}
@@ -472,6 +479,7 @@ input,select,textarea,.filter button,.lspeed{border-color:var(--edge)}
 <div id="done" class="bio" hidden>
 <h2 id="pn"></h2>
 <p class="muted" id="pa"></p>
+<div id="ring" class="fcard2 ringcard" role="group" aria-labelledby="ringh" hidden><div class="ringrow"><div class="ringsvg" aria-hidden="true"><svg viewBox="0 0 64 64" width="64" height="64"><circle class="rt" cx="32" cy="32" r="26"/><circle class="rf" id="ringf" cx="32" cy="32" r="26" transform="rotate(-90 32 32)"/></svg><b id="ringp"></b></div><div><h3 id="ringh">Your profile</h3><p class="muted" id="ringt"></p></div></div><ul id="ringl" class="ringlist"></ul></div>
 <div id="nextstep" class="fcard2" hidden><h3 style="margin-top:0">Your profile is ready</h3><p>Open <strong>People</strong> and press <strong>Interested</strong> on anyone you like. Your interest stays private unless they are interested too.</p><p>We are also looking for matches for you, and we will text you when we find one. This can take a few days.</p><div class="actions"><a class="btn" href="#home">See people</a><a class="btn alt" href="#match">My matches</a></div></div>
 <div id="needm" class="fcard2" hidden><strong>Two answers needed.</strong> Open <strong>Profile settings</strong> and choose your marital status and polygamy view. Until then you cannot show interest or be matched.</div>
 <p id="pb" class="clamp"></p><button class="more small" id="pbmore" type="button" aria-expanded="false" hidden>Read more</button>
@@ -938,6 +946,9 @@ async function loadMatch0(){try{const r=await fetch("/api/match");if(!r.ok)retur
  const problem=c=>button(c,"Report a problem","more small muted",()=>report(m));
  // R29-d: a compact row (name, one line, one action) instead of a big card once you have answered or both said yes
  const mrow=(c,p,line)=>{const r=make(c,"div","","mrow");make(r,"span",p.name[0],"av"+(p.gender==="woman"?" woman":"")).setAttribute("aria-hidden","true");const t=make(r,"div","","mtext");make(t,"strong",p.name+", "+p.age);make(t,"small",line);return r};
+ // R7: the "both said yes" moment, once per match on this device: a toast with Open chat, and a small pop on the row. Compact on purpose (R29-d).
+ const yesMoment=p=>{let seen=true;try{seen=localStorage.getItem("nd_yes_"+p.id)==="1";if(!seen)localStorage.setItem("nd_yes_"+p.id,"1")}catch(e){}
+  if(seen)return false;toast("You and "+p.name+" both said yes.",{label:"Open chat",run:()=>dockOpen(p.id)});return true};
  const browse=t=>{if(!d.written)return;/* nothing to browse with until the profile is written */const b=make(box,"div","","morebrowse");make(b,"p",t,"muted");make(b,"a","Browse people","btn alt").href="#home"};
  const openChat=to=>button(to,"Open chat","btn",async()=>{dockOpen(m.id)}); // R29-d: opens as a small chat-head panel, not a full screen
  const someoneNew=(to,cls)=>button(to,"Meet someone new",cls||"btn alt",async()=>{if(!confirm("Look for a new match? This chat stays in Chats."))return;await api("/api/match/next",{id:m.id});await loadMatch()});
@@ -957,7 +968,7 @@ async function loadMatch0(){try{const r=await fetch("/api/match");if(!r.ok)retur
     const b=button(t,"","tile",async()=>{if(result==="not_for_me"&&!confirm("End this match?"))return;await api("/api/match/feedback",{id:m.id,result});await loadMatch()});
     b.innerHTML=svg[icon];make(b,"strong",label);make(b,"small",sub)})}
   const w=row(c);openChat(w);someoneNew(w);problem(c)}
- else{const c=card();c.classList.add("mini");make(c,"p","You both said yes","kicker");const r=mrow(c,m,"Your chat is open.");openChat(r);yourTurn(c);someoneNew(make(c,"div","","mfoot"),"more small");browse("You can keep looking at people while you chat.")}
+ else{const c=card();c.classList.add("mini");if(yesMoment(m))c.classList.add("cele");make(c,"p","You both said yes","kicker");const r=mrow(c,m,"Your chat is open.");openChat(r);yourTurn(c);someoneNew(make(c,"div","","mfoot"),"more small");browse("You can keep looking at people while you chat.")}
  if(was){const e=[...box.querySelectorAll("button,a")].find(x=>x.textContent===was);if(e)e.focus()}
  chatList(chats,d.gate);dockSync(chats)
 }catch(e){}}
@@ -1146,7 +1157,20 @@ try{let R,l=[];for(let n=1;n<=shownPages;n++){R=await (await fetch("/api/profile
 document.querySelectorAll("#filter button").forEach(x=>x.onclick=()=>{only=x.dataset.f;document.querySelectorAll("#filter button").forEach(y=>y.setAttribute("aria-pressed",y===x));loadPeople(false)});
 function syncKind(){const m=$("#dmarital").value==="married";$("#dkindw").hidden=!m;$("#dpolno").disabled=m;if(m&&$("#dpoly").value==="no")$("#dpoly").value=""}
 $("#dmarital").onchange=syncKind;
-async function fillTags(){try{const u=await (await fetch("/api/me")).json();["town","religion","work"].forEach(k=>$("#d"+k).value=u[k]||"");$("#dkids").value=u.want_children||"";$("#dwhen").value=u.marry_when||"";$("#dmarital").value=u.marital||"";$("#dkind").value=u.marriage_kind||"";syncKind();$("#dpoly").value=u.polygamy||"";$("#needm").hidden=!!(u.marital&&u.polygamy&&(u.marital!=="married"||u.marriage_kind));$("#dmsg").textContent=""}catch(e){}}
+async function fillTags(){try{const u=await (await fetch("/api/me")).json();["town","religion","work"].forEach(k=>$("#d"+k).value=u[k]||"");MEU=u;ringPaint();$("#dkids").value=u.want_children||"";$("#dwhen").value=u.marry_when||"";$("#dmarital").value=u.marital||"";$("#dkind").value=u.marriage_kind||"";syncKind();$("#dpoly").value=u.polygamy||"";$("#needm").hidden=!!(u.marital&&u.polygamy&&(u.marital!=="married"||u.marriage_kind));$("#dmsg").textContent=""}catch(e){}}
+// R7 step 7: profile completeness ring. Seven things, equal weight; the list shows only what is still missing, each as a button that takes you to the right field.
+let MEU=null,MEPHOTO=null;
+const openSet=id=>{$("#settings").hidden=false;$("#setbtn").setAttribute("aria-expanded","true");const f=$("#"+id);f.scrollIntoView({block:"center"});f.focus()};
+function ringPaint(){const u=MEU;if(!u||MEPHOTO===null)return;
+ const items=[["Write your bio",!!(u.bio&&u.bio.trim()),()=>{$("#edit").click()}],
+  ["Choose your marital status and polygamy view",!!(u.marital&&u.polygamy&&(u.marital!=="married"||u.marriage_kind)),()=>openSet("dmarital")],
+  ["Add your photo",MEPHOTO,()=>{$("#setphoto").scrollIntoView({block:"center"});const f=$("#setphoto input");if(f)f.focus()}],
+  ["Add your faith",!!u.religion,()=>openSet("dreligion")],["Add your town",!!u.town,()=>openSet("dtown")],["Add your work",!!u.work,()=>openSet("dwork")],
+  ["Say what you hope for: children and when",!!(u.want_children&&u.marry_when),()=>openSet(u.want_children?"dwhen":"dkids")]];
+ const done=items.filter(x=>x[1]).length,pct=Math.round(done/items.length*100),C=2*Math.PI*26,l=$("#ringl");
+ $("#ring").hidden=false;$("#ringf").style.strokeDasharray=C.toFixed(2);$("#ringf").style.strokeDashoffset=(C*(1-pct/100)).toFixed(2);$("#ringp").textContent=pct+"%";
+ $("#ringh").textContent="Your profile is "+pct+"% complete";$("#ringt").textContent=done===items.length?"Everything is filled in. Thank you.":(items.length-done)+" more to go. A fuller profile helps people get to know you.";
+ l.textContent="";items.filter(x=>!x[1]).forEach(x=>{const li=document.createElement("li"),b=document.createElement("button");b.type="button";b.className="more small";b.textContent=x[0];b.onclick=x[2];li.append(b);l.append(li)})}
 $("#dsave").onclick=async()=>{try{await api("/api/details",{town:$("#dtown").value,religion:$("#dreligion").value,work:$("#dwork").value,want_children:$("#dkids").value,marry_when:$("#dwhen").value,marital:$("#dmarital").value,marriage_kind:$("#dkind").value,polygamy:$("#dpoly").value});$("#dmsg").textContent="Saved.";fillTags()}catch(x){$("#dmsg").textContent=x.message}};
 // ---- photos ----
 // shrinking on the phone also removes the location details cameras hide inside pictures
@@ -1164,7 +1188,7 @@ function myPhoto(){const box=$("#setphoto");box.textContent="";const img=new Ima
  const act=document.createElement("div");act.className="actions";
  const draw=has=>{act.textContent="";picker(act,has?"Change photo":"Add photo",async()=>myPhoto());
   if(has){const r=document.createElement("button");r.type="button";r.className="btn alt";r.textContent="Remove";r.onclick=async()=>{if(!confirm("Remove your photo?"))return;await api("/api/photo/remove",{});myPhoto()};act.append(r)}};
- img.onload=()=>{box.prepend(img);draw(true)};img.onerror=()=>draw(false);box.append(act);img.src="/api/photo/mine?"+Date.now()}
+ img.onload=()=>{box.prepend(img);draw(true);MEPHOTO=true;ringPaint()};img.onerror=()=>{draw(false);MEPHOTO=false;ringPaint()};box.append(act);img.src="/api/photo/mine?"+Date.now()}
 // shown as a background picture, so there is no "save image" menu to long-press
 let vtimer=null;
 function viewPhoto(src,ratio,own,left){const d=$("#viewer"),p=d.querySelector(".shot"),note=d.querySelector("p"),bar=d.querySelector(".drain"),fill=bar.firstElementChild;clearTimeout(vtimer);
@@ -1257,7 +1281,7 @@ $("#setbtn").onclick=()=>{const hid=$("#settings").hidden=!$("#settings").hidden
 const editing=on=>{$("#ed").hidden=!on;$("#pb").hidden=$("#edit").hidden=on;$("#e5").textContent=""};
 $("#edit").onclick=()=>{$("#eb").value=bio;editing(true);$("#eb").focus()};
 $("#cancel").onclick=()=>editing(false);
-$("#save").onclick=async()=>{try{const r=await api("/api/bio",{bio:$("#eb").value});bio=r.bio;$("#pb").textContent=bio;editing(false);fold()}catch(x){$("#e5").textContent=x.message}};
+$("#save").onclick=async()=>{try{const r=await api("/api/bio",{bio:$("#eb").value});bio=r.bio;$("#pb").textContent=bio;editing(false);fold();if(MEU){MEU.bio=bio;ringPaint()}}catch(x){$("#e5").textContent=x.message}};
 $("#dl").onclick=async()=>{try{const r=await fetch("/api/account/export");if(!r.ok)throw new Error("We could not prepare your data. Please try again.");const b=await r.blob(),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="my-ndaliri-data.json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}catch(x){alert(x.message)}};
 $("#so").onclick=async()=>{await api("/api/logout");try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done");localStorage.removeItem("nd_in")}catch(e){}location.href="/"};
 // An open chat covers the whole screen. Switch off what is behind it, so Tab and screen readers stay inside the chat.

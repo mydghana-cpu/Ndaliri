@@ -1045,3 +1045,10 @@ Written first into `UI-BUILD-PLAN.md` ("Owner decisions, round 29", R29-a to R29
 - **Follow-ups:** a lighter endpoint for the 10 s refresh if members grow; step 7's "both said yes" moment must stay compact (R29-d).
 
 - **Round 29 follow-up:** "Browse people" on Today now shows only once the profile is written (idea taken from the other chat's step 10 zip).
+
+
+## Round 30: UI step 7, completeness ring and the "both said yes" moment (role 17)
+- **Ring (Me screen):** seven items of equal weight (bio, marital and polygamy answers, photo, faith, town, work, hopes for children and marriage). The ring and the words show the percentage; the list shows only what is missing, and each button opens the right field. It reads only what `/api/me` already returned; no new data and no server change.
+- **"You both said yes":** kept compact as the owner asked (R29-d). Once per match on this device: a toast "You and Name both said yes." with Open chat (opens the small panel), and a small pop on the Today row (off under reduced motion). If the browser blocks storage it does not repeat.
+- **Checked:** unit and database tests, and 546 browser checks (Chromium, light and dark at 375 px, axe included).
+- **Not checked:** a real phone; whether the toast is enough for the big moment (see `UX-TEST.md`); "once per match" is per device, so a second device shows it again.

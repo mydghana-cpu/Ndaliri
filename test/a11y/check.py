@@ -503,6 +503,48 @@ with sync_playwright() as p:
         ok(pg.locator('#dpanels .dp .wa[aria-label="Chat with Fati"]').count()==1 and pg.evaluate("location.hash")=='#match','Today: Open chat opens a small panel and you stay on Today')
         ok(pg.evaluate("document.querySelector('#match').getBoundingClientRect().height")>0 and pg.is_visible('#match .fcard2.mini'),'Today: the row is still on screen behind the panel')
         ctx.close()
+    # step 7: profile completeness ring, and the one-time "both said yes" moment
+    for scheme in ['light','dark']:
+        print('[%s] step 7'%scheme)
+        ctx=b.new_context(viewport={'width':375,'height':812},color_scheme=scheme); ctx.add_cookies([{'name':ck[0],'value':ck[1],'url':B}]); pg=ctx.new_page(); pg.goto(B+'/#me'); pg.wait_for_timeout(2500)
+        pct=lambda:int(pg.inner_text('#ringp').rstrip('%'))
+        p0=pct(); n0=pg.locator('#ringl button').count()
+        ok(pg.is_visible('#ring') and 0<p0<100 and str(p0)+'%' in pg.inner_text('#ringh'),'ring: shows the percentage in words and as a number: %s'%pg.inner_text('#ringh'))
+        ok(n0>=1 and pg.get_attribute('#ring','role')=='group' and pg.evaluate("document.querySelector('#ring svg').closest('[aria-hidden]')!==null"),'ring: the drawing is hidden from a screen reader; the words carry the meaning')
+        ok(all(h>=44 for h in pg.locator('#ringl button').evaluate_all("a=>a.map(x=>x.getBoundingClientRect().height)")),'ring: every checklist button is at least 44 px')
+        ok(pg.evaluate("document.documentElement.scrollWidth<=innerWidth"),'ring: no sideways scroll')
+        axe(pg,scheme+' Profile with the completeness ring')
+        pick=[(w,f) for w,f in [('faith','dreligion'),('town','dtown'),('work','dwork')] if pg.locator('#ringl button',has_text=w).count()]
+        ok(len(pick)>=1,'ring: at least one of faith, town or work is still missing for this test member')
+        w,fid=pick[0]
+        pg.locator('#ringl button',has_text=w).click(); pg.wait_for_timeout(400)
+        ok(active(pg).startswith('SELECT') or active(pg).startswith('INPUT'),'ring: "Add your %s" opens the settings and focuses that field: %s'%(w,active(pg)))
+        ok(pg.is_visible('#settings'),'ring: the settings are open')
+        if pg.evaluate("document.querySelector('#%s').tagName"%fid)=='SELECT': pg.select_option('#'+fid,index=1)
+        else: pg.fill('#'+fid,'Tamale')
+        pg.click('#dsave'); pg.wait_for_timeout(1200)
+        ok(pct()>p0 and pg.locator('#ringl button').count()==n0-1,'ring: saving the faith moves the ring up and removes that item (%d to %d)'%(p0,pct()))
+        ctx.close()
+        ctx=b.new_context(viewport={'width':375,'height':812},color_scheme=scheme); ctx.add_cookies([{'name':ck[0],'value':ck[1],'url':B}]); pg=ctx.new_page(); pg.goto(B+'/#match'); pg.wait_for_timeout(1800)
+        st={'mod':None}
+        def fake(route):
+            r=route.fetch(); d=r.json()
+            if st['mod']: st['mod'](d)
+            route.fulfill(response=r,json=d)
+        pg.route('**/api/match',fake)
+        def both_yes(d):
+            c=[x for x in d['chats'] if x['name']=='Fati'][0]; d['current']=dict(c,status='connected',phone=None)
+        st['mod']=both_yes; pg.evaluate("loadMatch()"); pg.wait_for_timeout(900)
+        ok(pg.is_visible('#toast') and pg.inner_text('#toastt')=='You and Fati both said yes.' and pg.inner_text('#toastb')=='Open chat','yes moment: a small toast says it once, with Open chat: '+pg.inner_text('#toastt'))
+        ok(pg.locator('#match .fcard2.mini.cele').count()==1,'yes moment: the compact row gets the small pop')
+        ok('Fati' in pg.inner_text('#say') or 'Fati' in pg.inner_text('#toastt'),'yes moment: the words are available to a screen reader')
+        axe(pg,scheme+' Today, both said yes moment')
+        pg.click('#toastb'); pg.wait_for_timeout(1200)
+        ok(pg.locator('#dpanels .dp .wa[aria-label="Chat with Fati"]').count()==1 and pg.evaluate("location.hash")=='#match','yes moment: Open chat opens the small panel and you stay on Today')
+        pg.evaluate("hideToast()"); pg.evaluate("loadMatch()"); pg.wait_for_timeout(900)
+        ok(pg.is_hidden('#toast') and pg.locator('#match .fcard2.mini.cele').count()==0,'yes moment: it does not repeat on the next refresh')
+        ok(pg.evaluate("document.documentElement.scrollWidth<=innerWidth"),'yes moment: no sideways scroll')
+        ctx.close()
     # forced colours: the pressed/current states must still show
     ctx=b.new_context(viewport={'width':375,'height':812},forced_colors='active'); ctx.add_cookies([{'name':ck[0],'value':ck[1],'url':B}]); pg=ctx.new_page(); pg.goto(B+'/'); pg.wait_for_timeout(1500)
     ok(pg.evaluate("getComputedStyle(document.querySelector('.tabbar a[aria-current]')).outlineStyle")=='solid','forced colours: current tab still marked')

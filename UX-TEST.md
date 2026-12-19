@@ -56,3 +56,7 @@ Where they stopped. What they said. What they pressed first. In the first chat: 
 - Welcome page: show the three steps for five seconds and ask what they remember. Is it still clear that the number stays private?
 - Today: after saying yes, do they understand what happens next from the one-line row? After both say yes, do they find Open chat, and do they keep browsing?
 - Ask a chatting pair: did 20 messages in one day feel too quick or too slow to share a number?
+
+## Step 7 (round 30): completeness ring and the "both said yes" moment
+- Ask someone to "make your profile better" on the Me screen. Do they use the ring list or hunt in Profile settings? Does 43% make them want to finish, or feel nagged?
+- When two people both say yes, do they notice the toast and the small pop? Do they press Open chat, or ignore it? Is it enough for such a big moment, or too little?

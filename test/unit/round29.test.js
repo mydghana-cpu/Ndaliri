@@ -68,7 +68,7 @@ test('R29-a: the dock refreshes every 10 s and only reads the list the Chats tab
 });
 test('R29-d: Today shows a compact row after you said yes and after both said yes, and Open chat opens a panel',()=>{
   assert.match(html,/c\.classList\.add\("mini"\);make\(c,"p","Your match","kicker"\)/);
-  assert.match(html,/c\.classList\.add\("mini"\);make\(c,"p","You both said yes","kicker"\)/);
+  assert.match(html,/c\.classList\.add\("mini"\);if\(yesMoment\(m\)\)c\.classList\.add\("cele"\);make\(c,"p","You both said yes","kicker"\)/);
   assert.match(html,/const openChat=to=>button\(to,"Open chat","btn",async\(\)=>\{dockOpen\(m\.id\)\}\)/);
   assert.match(html,/button\(c,"Reply to "\+replyTo\.name,"btn",async\(\)=>\{dockOpen\(replyTo\.id\)\}\)/);
   assert.match(html,/make\(b,"a","Browse people","btn alt"\)\.href="#home"/);
