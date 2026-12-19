@@ -147,6 +147,23 @@ dialog::backdrop{background:rgba(20,12,38,.55)}
 .steps li b{position:relative;z-index:1;width:32px;height:32px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-size:.95rem}
 .steps li+li::before{content:"";position:absolute;top:16px;right:calc(50% + 20px);width:calc(100% - 40px);border-top:2px dashed var(--edge)}
 .about{max-width:36ch;margin:18px auto 14px;text-align:center}.about h2{font-size:1.05rem;margin:0 0 6px}.about p{margin:0;font-size:.95rem;line-height:1.45}#browse{margin:0 0 4px}
+.choice{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.choice button{min-height:44px;padding:8px 14px;border-radius:22px;border:1.5px solid var(--edge);background:var(--surface);color:var(--text);font:inherit;font-size:.95rem;line-height:1.25;text-align:left;cursor:pointer;max-width:100%}
+.choice button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:700}
+.choice button:disabled{opacity:.45;cursor:not-allowed}.choice button:focus-visible{outline:3px solid var(--text);outline-offset:2px}
+@media (max-width:759px){#help,#rep{width:100%;max-width:none;margin:auto 0 0;border-radius:20px 20px 0 0;max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+#help .actions .btn,#rep .actions .btn{flex:1 1 auto;min-height:48px}#help textarea,#rep textarea{font-size:1rem}#hcontact .actions{flex-wrap:wrap}}
+/* R31-e: the interview on a phone: the conversation fills the room, the answer box stays at the bottom, above the keyboard */
+@media (max-width:759px){body.q #chat:not([hidden]){display:flex;flex-direction:column;min-height:calc(var(--vvh,100dvh) - var(--hdrh,64px) - 24px)}
+body.q #log{flex:1;max-height:none;min-height:0}
+body.q #chat .send{position:sticky;bottom:0;background:var(--bg);padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px));z-index:2}
+html.kbopen body.q #chat .send{padding-bottom:8px}}
+@media (forced-colors:active){.choice button[aria-pressed="true"]{border:3px solid CanvasText}}
+/* round 31b: the welcome fills the screen: picture and headline on top, the steps, About and the two buttons spread down the page */
+body:not(.in):not(.gp) #home{display:flex;flex-direction:column;min-height:calc(100dvh - var(--hdrh,64px) - 16px)}
+body:not(.in):not(.gp) .wel{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:14px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));text-align:center}
+body:not(.in):not(.gp) .wel .about{margin:auto}
+body:not(.in):not(.gp) .wel #browse{margin:0}body:not(.in):not(.gp) .wel #siguest{margin:0}
 /* round 31: a visitor sees the welcome first; the people list is its own page (#people) */
 body:not(.in):not(.gp) #home>h2.sr,body:not(.in):not(.gp) #filter,body:not(.in):not(.gp) #plive,body:not(.in):not(.gp) #plist{display:none}
 body.gp #welcome,body.gp .wel{display:none}
@@ -407,29 +424,28 @@ input,select,textarea,.filter button,.lspeed{border-color:var(--edge)}
 <a href="#me" data-v="me"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg><span>Me</span></a>
 </nav>
 <dialog id="menu" aria-label="Menu"><div class="mhead"><span class="brand">N'Daliri</span><button type="button" class="ic" data-close aria-label="Close menu">&times;</button></div>
+<p class="msec">Explore</p>
 <a class="mi guest" href="#people">People</a>
 <a class="mi" href="how-it-works.html">How it works</a>
 <button type="button" class="mi" id="invite">Invite a friend</button>
-<p class="msec member">Matching</p>
+<p class="msec member">Matching and help</p>
 <label class="mi member sw">Find me matches<input id="auto" type="checkbox"></label>
 <label class="mi member sw">Show my profile<input id="pub" type="checkbox"></label>
-<p class="msec member">Help</p>
 <button type="button" class="mi member" id="coachbtn">AI coach</button>
 <button type="button" class="mi member" id="plansbtn" hidden>Plans</button>
 <button type="button" class="mi member" data-help="meet">Arrange a meeting</button>
 <button type="button" class="mi member" data-help="counsel">Counselling</button>
 <button type="button" class="mi member" data-help="contact">Contact us</button>
-<p class="msec member">Account</p>
+<p class="msec member">Account and safety</p>
 <button type="button" class="mi member" id="idbtn">Get the Confirmed badge</button>
 <button type="button" class="mi member" id="pausebtn">Pause my profile</button>
 <button type="button" class="mi member" id="dl">Download my data</button>
 <p class="member muted" id="dlnote" style="font-size:.8rem;margin:0 12px 6px">Deleting your account removes your profile, photo and chats for good. You can download a copy first.</p>
-<button class="mi member danger" type="button" data-delete>Delete my account</button>
-<p class="msec">Safety and help</p>
 <button type="button" class="mi" data-note="n0">Privacy</button>
 <button type="button" class="mi" data-note="n1">Safety</button>
 <button type="button" class="mi" data-note="n2">Terms</button>
 <button type="button" class="mi" id="inst" hidden>Add to home screen</button>
+<button class="mi member danger" type="button" data-delete>Delete my account</button>
 <button class="btn alt member" id="so" type="button">Sign out</button></dialog>
 
 <section id="home">
@@ -1213,10 +1229,21 @@ try{let R,l=[];for(let n=1;n<=shownPages;n++){R=await (await fetch("/api/profile
 document.querySelectorAll("#filter button").forEach(x=>x.onclick=()=>{only=x.dataset.f;document.querySelectorAll("#filter button").forEach(y=>y.setAttribute("aria-pressed",y===x));loadPeople(false)});
 function syncKind(){const m=$("#dmarital").value==="married";$("#dkindw").hidden=!m;$("#dpolno").disabled=m;if(m&&$("#dpoly").value==="no")$("#dpoly").value=""}
 $("#dmarital").onchange=syncKind;
+// R31-e: the Profile dropdowns are tap choices. The real <select> stays (hidden) so loading and saving work as before; the buttons mirror it.
+{const d=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,"value");
+ ["dmarital","dkind","dpoly","dreligion","dkids","dwhen"].forEach(id=>{const sel=$("#"+id);if(!sel)return;
+  const lab=document.querySelector('label[for="'+id+'"]'),g=document.createElement("div");g.className="choice";g.setAttribute("role","group");
+  if(lab){lab.id=lab.id||id+"l";g.setAttribute("aria-labelledby",lab.id)}
+  sel.after(g);sel.classList.add("sr");sel.tabIndex=-1;sel.setAttribute("aria-hidden","true");
+  const paint=()=>{g.textContent="";[...sel.options].forEach(o=>{if(o.hidden)return;if(o.value===""&&!/^Prefer/.test(o.textContent))return; // "Choose" is not a choice; "Prefer not to say" is
+   const b=document.createElement("button");b.type="button";b.textContent=o.textContent;b.setAttribute("aria-pressed",String(sel.value===o.value));b.disabled=o.disabled;
+   b.onclick=()=>{if(sel.value===o.value)return;sel.value=o.value;sel.dispatchEvent(new Event("change",{bubbles:true}))};g.append(b)})};
+  Object.defineProperty(sel,"value",{get(){return d.get.call(this)},set(v){d.set.call(this,v);paint()},configurable:true});
+  sel.addEventListener("change",paint);paint()})}
 async function fillTags(){try{const u=await (await fetch("/api/me")).json();["town","religion","work"].forEach(k=>$("#d"+k).value=u[k]||"");MEU=u;ringPaint();$("#dkids").value=u.want_children||"";$("#dwhen").value=u.marry_when||"";$("#dmarital").value=u.marital||"";$("#dkind").value=u.marriage_kind||"";syncKind();$("#dpoly").value=u.polygamy||"";$("#needm").hidden=!!(u.marital&&u.polygamy&&(u.marital!=="married"||u.marriage_kind));$("#dmsg").textContent=""}catch(e){}}
 // R7 step 7: profile completeness ring. Seven things, equal weight; the list shows only what is still missing, each as a button that takes you to the right field.
 let MEU=null,MEPHOTO=null;
-const openSet=id=>{$("#settings").hidden=false;$("#setbtn").setAttribute("aria-expanded","true");const f=$("#"+id);f.scrollIntoView({block:"center"});f.focus()};
+const openSet=id=>{$("#settings").hidden=false;$("#setbtn").setAttribute("aria-expanded","true");const s0=$("#"+id),g0=s0.nextElementSibling,f=g0&&g0.classList.contains("choice")&&g0.querySelector("button")||s0;f.scrollIntoView({block:"center"});f.focus()};
 function ringPaint(){const u=MEU;if(!u||MEPHOTO===null)return;
  const items=[["Write your bio",!!(u.bio&&u.bio.trim()),()=>{$("#edit").click()}],
   ["Choose your marital status and polygamy view",!!(u.marital&&u.polygamy&&(u.marital!=="married"||u.marriage_kind)),()=>openSet("dmarital")],
@@ -1286,19 +1313,21 @@ function photoBar(bar,m,p,refresh,err,have){
  if(!p.theirs)btn("Not now","more",()=>{try{sessionStorage.setItem(hidden,"1")}catch(e){}bar.dataset.state="";bar.hidden=true})}
 // ---- paid help ----
 let helpFor=null;
+$("#msg").addEventListener("focus",()=>setTimeout(()=>$("#msg").scrollIntoView({block:"end",behavior:"smooth"}),300)); // R31-e: interview answer box above the keyboard
 async function openHelp(kind,match){helpFor={kind,id:match&&match.id};
  const tt={meet:"Arrange a meeting",counsel:"Counselling",contact:"Contact us"},tx={meet:"Our team helps you meet safely: we speak to you both, agree a time and a public place, and can be there.",counsel:"Talk privately with our team about relationships, marriage plans or a worry you have.",contact:"Ask a question, report a mistake, or ask us to look again at a paused account. A real person reads every message."};
  $("#htitle").textContent=tt[kind];$("#htext").textContent=tx[kind];
  document.querySelector('label[for="hnote"]').textContent=kind==="contact"?"Your message":"Anything we should know? (optional)";$("#hsend").textContent=kind==="contact"?"Send message":"Ask for a call";
- $("#hfee strong").textContent="This is a paid service.";$("#hnote").value="";$("#hmsg").textContent="";$("#hsend").disabled=false;
+ $("#hfee strong").textContent="";$("#hnote").value="";$("#hmsg").textContent="";$("#hsend").disabled=false;
  if($("#menu").open)$("#menu").close();$("#help").showModal();showContact(kind);
  if(kind==="contact"){try{const c=await (await fetch("/api/contact")).json();$("#hfee strong").textContent="No charge. We reply within "+(c.reply||"2 working days")+"."}catch(e){$("#hfee strong").textContent="No charge."}return}
- try{const f=await (await fetch("/api/fees")).json();$("#hfee strong").textContent=f[kind]?"Fee: "+f[kind]+". Nothing is charged until we agree it with you.":"This is a paid service. We tell you the fee on the phone, before anything is charged."}catch(e){}}
+ try{const f=await (await fetch("/api/fees")).json();$("#hfee strong").textContent=f[kind]?"Fee: "+f[kind]+". Nothing is charged until we agree it with you.":"This is a paid service. We tell you the fee on the phone, before anything is charged."}catch(e){$("#hfee strong").textContent="This is a paid service. We tell you the fee on the phone, before anything is charged."}}
 async function showContact(kind){const box=$("#hcontact"),row=box.querySelector(".actions");box.hidden=true;row.textContent="";
  try{const c=await (await fetch("/api/contact")).json(),subject=kind==="meet"?"Arrange a meeting":kind==="contact"?"My N'Daliri account":"Counselling";
   const link=(label,href)=>{const a=document.createElement("a");a.className="btn alt";a.href=href;a.textContent=label;row.append(a)};
   if(c.phone)link("Text us","sms:"+c.phone);if(c.email)link("Email us","mailto:"+c.email+"?subject="+encodeURIComponent(subject));
   box.querySelector(".hint").textContent=[c.phone,c.email].filter(Boolean).join(" \u00b7 ");box.hidden=!row.children.length}catch(e){}}
+$("#hnote").addEventListener("focus",()=>setTimeout(()=>$("#hnote").scrollIntoView({block:"center",behavior:"smooth"}),300)); // R31-e: lifted above the phone keyboard
 $("#hsend").onclick=async()=>{sending($("#hsend"),true);try{const r=await api("/api/request",{kind:helpFor.kind,id:helpFor.id,note:$("#hnote").value});$("#hmsg").textContent=helpFor.kind==="contact"?"Thank you. "+(r.again?"We added this to your earlier message. ":"")+"We will reply within "+(r.reply||"2 working days")+", by phone or text.":r.again?"We already have your request. We will call you.":"Thank you. We will call you on your phone.";sending($("#hsend"),false);$("#hsend").disabled=true}catch(x){$("#hmsg").textContent=x.message;sending($("#hsend"),false)}};
 document.querySelectorAll("[data-help]").forEach(b=>b.onclick=()=>openHelp(b.dataset.help));
 // ---- after the profile is written: who sees it, and the tags ----
@@ -1339,6 +1368,7 @@ $("#so").onclick=async()=>{await api("/api/logout");try{localStorage.removeItem(
  new MutationObserver(()=>{const on=!!ch.querySelector(".wa");behind().forEach(e=>{if(e)e.inert=on});dockPaint()}).observe(ch,{childList:true})}
 </script>
 <script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}))</script>
-<script src="/install.js" defer></script><script src="/coach.js" defer></script>
+<script src="/install.js" defer></script><script src="/coach.js" defer>{const h=document.querySelector("header.top"),setH=()=>{if(h)document.documentElement.style.setProperty("--hdrh",Math.round(h.getBoundingClientRect().height)+"px")};setH();addEventListener("resize",setH);addEventListener("load",setH)} // R31b: the welcome is exactly as tall as the room under the header
+</script>
 </body>
 </html>

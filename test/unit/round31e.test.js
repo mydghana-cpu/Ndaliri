@@ -1,0 +1,45 @@
+// Round 31 (step 8, part 1): the menu in 3 groups and the Profile dropdowns as tap choices. Static guards; the look is checked by hand.
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const html=fs.readFileSync(path.join(__dirname,'..','..','public/index.html'),'utf8');
+const menu=html.match(/<dialog id="menu"[\s\S]*?<\/dialog>/)[0];
+
+test('the menu has exactly three groups',()=>{
+  const heads=[...menu.matchAll(/<p class="msec[^"]*">([^<]*)<\/p>/g)].map(m=>m[1]);
+  assert.deepEqual(heads,['Explore','Matching and help','Account and safety']);
+});
+test('every menu item is still there',()=>{
+  for(const id of ['invite','auto','pub','coachbtn','plansbtn','idbtn','pausebtn','dl','so','inst'])assert.match(menu,new RegExp('id="'+id+'"'));
+  for(const d of ['meet','counsel','contact'])assert.match(menu,new RegExp('data-help="'+d+'"'));
+  for(const n of ['n0','n1','n2'])assert.match(menu,new RegExp('data-note="'+n+'"'));
+  assert.match(menu,/data-delete/);assert.match(menu,/href="how-it-works\.html"/);
+});
+test('Delete my account is the last thing before Sign out, away from the safety links',()=>{
+  assert.ok(menu.indexOf('data-delete')>menu.indexOf('data-note="n2"'));
+  assert.ok(menu.indexOf('data-delete')<menu.indexOf('id="so"'));
+});
+test('the six Profile dropdowns get tap choices and the real select stays for loading and saving',()=>{
+  assert.match(html,/\["dmarital","dkind","dpoly","dreligion","dkids","dwhen"\]\.forEach/);
+  assert.match(html,/sel\.classList\.add\("sr"\)/);
+  assert.match(html,/Object\.defineProperty\(sel,"value"/); // code that sets .value (loading, syncKind) redraws the choices
+  assert.match(html,/b\.setAttribute\("aria-pressed",String\(sel\.value===o\.value\)\)/);
+  assert.match(html,/sel\.dispatchEvent\(new Event\("change"/); // existing onchange (marriage kind) still runs
+  for(const id of ['dmarital','dkind','dpoly','dreligion','dkids','dwhen'])assert.match(html,new RegExp('<select id="'+id+'"'));
+});
+test('the checklist button on Me still lands on the choices',()=>{
+  assert.match(html,/g0\.classList\.contains\("choice"\)/);
+});
+test('Help and Contact us: no wrong fee line while the real one loads; a phone bottom sheet that scrolls; message box lifted above the keyboard',()=>{
+  assert.match(html,/\$\("#hfee strong"\)\.textContent="";\$\("#hnote"\)\.value=""/);
+  assert.match(html,/catch\(e\)\{\$\("#hfee strong"\)\.textContent="This is a paid service\./);
+  assert.match(html,/#help,#rep\{width:100%;max-width:none;margin:auto 0 0;border-radius:20px 20px 0 0;max-height:calc\(100dvh - 24px\)/);
+  assert.match(html,/\$\("#hnote"\)\.addEventListener\("focus"/);
+});
+test('the interview on a phone: the conversation fills the room and the answer box stays above the keyboard',()=>{
+  assert.match(html,/body\.q #chat:not\(\[hidden\]\)\{display:flex;flex-direction:column;min-height:calc\(var\(--vvh,100dvh\)/);
+  assert.match(html,/body\.q #chat \.send\{position:sticky;bottom:0/);
+  assert.match(html,/html\.kbopen body\.q #chat \.send\{padding-bottom:8px\}/);
+  assert.match(html,/\$\("#msg"\)\.addEventListener\("focus"/);
+});

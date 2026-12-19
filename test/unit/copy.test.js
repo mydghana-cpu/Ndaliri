@@ -37,7 +37,7 @@ describe('first screen and search',()=>{
     assert.match(how,/Join N'Daliri\. It is free\./);assert.doesNotMatch(how,/Build my profile/);
     assert.match(index,/Join N'Daliri\. It is free\./)});
   test('the menu does not put the AI coach under "our team"',()=>{
-    assert.doesNotMatch(index,/Help from our team/);assert.match(index,/<p class="msec member">Help<\/p>/)})});
+    assert.doesNotMatch(index,/Help from our team/);assert.match(index,/<p class="msec member">Matching and help<\/p>/)})});
 
 describe('error messages a member can reach read like a person wrote them',()=>{
   const banned=['No account.','No chat here.'];

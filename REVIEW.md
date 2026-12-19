@@ -1070,3 +1070,10 @@ Written first into `UI-BUILD-PLAN.md` ("Owner decisions, round 29", R29-a to R29
 - Only totals of data the site already has; no names, no per-person data. Profile views are not claimed because they are not recorded.
 - The photo share (rounded to 5) appears only with 20+ members, and only for a member without a photo.
 - Not checked: the database queries against a real database (none here), the browser checks, a real phone.
+
+## Round 31, step 8 part 1, and the welcome spacing
+- Welcome: fills the screen (`--hdrh` measured from the header); steps, About, Browse profiles and Sign in spread down the page.
+- Menu: three groups; Delete my account moved to the end, above Sign out.
+- Profile dropdowns: tap choices mirroring the hidden `<select>` (`value` setter redraws them); the Me checklist buttons focus the first choice.
+- Help/Contact/Report dialogs: phone bottom sheets; interview answer box sticks above the keyboard.
+- Not checked: a real phone, the browser/accessibility checks (no Postgres here). Not done: match screen review.
