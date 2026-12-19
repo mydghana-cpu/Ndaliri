@@ -51,7 +51,7 @@ Done (round 15)
 
 To do, in this order
 1. UI design with less text: photo-first cards, short tags, one question per screen. Started: shorter People cards and profile settings. Left: match, chat, sign-up screens. Photos stay private (no photo cards).
-2. (Built, round 17; 20 messages each, no waiting days since round 29; CHAT_GATE_MSGS. Voice step waits for voice notes.) Chat milestone bar (days, messages, photos, voice) that unlocks number sharing and meeting. Do not score chat quality or label anyone "trusted".
+2. (Built, round 17; changed in round 29: no minimum days, 20 messages each; CHAT_GATE_DAYS now defaults to 0, CHAT_GATE_MSGS to 20. Voice step waits for voice notes.) Chat milestone bar (days, messages, photos, voice) that unlocks number sharing and meeting. Do not score chat quality or label anyone "trusted".
 3. Voice notes: built (round 18), open after half the message target. Profile settings layout tidied.
 4. First 100 members: welcome call and early ID check.
 5. (Built, round 19: admin 'Couples to call' card; SPONSOR_DATES, SPONSOR_GHS.) Sponsored first dates: GHS 200 per date, 10 dates (GHS 2,000 in all), only for couples who came through our process. Couple chooses the place and gets GHS 200, or we arrange a place costing GHS 200. No fixed minimum chat time, but chat length counts. Still to settle: how much it counts; paying the venue is safer than giving cash.

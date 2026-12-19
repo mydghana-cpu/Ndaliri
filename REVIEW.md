@@ -1033,9 +1033,15 @@ Same method as round 10: the real site in Chromium at phone width (light and dar
 **Next:** step 7 (the "You both said yes" celebration screen and the profile completeness ring).
 
 
-## Round 29: chat gate and owner requests
-**Built:** the 7 days of chatting before numbers and "Let's meet" are gone; only 20 messages from each person remain. The chat journey has four steps (it had five), in the chat sheet, the rail and the Chats list. `CHAT_GATE_DAYS` no longer exists (set it or not, nothing reads it). **Added to `UI-BUILD-PLAN.md`:** chat heads (9), compact welcome page (10), Today and both-yes cards that do not fill the screen (11).
-**Tests:** 405 of 405 pass on PostgreSQL 16 (226 quick, 179 database). Changed on purpose: the "too soon" check now expects open after 20 messages each even on day 3; the journey tests expect four steps. The browser checks in `test/a11y/check.py` were updated for four steps but NOT re-run this round.
-**Not seen:** a real phone or browser. Members who are in a chat today will see their journey bar jump forward.
+## Round 29: owner decisions (chat heads, welcome steps, no minimum days, compact Today rows) (role 17)
+Written first into `UI-BUILD-PLAN.md` ("Owner decisions, round 29", R29-a to R29-d) so later chats follow them.
+- **R29-a Chat heads.** Bottom-right dock, one head per chat stacked vertically (newest message on top), tap to open a small panel beside the heads (up to three side by side on a wide screen, one on a phone). New message on a closed chat: count on the head, a pop with the first words, a screen-reader announcement, count in the title for a background tab. "Hide chat heads" shrinks it to one bubble and is remembered. Same `chatView` code as the full-screen chat (option `dock`). Drafts survive minimise. Refresh every 10 s reads the same `/api/match` list the Chats tab reads; no new message data.
+- **R29-b Welcome steps.** One compact row of three short labels; the privacy line stays.
+- **R29-c No minimum days.** `CHAT_GATE_DAYS` defaults to 0; the journey has four steps ("Taking time" appears only if days are set above 0). 20 messages each still opens numbers and "Let's meet". The 7 days a proposal stays open is unchanged.
+- **R29-d Today.** After Yes/No and after both said yes, the card is a compact row with one action ("Open chat" opens a panel) and a "Browse people" link. The meeting-arranged state is unchanged.
+- Found while testing: a long chat log could not be scrolled by keyboard (now focusable); two open chats could have saved each other's photo (the photo viewer now follows the chat the member pressed).
+- **Checked:** 417 of 417 unit and database tests; 511 of 511 browser checks (Chromium, light and dark at 375 px, light at 900 px, axe included). Broke four rules one at a time (days back to 7, five steps back, photo viewer mix-up, both-yes back to a big card) and the tests failed each time.
+- **Not checked:** a real phone keyboard (the dock lifts with `visualViewport`, tested only by resizing), Firefox, Safari, long names in heads, more than five chats (the "+N" link is only unit-tested).
+- **Follow-ups:** a lighter endpoint for the 10 s refresh if members grow; step 7's "both said yes" moment must stay compact (R29-d).
 
-**Round 29, step 11:** Today shows a small strip after you say yes and after both say yes, plus a "Browse more people" card. Browser checks 345 of 345 (Chromium, light and dark, 360 px, axe on both new states); screenshots looked at. Not seen: a real phone, Firefox or Safari. Old browser check counts went from 333 to 345 (12 new). Total tests: 405 quick and database tests, unchanged.
+- **Round 29 follow-up:** "Browse people" on Today now shows only once the profile is written (idea taken from the other chat's step 10 zip).

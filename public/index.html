@@ -141,6 +141,41 @@ dialog::backdrop{background:rgba(20,12,38,.55)}
 #welcome{text-align:center;overflow:hidden;transition:max-height .9s ease,opacity .7s ease,transform .9s ease}
 #welcome img{display:block;width:min(100%,320px);height:auto;margin:8px auto 0;border-radius:20px}
 #welcome h2{font-size:clamp(1.6rem,7vw,2.2rem);font-weight:700;letter-spacing:-.02em;max-width:16ch;margin:4px auto 8px;line-height:1.2}
+/* R29-b: the three "how it works" steps as one compact row (they used three full-width lines) */
+.steps{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0 4px;padding:0}
+.steps li{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:.88rem;line-height:1.25;font-weight:600}
+.steps li b{position:relative;z-index:1;width:32px;height:32px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-size:.95rem}
+.steps li+li::before{content:"";position:absolute;top:16px;right:calc(50% + 20px);width:calc(100% - 40px);border-top:2px dashed var(--edge)}
+.stepnote{font-size:.85rem;text-align:center;margin:0 auto 12px;max-width:34ch}
+/* R29-a: chat heads (bottom-right dock). Heads are stacked; a chat opens as a panel to their left; on a wide screen up to three panels sit side by side. */
+#dock{position:fixed;inset:0;z-index:44;pointer-events:none}#dock[hidden]{display:none}
+#dheads{position:fixed;right:8px;bottom:calc(12px + var(--dkb,0px));display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:auto}
+.dhead{position:relative;width:48px;height:48px;padding:0;border-radius:50%;border:2px solid var(--bg);background:var(--accent);color:var(--on-accent);font:700 1.15rem Figtree,system-ui,sans-serif;display:grid;place-items:center;cursor:pointer;text-decoration:none;box-shadow:0 3px 12px rgba(20,12,38,.3)}
+.dhead.woman{background:var(--pop);color:var(--on-pop)}.dhead[aria-expanded="true"]{outline:3px solid var(--text);outline-offset:2px}
+.dhead:focus-visible,.dmin:focus-visible{outline:3px solid var(--text);outline-offset:3px}
+.dmore{font-size:.95rem;background:var(--surface);color:var(--text);border-color:var(--line)}
+.dbadge{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 5px;box-sizing:border-box;border-radius:11px;border:2px solid var(--bg);background:var(--pop);color:var(--on-pop);font:700 .75rem/18px Figtree,system-ui,sans-serif;text-align:center}
+.dmin{width:44px;height:44px;padding:0;border:0;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer;pointer-events:auto}
+.dmin span{width:28px;height:28px;border-radius:50%;background:var(--surface);border:1.5px solid var(--edge);display:grid;place-items:center}
+#dpop{position:absolute;right:58px;top:4px;width:max-content;max-width:min(240px,calc(100vw - 96px));pointer-events:auto}#dpop[hidden]{display:none}
+.dpb{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:14px;padding:8px 12px;font:inherit;font-size:.9rem;line-height:1.3;cursor:pointer;box-shadow:0 6px 18px rgba(20,12,38,.25)}
+.dpb strong{display:block}.dpb span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;color:var(--muted)}
+#dpanels{position:fixed;left:8px;right:68px;bottom:calc(12px + var(--dkb,0px));display:flex;flex-direction:row-reverse;align-items:flex-end;gap:10px;pointer-events:none}
+.dp{pointer-events:auto;position:relative;flex:0 1 340px;min-width:0;padding:0;height:min(520px,var(--dkroom,70dvh));border-radius:16px;overflow:hidden;border:1px solid var(--edge);background:var(--surface);box-shadow:0 10px 32px rgba(20,12,38,.35);display:flex}
+.dp .wa{position:relative;inset:auto;flex:1;min-width:0;height:100%;max-width:none;margin:0;z-index:auto}
+.dp .wahead{padding-top:8px}.dp .wmenu{top:56px}.dp .wa .send{padding-bottom:10px}.dp .wa .send input{height:44px}.dp .wa .send button{width:44px;height:44px}
+.dp .swapcard{margin:6px 8px;padding:8px;gap:8px}.dp .swapcard .sic{display:none}.dp .swapcard small{margin:2px 0 6px}.dp .safe{font-size:.72rem;padding:2px 10px;line-height:1.3}.dp .jrail{min-height:0;padding:8px 0}.dp .jrow{grid-template-columns:minmax(0,1fr) 24px}
+.dp .wname{min-width:0}.dp .wname b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+body.has-toast #dheads,body.has-toast #dpanels{bottom:calc(72px + var(--dkb,0px))}
+body.has-dock main{padding-bottom:calc(var(--dockh,0px) + 8px)}
+@media (max-width:759px){.dp:not(:first-child){display:none}}
+@media (forced-colors:active){.dhead,.dp,.dpb{border:2px solid CanvasText}}
+@media print{#dock{display:none!important}}
+/* R29-d: compact rows on Today (answered a proposal, or both said yes) */
+.fcard2.mini{padding:12px 14px}.mini .kicker{margin:0 0 6px}.mini .mrow{display:flex;align-items:center;gap:12px}.mini .mtext{flex:1;min-width:0}
+.mini .mtext strong{display:block}.mini .mtext small{display:block;color:var(--muted);line-height:1.3;font-size:.9rem}.mini .mrow>.btn{flex:none;min-height:44px;padding:0 16px;margin:0}
+.mini .yn{margin:8px 0 0}.mini .yn .btn{flex:0 0 auto;min-height:44px}.mini .chiprow{margin:8px 0 0}.mini .mfoot{margin-top:4px}.mini .mfoot .more{padding-left:0}
+.morebrowse{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin:0 0 16px}.morebrowse p{margin:0;flex:1 1 180px}.morebrowse .btn{flex:none;min-height:44px;margin:0}
 #welcome.gone{max-height:0!important;opacity:0;transform:translateY(-60px)}
 .filter{display:flex;gap:8px;margin-top:12px}.filter button{min-height:44px;padding:0 20px;border-radius:22px;border:1.5px solid var(--line);background:var(--bg);color:var(--text);font:600 .95rem Figtree,system-ui,sans-serif;cursor:pointer}
 .filter button[aria-pressed="true"]{background:var(--text);border-color:var(--text);color:var(--bg)}
@@ -303,7 +338,6 @@ input,select,textarea,.filter button,.lspeed{border-color:var(--edge)}
 .ph.locked,.ph.veil{background:linear-gradient(135deg,#6B2BE0,#C2185B)}
 #vt{margin:0}#chats>h2{font:700 1.17rem/1.3 Figtree,system-ui,sans-serif;margin:1em 0}
 .tchip{display:inline-block;padding:3px 10px;border-radius:99px;font-size:.85rem;font-weight:600;background:var(--bg);color:var(--text);border:1.5px solid var(--line)}.tchip.warn{border-color:var(--pop)}.chiprow{margin:8px 0 0}
-.fcard2.strip{padding:12px 14px}.srow{display:flex;gap:12px;align-items:center;margin:0 0 10px}.sinit{flex:none;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;background:var(--bg);color:var(--text);border:2px solid var(--accent)}.stxt{min-width:0}.stxt strong,.stxt span{display:block;margin:0}.fcard2.strip .actions{margin-top:6px}
 .fcard2.today{border:2px solid var(--accent)}.fcard2.today h3{margin:4px 0}.fcard2.today .pv{margin:0 0 12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .rsteps{display:flex;gap:4px;margin:8px 0 6px}.rsteps i{flex:1;height:0;border-top:6px solid var(--line);border-radius:3px}.rsteps i.on{border-top-color:var(--accent)}
 .rstate{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}.rstate .tchip{font-size:.75rem;padding:1px 8px}.rstate .state{font-size:.8rem;color:var(--muted)}
@@ -372,7 +406,8 @@ input,select,textarea,.filter button,.lspeed{border-color:var(--edge)}
 <section id="home">
 <div id="welcome" class="guest"><picture><source type="image/webp" srcset="couple-480.webp 480w, couple-960.webp 960w" sizes="(max-width:640px) 100vw, 640px"><img src="couple.jpg" width="960" height="720" fetchpriority="high" alt="A young man and woman talking over coffee in a courtyard"></picture>
 <h2>Meet someone who is serious and <span class="circ">ready<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M8 24 C4 8 40 2 70 5 C98 8 99 30 70 36 C40 42 6 36 12 16"/></svg></span>.</h2></div>
-<ol class="steps guest" aria-label="How it works"><li><b>1</b><span>Verify your phone number</span></li><li><b>2</b><span>Answer a few questions and we write your profile</span></li><li><b>3</b><span>Chat only when you both agree. Your number stays private until you choose to share it.</span></li></ol>
+<ol class="steps guest" aria-label="How it works"><li><b>1</b><span>Verify your phone number</span></li><li><b>2</b><span>Answer a few questions</span></li><li><b>3</b><span>Chat when you both agree</span></li></ol>
+<p class="muted guest stepnote">We write your profile for you. Your number stays private until you choose to share it.</p>
 <p class="muted guest" id="enonly">For single people in Tamale and the Northern Region who want to meet someone serious and ready to marry.</p>
 <p class="muted guest" id="siguest">Already a member? <a href="#signin">Sign in</a></p>
 <div id="gq" hidden><p>Are you a man or a woman? We need this to show you the right people.</p><div class="actions"><button class="btn" type="button" data-g="man">Man</button><button class="btn" type="button" data-g="woman">Woman</button></div></div>
@@ -528,6 +563,8 @@ input,select,textarea,.filter button,.lspeed{border-color:var(--edge)}
 </dialog>
 </main>
 <p id="say" class="sr" role="status"></p>
+<aside id="dock" aria-label="Chat heads" hidden><div id="dpanels"></div><div id="dheads"><div id="dpop" hidden></div></div></aside>
+<p id="dsay" class="sr" role="status"></p>
 <div id="toast" hidden><span id="toastt" aria-hidden="true"></span><button type="button" id="toastb"></button></div>
 <script>
 const $=s=>document.querySelector(s);
@@ -584,8 +621,8 @@ const hm=d=>d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
 const dayName=d=>{const t=new Date(),y=new Date(Date.now()-864e5);return d.toDateString()===t.toDateString()?"Today":d.toDateString()===y.toDateString()?"Yesterday":d.toLocaleDateString([], {day:"numeric",month:"short"})};
 // Three easy first questions, shown only while nobody has written yet (round 13, U5). Tapping one fills the message box; the member can change it before sending.
 const OPENERS=["What is a weekend like for you?","What do you enjoy doing most?","What was growing up like for you?"];
-function chatView(box,m){
- viewChat=m.id;
+function chatView(box,m,opt){
+ opt=opt||{};viewChat=m.id; // opt.dock (R29-a): the same chat inside a chat-head panel: no full-screen sizing, no page title, minimise instead of "back"
  const w=document.createElement("div");w.className="wa";
  w.innerHTML='<div class="wahead"><button type="button" class="ic back" aria-label="Back to chats"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><span class="av" aria-hidden="true"></span><button type="button" class="wname" aria-expanded="false"><b></b><small>Tap to see bio</small></button><button type="button" class="meet" hidden>Let\'s meet</button><button type="button" class="ic dots" aria-label="More options" aria-expanded="false"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div><div class="wmenu" hidden></div><div class="wbio" hidden><p></p></div><div class="pbar" hidden></div><div class="coachbar" role="status" hidden></div><div class="coachnote" role="status" hidden></div><div class="chat"></div><p class="err" role="alert"></p><form class="send"><input maxlength="500" placeholder="Message" aria-label="Message" autocomplete="off" enterkeyhint="send"><button type="submit" aria-label="Send"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3 20l19-8L3 4v6l12 2-12 2z"/></svg></button></form>';
  const q=s=>w.querySelector(s),list=q(".chat"),err=q(".err"),inp=q("input"),menu=q(".wmenu"),meet=q(".meet"),dots=q(".dots"),row=q("form");
@@ -594,11 +631,11 @@ function chatView(box,m){
  const jr=document.createElement("div");jr.className="jrow";list.before(jr);const rail=document.createElement("button");rail.type="button";rail.className="jrail";jr.append(list,rail);
  const jd=document.createElement("dialog");jd.className="jsheet";jd.setAttribute("aria-label","Your journey");w.append(jd);
  const paintJourney=j=>{const both=Math.min(j.mine,j.theirs),f=(a,b)=>b?Math.min(1,a/b):1,half=Math.ceil(j.needMsgs/2);
-  const fl=journeyFill(j),steps=[[JNAMES[0],"Say hello.",fl[0]],[JNAMES[1],half+(j.voiceOn?" messages each opens voice notes":" messages each"),fl[1]],[JNAMES[2],j.needMsgs+" messages each",fl[2]],[JNAMES[3],"Numbers and Let\u2019s meet open",fl[3]]];
-  const done=steps.filter(x=>x[2]>=1).length,pct=j.open?100:Math.round(f(both,j.needMsgs)*90);
-  rail.textContent="";rail.setAttribute("aria-label","Your journey: "+done+" of 4 steps. Tap for details.");
+  const fl=journeyFill(j),nm=jnames(j.needDays),tx=[["Say hello."],[half+(j.voiceOn?" messages each opens voice notes":" messages each")],...(j.needDays>0?[[j.needDays+" days of chatting"]]:[]),[j.needMsgs+" messages each"],["Numbers and Let\u2019s meet open"]],steps=nm.map((n,i)=>[n,tx[i][0],fl[i]]);
+  const done=steps.filter(x=>x[2]>=1).length,pct=j.open?100:j.needDays>0?Math.round((f(j.days,j.needDays)+f(both,j.needMsgs))*45):Math.round(f(both,j.needMsgs)*90);
+  rail.textContent="";rail.setAttribute("aria-label","Your journey: "+done+" of "+steps.length+" steps. Tap for details.");
   const tr=document.createElement("span");tr.className="jtrack";const fill=document.createElement("i");fill.style.height=pct+"%";tr.append(fill);
-  steps.forEach((x,i)=>{const d=document.createElement("b");d.style.top=i*100/3+"%";if(x[2]>=1)d.className="on";tr.append(d)});rail.append(tr);
+  steps.forEach((x,i)=>{const d=document.createElement("b");d.style.top=i*100/(steps.length-1)+"%";if(x[2]>=1)d.className="on";tr.append(d)});rail.append(tr);
   jd.textContent="";const h=document.createElement("h3");h.textContent=j.open?"You can meet now":"Your journey";const ol=document.createElement("ol");
   steps.forEach(x=>{const li=document.createElement("li");if(x[2]>=1)li.className="on";const t=document.createElement("strong");t.textContent=x[0];const sm=document.createElement("small");sm.textContent=x[1];li.append(t,sm);ol.append(li)});
   const n=document.createElement("p");n.textContent="Day "+j.days+". You sent "+j.mine+", "+m.name+" sent "+j.theirs+"."+(j.photos?" Photos swapped.":"")+" Time helps, but it does not prove someone is honest. Never send money.";
@@ -620,7 +657,11 @@ function chatView(box,m){
    rec=r;r.start();mic.textContent="\u25A0";mic.classList.add("live");mic.setAttribute("aria-label","Stop and send");drop.hidden=false}
   catch(e){err.textContent="Allow the microphone to record a voice note."}mic.disabled=false};
  let last=0,dead=false,day="";const photoMsg={mine:null,theirs:null};let curP=null,theirImg=null,myImg=null;
- q(".back").onclick=()=>{stopSpeech();location.hash="#chats"};
+ if(opt.dock){const b=q(".back");b.setAttribute("aria-label","Minimise chat with "+m.name);b.querySelector("path").setAttribute("d","M5 9l7 7 7-7");b.onclick=()=>{stopSpeech();opt.close()};w.classList.add("dk");
+  w.addEventListener("focusin",()=>{viewChat=m.id});
+  inp.value=opt.draft.v||"";inp.addEventListener("input",()=>{opt.draft.v=inp.value})}
+ else q(".back").onclick=()=>{stopSpeech();location.hash="#chats"};
+ w.addEventListener("click",()=>{viewChat=m.id},true); // two chats can be open: the photo the member saves is the one in the chat they pressed
  const shut=()=>{const had=menu.contains(document.activeElement);menu.hidden=true;dots.setAttribute("aria-expanded","false");if(had)dots.focus()};
  w.addEventListener("keydown",e=>{if(e.key==="Escape"&&!menu.hidden){e.preventDefault();e.stopPropagation();shut()}});
  dots.onclick=()=>{menu.hidden=!menu.hidden;dots.setAttribute("aria-expanded",!menu.hidden);if(!menu.hidden){const f=menu.querySelector("button:not([hidden])");if(f)f.focus()}};
@@ -631,7 +672,7 @@ function chatView(box,m){
   const k2=document.createElement("p");k2.className="kicker";k2.textContent=m.common?"Or start with a question":"Start with a question";const cs=document.createElement("div");cs.className="chips";
   OPENERS.forEach(t=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.onclick=()=>{inp.value=t;inp.focus()};cs.append(b)});op.append(k2,cs);list.after(op)}
  const sync=()=>{op.hidden=talked||typing};inp.addEventListener("focus",()=>{typing=true;sync()});inp.addEventListener("blur",()=>{typing=false;sync()});
- const leave=async()=>{dead=true;stopSpeech();location.hash="#chats";await loadMatch()};
+ const leave=async()=>{dead=true;stopSpeech();if(opt.dock){opt.draft.v="";opt.close()}else location.hash="#chats";await loadMatch()};
  const lk=(t,f)=>{const b=document.createElement("button");b.type="button";b.className="mi";b.textContent=t;b.onclick=()=>{shut();f()};menu.append(b);return b};
  const shr=lk("Share my number",async()=>{if(!confirm("Share your phone number with "+m.name+"?"))return;try{await api("/api/talk/number",{id:m.id});await poll()}catch(x){err.textContent=x.message}});
  lk("Swap photos",async()=>{try{sessionStorage.removeItem("nd_later_"+m.id)}catch(e){}q(".pbar").dataset.state="";await poll()});
@@ -645,7 +686,7 @@ function chatView(box,m){
  meet.onclick=()=>askSafe(async()=>{sending(meet,true);try{await api("/api/talk/meet",{id:m.id});sending(meet,false);meet.disabled=true;await poll()}catch(x){err.textContent=x.message;sending(meet,false)}});
  {const sf=document.createElement("p");sf.className="safe";const txt="Meet in daytime, in a public place, and tell someone. Never send money. Never screenshot or share profiles or chats.";let seen=false;try{seen=localStorage.getItem("nd_safe")}catch(e){}
  if(seen){const b=document.createElement("button");b.type="button";b.className="safelink";b.textContent="Safety tips";b.setAttribute("aria-expanded","false");b.onclick=()=>{sf.textContent=txt;b.replaceWith(sf)};row.before(b)}else{sf.textContent=txt;row.before(sf);try{localStorage.setItem("nd_safe","1")}catch(e){}}}
- box.append(w);setTitle("Chat with "+m.name);q(".wname").focus({preventScroll:true});
+ box.append(w);if(opt.dock)inp.focus({preventScroll:true});else{setTitle("Chat with "+m.name);q(".wname").focus({preventScroll:true})}
  let live=false;
  const draw=ms=>{const near=list.scrollHeight-list.scrollTop-list.clientHeight<80,first=!last;let added=false,mine=false;
   ms.forEach(x=>{if(x.id<=last)return;last=x.id;added=true;mine=mine||x.mine;if(!x.med)talked=true;const at=new Date(x.at),dn=dayName(at);
@@ -660,7 +701,7 @@ function chatView(box,m){
    list.append(b)});
   sync();if(added&&(first||near||mine))list.scrollTop=list.scrollHeight;
   // the old messages are not read out; only messages that arrive after the first load are
-  if(!live){live=true;setTimeout(()=>{list.setAttribute("role","log");list.setAttribute("aria-live","polite");list.setAttribute("aria-label","Messages with "+m.name)},0)}};
+  if(!live){live=true;list.tabIndex=0;setTimeout(()=>{list.setAttribute("role","log");list.setAttribute("aria-live","polite");list.setAttribute("aria-label","Messages with "+m.name)},0)}}; // tabIndex 0: a keyboard user can scroll a long chat
  const tickSet=(k,read)=>{k.textContent="";const g=document.createElement("span");g.setAttribute("aria-hidden","true");g.textContent=read?" ✓✓":" ✓";const t=document.createElement("span");t.className="sr";t.textContent=read?", read":", sent";k.append(g,t);if(read)k.dataset.read="1"};
  const getTheirs=()=>partnerPhoto(m.id);
  const getMine=()=>myImg||(myImg=(async()=>{const r=await fetch("/api/photo/mine",{cache:"no-store"});if(!r.ok)throw new Error("no photo");const src=URL.createObjectURL(await r.blob()),i=new Image();i.src=src;await i.decode();return{src,ratio:i.naturalWidth+"/"+i.naturalHeight}})().catch(e=>{myImg=null;throw e}));
@@ -695,7 +736,7 @@ function chatView(box,m){
  async function poll(wait){if(dead||!document.body.contains(list)){dead=true;return false}
   try{const r=await fetch("/api/talk?id="+m.id+"&since="+last+(wait?"&wait=1":""));if(!r.ok)return false;const d=await r.json();draw(d.messages);ticks(d.read);if(d.journey)paintJourney(d.journey);if(d.coach&&window.ndCoachBar){ndCoachBar(q(".coachbar"),d.coach,m.name);ndCoachNote(q(".coachnote"),d.coach.note,m)}if(d.photo&&!d.closed){paintPhotos(d.photo);photoBar(q(".pbar"),m,d.photo,poll,err,{mine:!!photoMsg.mine,theirs:!!photoMsg.theirs});hide.hidden=!d.photo.mine}
    if(d.closed){dead=true;row.hidden=true;q(".pbar").hidden=true;err.textContent="This chat has ended.";meet.hidden=true;return false}
-   if(d.meet_at&&!m.phone){dead=true;box.dataset.open="";loadMatch();return false}
+   if(d.meet_at&&!m.phone){dead=true;box.dataset.open="";if(opt.dock)opt.close();loadMatch();return false}
    if(!m.phone){meet.textContent=d.iMeet?"Waiting…":"Let's meet";meet.disabled=d.iMeet}return true}catch(e){return false}}
  let sending=false;
  row.onsubmit=async e=>{e.preventDefault();const t=inp.value.trim();if(!t||sending)return;sending=true;err.textContent="";inp.value="";
@@ -703,12 +744,77 @@ function chatView(box,m){
  // keep the message box in focus, and visible above the phone keyboard
  q("form button").onpointerdown=e=>e.preventDefault();
  const fit=()=>{const vv=window.visualViewport;if(!vv)return;if(!document.body.contains(w)){vv.removeEventListener("resize",fit);return}w.style.height=vv.height+"px";w.style.top=vv.offsetTop+"px";list.scrollTop=list.scrollHeight};
- if(window.visualViewport){visualViewport.addEventListener("resize",fit);fit()}
+ if(window.visualViewport&&!opt.dock){visualViewport.addEventListener("resize",fit);fit()}
  (async()=>{let first=true;while(!dead&&document.body.contains(list)){if(document.hidden||!list.offsetParent){await new Promise(z=>setTimeout(z,1500));continue}const ok=await poll(!first);first=false;if(!ok)await new Promise(z=>setTimeout(z,3000))}})();
 }
+// R29-a. CHAT HEADS. A dock at the bottom right: one round head per open chat, stacked (the chat with the newest message on top). Tap a head to open that chat as a small panel beside the heads;
+// the other heads stay in view, so one tap switches chats. It is the SAME chat code as the full-screen chat (chatView with opt.dock). A message for a chat that is not open puts a count on its head,
+// pops up "Name: first words" for a few seconds, is announced to a screen reader and (when the tab is in the background) shows in the page title. Only counts and the preview line the Chats list already had.
+const DK={chats:new Map(),order:[],open:[],unread:new Map(),quiet:new Map(),drafts:new Map(),first:true,min:false,total:0,pt:0};
+try{DK.min=localStorage.getItem("nd_dock_min")==="1"}catch(e){}
+const dkb=(box,tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;box.append(e);return e};
+const dockMax=()=>matchMedia("(min-width:760px)").matches?3:1,dockShown=()=>document.body.classList.contains("in")&&!interviewing&&!$("#chats .wa");
+const dockT=c=>c.preview?new Date(c.preview.at).getTime():0,draftOf=id=>{if(!DK.drafts.has(id))DK.drafts.set(id,{v:""});return DK.drafts.get(id)};
+function dockSync(chats){
+ if(!Array.isArray(chats))return;
+ const live=chats.filter(c=>!c.ended),ids=new Set(live.map(c=>c.id)),was=new Map(DK.unread),now=Date.now();
+ DK.chats=new Map(live.map(c=>[c.id,c]));
+ [...DK.open].forEach(id=>{if(!ids.has(id))dockClose(id)});
+ DK.order=DK.order.filter(id=>ids.has(id));
+ DK.order=[...live.filter(c=>!DK.order.includes(c.id)).sort((a,b)=>dockT(b)-dockT(a)).map(c=>c.id),...DK.order]; // a new chat goes on top
+ let pop=null;
+ live.forEach(c=>{const q=DK.quiet.get(c.id)||0,u=DK.open.includes(c.id)||q>now?0:c.unread||0;DK.unread.set(c.id,u);
+  if(u>(was.get(c.id)||0)&&!DK.first){DK.order=[c.id,...DK.order.filter(x=>x!==c.id)];pop=c}});
+ DK.first=false;DK.total=[...DK.unread.values()].reduce((a,b)=>a+b,0);
+ dockPaint();dockTitle();if(pop)dockPop(pop)}
+function dockTitle(){const t=document.title.replace(/^\(\d+\) /,"");document.title=document.hidden&&DK.total?"("+DK.total+") "+t:t}
+function dockPaint(){dockFit();const dock=$("#dock"),on=dockShown()&&DK.order.length>0;dock.hidden=!on;document.body.classList.toggle("has-dock",on);
+ if(openId&&DK.open.includes(openId))dockClose(openId); // the full-screen chat is open for this person: close the small panel
+ if(!on)return;
+ const box=$("#dheads"),pop=$("#dpop"),had=box.contains(document.activeElement)?(document.activeElement.dataset.id||document.activeElement.id):"";
+ [...box.children].forEach(x=>{if(x!==pop)x.remove()});
+ if(DK.min){const b=dkb(box,"button","dhead dmini");b.type="button";b.id="dmini";b.setAttribute("aria-expanded","false");b.setAttribute("aria-label","Show chat heads"+(DK.total?", "+DK.total+" unread":""));
+  b.innerHTML='<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>';
+  if(DK.total)dkb(b,"span","dbadge",DK.total>9?"9+":DK.total).setAttribute("aria-hidden","true");
+  b.onclick=()=>{DK.min=false;try{localStorage.setItem("nd_dock_min","0")}catch(e){}dockPaint();const f=$("#dheads .dhead");if(f)f.focus()}}
+ else{const m=dkb(box,"button","dmin");m.type="button";m.id="dmin";m.setAttribute("aria-label","Hide chat heads");m.innerHTML='<span aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg></span>';
+  m.onclick=()=>{DK.open.slice().forEach(id=>dockClose(id));DK.min=true;try{localStorage.setItem("nd_dock_min","1")}catch(e){}dockPaint();const f=$("#dmini");if(f)f.focus()};
+  const show=DK.order.slice(0,5);
+  show.forEach(id=>{const c=DK.chats.get(id);if(!c)return;const u=DK.unread.get(id)||0,b=dkb(box,"button","dhead"+(c.gender==="woman"?" woman":""));b.type="button";b.dataset.id=id;
+   b.setAttribute("aria-label","Chat with "+c.name+(u?", "+u+" unread":""));b.setAttribute("aria-expanded",String(DK.open.includes(id)));
+   const same=show.some(o=>o!==id&&DK.chats.get(o)&&DK.chats.get(o).name[0].toLowerCase()===c.name[0].toLowerCase()); // two heads with the same first letter get two letters
+   dkb(b,"span","",same?c.name.slice(0,2):c.name[0]).setAttribute("aria-hidden","true");if(u)dkb(b,"span","dbadge",u>9?"9+":u).setAttribute("aria-hidden","true");
+   b.onclick=()=>DK.open.includes(id)?dockClose(id,true):dockOpen(id)});
+  if(DK.order.length>5){const a=dkb(box,"a","dhead dmore","+"+(DK.order.length-5));a.href="#chats";a.setAttribute("aria-label",(DK.order.length-5)+" more chats. Open the Chats list.")}}
+ document.documentElement.style.setProperty("--dockh",box.offsetHeight+16+"px");
+ if(had){const f=had==="dmin"||had==="dmini"?$("#"+had):box.querySelector('[data-id="'+had+'"]');if(f)f.focus()}}
+function dockPop(c){const p=$("#dpop");clearTimeout(DK.pt);p.textContent="";const t=(c.preview&&c.preview.body||"New message").slice(0,80);
+ const b=dkb(p,"button","dpb");b.type="button";b.tabIndex=-1;b.setAttribute("aria-hidden","true");dkb(b,"strong","",c.name);dkb(b,"span","",t);
+ b.onclick=()=>{p.hidden=true;dockOpen(c.id)};p.hidden=false;DK.pt=setTimeout(()=>{p.hidden=true},6000);
+ $("#dsay").textContent="";setTimeout(()=>{$("#dsay").textContent="New message from "+c.name+": "+t},60)}
+function dockOpen(id){const c=DK.chats.get(id);if(!c||!dockShown()){location.hash="#chat-"+id;return}
+ $("#dpop").hidden=true;
+ if(DK.open.includes(id)){const f=$('#dpanels .dp[data-id="'+id+'"] .send input');if(f)f.focus();return}
+ DK.open.unshift(id);while(DK.open.length>dockMax())dockClose(DK.open[DK.open.length-1]);
+ DK.unread.set(id,0);DK.total=[...DK.unread.values()].reduce((a,b)=>a+b,0);
+ const p=document.createElement("section");p.className="dp";p.dataset.id=id;$("#dpanels").prepend(p);
+ p.addEventListener("keydown",e=>{if(e.key==="Escape"&&!e.defaultPrevented&&!e.target.closest("dialog")){e.preventDefault();dockClose(id,true)}});
+ chatView(p,c,{dock:true,draft:draftOf(id),close:()=>dockClose(id,true)});
+ dockPaint();dockTitle()}
+function dockClose(id,focus){const i=DK.open.indexOf(id);if(i<0)return;DK.open.splice(i,1);const p=$('#dpanels .dp[data-id="'+id+'"]');if(p)p.remove();
+ DK.quiet.set(id,Date.now()+5000);DK.unread.set(id,0);stopSpeech();dockPaint();
+ if(focus){const b=$('#dheads [data-id="'+id+'"]')||$("#dmin")||$("#dmini");if(b)b.focus()}}
+// the keyboard on a phone covers the bottom of the screen: lift the dock by the same amount (the full-screen chat does the same with its own height)
+function dockFit(){const v=window.visualViewport,vh=v?v.height:innerHeight,k=v?Math.max(0,Math.round(innerHeight-v.height-v.offsetTop)):0,nb=document.querySelector(".tabbar"),bar=nb&&getComputedStyle(nb).display!=="none"?Math.max(0,Math.round(innerHeight-nb.getBoundingClientRect().top)):0,st=document.documentElement.style,kb=k>60;
+ st.setProperty("--dkb",(kb?k:bar)+"px");st.setProperty("--dkroom",Math.max(220,Math.round(vh-(kb?0:bar)-32))+"px")} // --dkb: how far up from the bottom (keyboard, else the tab bar); --dkroom: height left for a panel
+if(window.visualViewport){visualViewport.addEventListener("resize",dockFit);visualViewport.addEventListener("scroll",dockFit)}
+addEventListener("resize",()=>{dockFit();dockPaint()});
+async function dockPoll(){if(!document.body.classList.contains("in")||document.hidden||interviewing)return;try{const r=await fetch("/api/match");if(!r.ok)return;const d=await r.json();dockSync(d.chats||[]);setBadge((d.chats||[]).reduce((a,c)=>a+c.unread,0));setAuto(d.matching)}catch(e){}}
+setInterval(dockPoll,10000);
+document.addEventListener("visibilitychange",()=>{dockTitle();if(!document.hidden)dockPoll()});
 const BASE_TITLE=document.title;
 // every screen gets a heading and a page title, so a screen reader or a keyboard user knows where they are
-function setTitle(t){$("#vt").textContent=t;document.title=(t==="People"&&!document.body.classList.contains("in"))?BASE_TITLE:t+" - N'Daliri"}
+function setTitle(t){$("#vt").textContent=t;document.title=(t==="People"&&!document.body.classList.contains("in"))?BASE_TITLE:t+" - N'Daliri";dockTitle()}
 let smq=null,needAns=null;
 let routed=false,retChat=0;
 function focusTop(){if(openId)return;const h=$("#vt");h.focus({preventScroll:true})}
@@ -720,7 +826,7 @@ function paint(){const inn=document.body.classList.contains("in"),view=interview
  document.querySelectorAll("header [data-v],.tabbar [data-v]").forEach(a=>{if(a.dataset.v===view)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
  setTitle(interviewing?"Your interview":inn?({home:"People",match:"Today",chats:"Chats",me:"My profile"}[view]||"Your profile"):view==="home"?"People":"Join or sign in");
  if(view!=="chats"){openId=0;$("#chats").dataset.open="";$("#chats").textContent=""}
- showNeed()}
+ showNeed();dockPaint()}
 function route(){const x=location.hash.slice(1),inn=document.body.classList.contains("in"),c=/^chat-(\d+)$/.exec(x);stopSpeech();
  if(x==="notices"){openNote("n0");return}
  if($("#menu").open)$("#menu").close();
@@ -783,9 +889,11 @@ $("#fsheet").addEventListener("close",()=>{loadPeople();$("#fopen").focus()}); /
 const make=(box,tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;box.append(e);return e};
 const button=(box,label,cls,run)=>{const b=make(box,"button",label,cls);b.type="button";b.onclick=async()=>{b.disabled=true;try{await run()}catch(x){alert(x.message)}b.disabled=false};return b};
 const report=m=>askReport("What happened? Our team will read it and decide what to do.",async b=>{await api("/api/match/report",{id:m.id,...b});await loadMatch()});
-const JNAMES=["You matched","Getting to know","Real conversation","Ready to meet"];
-// how far each of the five chat steps has got (0 to 1), from counts only; the chat screen and the Chats list both use this
-function journeyFill(j){const both=Math.min(j.mine,j.theirs),f=(a,b)=>b?Math.min(1,a/b):1;return[1,f(both,Math.ceil(j.needMsgs/2)),f(both,j.needMsgs),j.open?1:0]}
+const JNAMES=["You matched","Getting to know","Taking time","Real conversation","Ready to meet"];
+// R29-c: no minimum days. With needDays 0 (the default) the "Taking time" step is left out, so the journey has four steps; set CHAT_GATE_DAYS above 0 and it comes back.
+const jnames=nd=>nd>0?JNAMES:JNAMES.filter((_,i)=>i!==2);
+// how far each chat step has got (0 to 1), from counts only; the chat screen and the Chats list both use this
+function journeyFill(j){const both=Math.min(j.mine,j.theirs),f=(a,b)=>b?Math.min(1,a/b):1,all=[1,f(both,Math.ceil(j.needMsgs/2)),f(j.days,j.needDays),f(both,j.needMsgs),j.open?1:0];return j.needDays>0?all:all.filter((_,i)=>i!==2)}
 // whose turn it is in a chat: "you", "them", "hello" (nobody has written yet) or "" (ended)
 const turnOf=c=>c.ended?"":!c.preview||c.preview.med?"hello":c.preview.mine?"them":"you";
 const leftTxt=(n,them)=>n<1?"Closing soon":n+" day"+(n>1?"s":"")+" left "+(them?"for them ":"")+"to answer";
@@ -802,10 +910,10 @@ function chatList(list,g){const box=$("#chats");
   if(p){const at=new Date(p.at),d=dayName(at);make(a,"time",d==="Today"?hm(at):d)}
   const z=make(mid,"div","","l");make(z,"span",c.ended?"Ended. Tap to call "+c.phone:p?(p.mine?(p.read?"\u2713\u2713 ":"\u2713 "):"")+p.body:"Say hello","pv");
   if(c.unread)make(z,"span",c.unread,"new");
-  if(!c.ended&&g&&c.sent!=null){const fl=journeyFill({mine:c.sent,theirs:c.got,open:c.open,needMsgs:g.msgs}),dn=fl.filter(x=>x>=1).length,t=turnOf(c);
+  if(!c.ended&&g&&c.sent!=null){const fl=journeyFill({mine:c.sent,theirs:c.got,days:c.days,open:c.open,needDays:g.days,needMsgs:g.msgs}),dn=fl.filter(x=>x>=1).length,nm=jnames(g.days),t=turnOf(c);
    const bar=make(mid,"div","","rsteps");bar.setAttribute("aria-hidden","true");fl.forEach(x=>make(bar,"i","",x>=1?"on":""));
    const st=make(mid,"div","","rstate");make(st,"span",t==="you"?"Your turn":t==="them"?"Waiting for "+c.name:"Say hello",t==="you"?"tchip warn":"tchip");
-   make(st,"span",dn>=4?"All 4 steps done":dn+" of 4 steps done. Next: "+JNAMES[dn],"state")}
+   make(st,"span",dn>=fl.length?"All "+fl.length+" steps done":dn+" of "+fl.length+" steps done. Next: "+nm[dn],"state")}
   b.dataset.cid=c.id;b.onclick=()=>{if(c.ended){location.href="tel:"+c.phone;return}retChat=c.id;location.hash="#chat-"+c.id}});
  const want=retChat||keep;retChat=0;if(want){const r=box.querySelector('[data-cid="'+want+'"]');if(r)r.focus()}}
 async function loadMatch(){const b0=$("#match"),c0=$("#chats"),skm=!b0.firstElementChild,skc=tab==="chats"&&!c0.firstElementChild;
@@ -827,16 +935,17 @@ async function loadMatch0(){try{const r=await fetch("/api/match");if(!r.ok)retur
  const answer=(to,label,cls,path,body)=>button(to,label,cls,async()=>{holdAnswer(m,body.yes)});
  const pending=c=>{make(c,"p",pend.yes?"Sending your yes\u2026 You can undo it for a few seconds.":"Sending your no\u2026 You can undo it for a few seconds.","muted");button(row(c),"Undo","btn alt undo",async()=>undoPend())};
  const held=!!(pend&&m&&pend.id===m.id);
- const strip=(sub)=>{const c=make(box,"article","","fcard2 strip"),r=make(c,"div","","srow"),i=make(r,"span",(m.name||"?").charAt(0).toUpperCase(),"sinit"),t=make(r,"div","","stxt");i.setAttribute("aria-hidden","true");make(t,"strong",m.name+(m.age?", "+m.age:""));make(t,"span",sub,"muted");return c};
- const browse=()=>{if(!d.written)return;const c=card();make(c,"p","While you wait","kicker");make(c,"p","Keep looking while you wait.");const a=make(c,"a","Browse more people","btn alt");a.href="#home"};
  const problem=c=>button(c,"Report a problem","more small muted",()=>report(m));
- const openChat=to=>button(to,"Open chat","btn",async()=>{location.hash="#chat-"+m.id});
- const someoneNew=to=>button(to,"Meet someone new","btn alt",async()=>{if(!confirm("Look for a new match? This chat stays in Chats."))return;await api("/api/match/next",{id:m.id});await loadMatch()});
- if(replyTo&&!askOpen&&!(m&&replyTo.id===m.id)){const c=card();c.classList.add("today");make(c,"p","Your turn","kicker");make(c,"h3",replyTo.name+" wrote to you");make(c,"p",replyTo.preview.body,"muted pv");button(c,"Reply to "+replyTo.name,"btn",async()=>{retChat=replyTo.id;location.hash="#chat-"+replyTo.id})}
+ // R29-d: a compact row (name, one line, one action) instead of a big card once you have answered or both said yes
+ const mrow=(c,p,line)=>{const r=make(c,"div","","mrow");make(r,"span",p.name[0],"av"+(p.gender==="woman"?" woman":"")).setAttribute("aria-hidden","true");const t=make(r,"div","","mtext");make(t,"strong",p.name+", "+p.age);make(t,"small",line);return r};
+ const browse=t=>{if(!d.written)return;/* nothing to browse with until the profile is written */const b=make(box,"div","","morebrowse");make(b,"p",t,"muted");make(b,"a","Browse people","btn alt").href="#home"};
+ const openChat=to=>button(to,"Open chat","btn",async()=>{dockOpen(m.id)}); // R29-d: opens as a small chat-head panel, not a full screen
+ const someoneNew=(to,cls)=>button(to,"Meet someone new",cls||"btn alt",async()=>{if(!confirm("Look for a new match? This chat stays in Chats."))return;await api("/api/match/next",{id:m.id});await loadMatch()});
+ if(replyTo&&!askOpen&&!(m&&replyTo.id===m.id)){const c=card();c.classList.add("today");make(c,"p","Your turn","kicker");make(c,"h3",replyTo.name+" wrote to you");make(c,"p",replyTo.preview.body,"muted pv");button(c,"Reply to "+replyTo.name,"btn",async()=>{dockOpen(replyTo.id)})}
  if(!m){const c=card();make(c,"p",d.flagged?"Your account is paused. Use \"Contact us\" in the menu, or email harrunalansah@gmail.com.":!d.written?"Finish your profile to start.":d.matching?"We are looking for your match. This can take a few days. We will text you.":last&&last.feedback==="going_well"?"Glad it is going well. New matches are paused.":"Matching is off. Turn it on in the menu.");
   if(d.written){const a=make(c,"a","Browse profiles","btn");a.href="#home"}}
- else if(m.status==="proposed"&&m.answered){const c=strip("You said yes. We are waiting for their answer. We will text you.");if(m.daysLeft!=null)chip(c,leftTxt(m.daysLeft,true),m.daysLeft<=2);
-  if(held)pending(c);else{const w=row(c);answer(w,"\u2715 No thanks","btn alt","/api/match/answer",{yes:false})}browse()}
+ else if(m.status==="proposed"&&m.answered){const c=card();c.classList.add("mini");make(c,"p","Your match","kicker");mrow(c,m,"You said yes. We are waiting for their answer. We will text you.");if(m.daysLeft!=null)chip(c,leftTxt(m.daysLeft,true),m.daysLeft<=2);
+  if(held)pending(c);else{const w=row(c);answer(w,"\u2715 No thanks","btn alt","/api/match/answer",{yes:false})}browse("While you wait, you can look at more people.")}
  else if(m.status==="proposed"){const c=card();make(c,"p","Your match","kicker");if(m.daysLeft!=null)chip(c,leftTxt(m.daysLeft),m.daysLeft<=2);head(c,m,false);
   if(m.common){make(c,"p","What you have in common","kicker");make(c,"p",m.common)}bioToggle(c,m.name,m.bio);
   if(!held)make(c,"p",m.answered?"You said yes. Waiting for their answer.":(m.theyAnswered?"They said yes. ":"")+"Say yes to chat here.","muted");
@@ -848,13 +957,13 @@ async function loadMatch0(){try{const r=await fetch("/api/match");if(!r.ok)retur
     const b=button(t,"","tile",async()=>{if(result==="not_for_me"&&!confirm("End this match?"))return;await api("/api/match/feedback",{id:m.id,result});await loadMatch()});
     b.innerHTML=svg[icon];make(b,"strong",label);make(b,"small",sub)})}
   const w=row(c);openChat(w);someoneNew(w);problem(c)}
- else{const c=strip("You both said yes. Say hello.");yourTurn(c);const w=row(c);openChat(w);someoneNew(w);browse()}
+ else{const c=card();c.classList.add("mini");make(c,"p","You both said yes","kicker");const r=mrow(c,m,"Your chat is open.");openChat(r);yourTurn(c);someoneNew(make(c,"div","","mfoot"),"more small");browse("You can keep looking at people while you chat.")}
  if(was){const e=[...box.querySelectorAll("button,a")].find(x=>x.textContent===was);if(e)e.focus()}
- chatList(chats,d.gate)
+ chatList(chats,d.gate);dockSync(chats)
 }catch(e){}}
 // new messages show up without reloading
-setInterval(()=>{if(document.body.classList.contains("in")&&!document.hidden&&!interviewing&&!openId&&tab!=="home")loadMatch();else if(document.body.classList.contains("in")&&!document.hidden&&tab==="home")unreadOnly()},30000);
-async function unreadOnly(){try{const d=await (await fetch("/api/match")).json(),n=(d.chats||[]).reduce((a,c)=>a+c.unread,0);setBadge(n);setAuto(d.matching)}catch(e){}}
+setInterval(()=>{if(document.body.classList.contains("in")&&!document.hidden&&!interviewing&&!openId&&tab!=="home")loadMatch();},30000);
+async function unreadOnly(){try{const d=await (await fetch("/api/match")).json(),n=(d.chats||[]).reduce((a,c)=>a+c.unread,0);setBadge(n);setAuto(d.matching);dockSync(d.chats||[])}catch(e){}}
 const setBadge=n=>{const b=$("#badge");b.textContent=n;if(n){const w=document.createElement("span");w.className="sr";w.textContent=" unread";b.append(w)}b.hidden=!n};
 const setAuto=on=>{autoOn=!!on;$("#auto").checked=autoOn};
 const signedIn=()=>{document.body.classList.add("in");$("#try").textContent="Your profile";$("#signin").hidden=true;$("#sil").hidden=true;$("#intro").hidden=true;$("#pub").checked=pubFlag;try{localStorage.setItem("nd_in","1")}catch(e){}unreadOnly();loadMeta();checkNeed()};
@@ -1076,7 +1185,6 @@ $("#savephoto").onclick=savePhoto;
 document.addEventListener("contextmenu",e=>{if(e.target.closest("#viewer,.seephoto,.ph")){e.preventDefault();if(e.target.closest("#viewer .shot")&&!$("#savephoto").hidden)savePhoto()}});
 // The card that offers a swap while nobody has sent a photo yet. Once someone sends one, it lives in the chat itself.
 function photoBar(bar,m,p,refresh,err,have){
- viewChat=m.id;
  have=have||{};const hidden="nd_later_"+m.id;let later=false;try{later=!!sessionStorage.getItem(hidden)}catch(e){}
  // a photo that was shared but whose message is gone (chats are cleared after 30 days) is still offered here
  const stray=(p.theirs&&!have.theirs)||(p.mine&&!have.mine);
@@ -1154,7 +1262,7 @@ $("#dl").onclick=async()=>{try{const r=await fetch("/api/account/export");if(!r.
 $("#so").onclick=async()=>{await api("/api/logout");try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done");localStorage.removeItem("nd_in")}catch(e){}location.href="/"};
 // An open chat covers the whole screen. Switch off what is behind it, so Tab and screen readers stay inside the chat.
 {const ch=$("#chats"),behind=()=>[document.querySelector("header.top"),document.querySelector(".tabbar"),$("#privrem"),$("#vt"),$("#home"),document.querySelector("#start>h2"),...document.querySelectorAll("#start .panel>:not(#chats)")];
- new MutationObserver(()=>{const on=!!ch.querySelector(".wa");behind().forEach(e=>{if(e)e.inert=on})}).observe(ch,{childList:true})}
+ new MutationObserver(()=>{const on=!!ch.querySelector(".wa");behind().forEach(e=>{if(e)e.inert=on});dockPaint()}).observe(ch,{childList:true})}
 </script>
 <script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}))</script>
 <script src="/install.js" defer></script><script src="/coach.js" defer></script>

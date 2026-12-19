@@ -5,10 +5,11 @@ module.exports=function(ctx){
 const {app,signedIn,wrap,pool,waiters,PHOTO_SECS,sealPhoto,openPhoto,lim,mineMatch,ping,wake,person,text,MEET,matchSoon,adminText}=ctx;
 // Milestones: number sharing and "Let's meet" open after enough days and messages from BOTH people. Only counts, never what was said.
 const VOICE_ON=()=>E.VOICE_NOTES==='on'; // voice notes are OFF at launch (owner's decision, round 21); set VOICE_NOTES=on to bring them back
-const journey=async(m,me)=>{const needMsgs=+(E.CHAT_GATE_MSGS??20),other=m.a===me?m.b:m.a;
+const journey=async(m,me)=>{const needDays=+(E.CHAT_GATE_DAYS??0),needMsgs=+(E.CHAT_GATE_MSGS??20),other=m.a===me?m.b:m.a;
   const c=(await pool.query('select count(*) filter (where from_id=$2)::int mine,count(*) filter (where from_id=$3)::int theirs from messages where match_id=$1 and kind is null',[m.id,me,other])).rows[0];
   const p=(await pool.query('select a_photo and b_photo as photos,meet_at is not null as met from matches where id=$1',[m.id])).rows[0]||{};
-  return{voiceOn:VOICE_ON(),voice:VOICE_ON()&&Math.min(c.mine,c.theirs)>=Math.ceil(needMsgs/2),needMsgs,mine:c.mine,theirs:c.theirs,photos:!!p.photos,open:!!p.met||(c.mine>=needMsgs&&c.theirs>=needMsgs)}};
+  const days=Math.max(0,Math.floor((Date.now()-new Date(m.connected_at))/86400000));
+  return{voiceOn:VOICE_ON(),voice:VOICE_ON()&&Math.min(c.mine,c.theirs)>=Math.ceil(needMsgs/2),days,needDays,needMsgs,mine:c.mine,theirs:c.theirs,photos:!!p.photos,open:!!p.met||(days>=needDays&&c.mine>=needMsgs&&c.theirs>=needMsgs)}};
 const LOCKED='Not open yet. Keep chatting: the bar beside your chat shows what is left.';
 app.get('/api/talk',signedIn,wrap(async(q,s)=>{
   const m=(await pool.query('select * from matches where id=$1 and (a=$2 or b=$2)',[parseInt(q.query.id,10)||0,q.me])).rows[0];

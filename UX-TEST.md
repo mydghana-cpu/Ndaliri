@@ -49,3 +49,10 @@ Where they stopped. What they said. What they pressed first. In the first chat: 
 - Open the admin page on your phone once a week and time yourself: can you read the one number, the biggest drop and the urgent reports in under two minutes?
 - Do you trust the big number? Does it matter that the line counts the day a meeting was arranged and the figure counts chats that started in the last 30 days?
 - Are the stacked tables easier to read than the old sideways-scrolling ones?
+
+## Round 29: chat heads, welcome steps, no minimum days, compact Today rows
+- Chat heads: open two chats from the heads. Can they tell which head is which person? Do they notice a new message on a head that is not open, and does the pop help or annoy?
+- Do the heads cover something they wanted to tap? Do they find "Hide chat heads", and do they miss the heads once hidden?
+- Welcome page: show the three steps for five seconds and ask what they remember. Is it still clear that the number stays private?
+- Today: after saying yes, do they understand what happens next from the one-line row? After both say yes, do they find Open chat, and do they keep browsing?
+- Ask a chatting pair: did 20 messages in one day feel too quick or too slow to share a number?

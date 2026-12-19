@@ -6,7 +6,7 @@ const {app,lim,signedIn,wrap,pool,matchSoon,person,MEET,mineMatch,text,starter,a
 // UI step 3 (round 25): the Today screen and the chat rows show real numbers that already exist.
 // PROPOSAL_DAYS must equal the interval in lib/matcher.js that closes unanswered proposals; the chat gate must equal routes/talk.js (journey). Unit tests check both.
 const PROPOSAL_DAYS=7,DAY=86400000;
-const gate=()=>({msgs:+(E.CHAT_GATE_MSGS??20)});
+const gate=()=>({days:+(E.CHAT_GATE_DAYS??0),msgs:+(E.CHAT_GATE_MSGS??20)});
 app.post('/api/matching',lim(20),signedIn,wrap(async(q,s)=>{
   await pool.query('update users set matching=$1 where id=$2 and not flagged and not paused',[!!q.body.on,q.me]);
   if(q.body.on)matchSoon();else await pool.query("update matches set status='closed' where status in ('proposed','ready') and (a=$1 or b=$1)",[q.me]);
@@ -31,7 +31,7 @@ app.get('/api/match',signedIn,wrap(async(q,s)=>{
     const preview=m.lm_at?{body:m.lm_kind==='number'?'Phone number shared':m.lm_kind==='photo'?(m.lm_from===q.me?'You sent your photo':'Sent you their photo'):m.lm_body,at:m.lm_at,mine:m.lm_from===q.me,med:m.lm_from==null,read:!!seen&&new Date(seen)>=new Date(m.lm_at)}:null;
     const x={...(m.o_marital&&{marital:m.o_marital}),...(m.o_polygamy&&{polygamy:m.o_polygamy}),preview,id:m.id,status:m.status,name:m.o_name,age:m.o_age,gender:m.o_gender,tagline:m.o_tagline,town:m.o_town,religion:m.o_religion,work:m.o_work,confirmed:m.o_confirmed,bio:m.o_bio,common:mine?m.common_a:m.common_b,answered:!!(mine?m.a_yes:m.b_yes),theyAnswered:!!(mine?m.b_yes:m.a_yes),feedback:said,checkin:!!m.checkin_at,phone:m.meet_at?'+'+m.o_phone:null,place:m.meet_at?MEET:null,ended:!!m.ended_at,unread:m.unread,
       ...(m.status==='proposed'&&m.proposed_at&&{daysLeft:Math.max(0,Math.ceil((new Date(m.proposed_at).getTime()+PROPOSAL_DAYS*DAY-Date.now())/DAY))}),
-      ...(m.connected_at&&(()=>{const days=Math.max(0,Math.floor((Date.now()-new Date(m.connected_at))/DAY));return{sent:m.sent_mine,got:m.sent_theirs,open:!!m.meet_at||(m.sent_mine>=G.msgs&&m.sent_theirs>=G.msgs)}})())};
+      ...(m.connected_at&&(()=>{const days=Math.max(0,Math.floor((Date.now()-new Date(m.connected_at))/DAY));return{sent:m.sent_mine,got:m.sent_theirs,days,open:!!m.meet_at||(days>=G.days&&m.sent_mine>=G.msgs&&m.sent_theirs>=G.msgs)}})())};
     if(!current&&!m.ended_at&&['proposed','connected'].includes(m.status))current=x;
     if(!last&&m.connected_at)last=x;
     if(m.connected_at&&(!m.ended_at||m.meet_at))chats.push(x);
