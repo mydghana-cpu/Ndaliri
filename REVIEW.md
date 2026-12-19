@@ -1104,3 +1104,12 @@ Not checked: a real phone; dark mode of the new dialog; the real server.
 ## Round 39: step 2b decided, welcome spacing redone
 - Step 2b (meeting planner): owner chose the recommendation. One fixed public place, day and time agreed in the chat. Nothing built, nothing stored.
 - Welcome: one even column. The same gap (`--wg`, grows with the screen height) sits between the headline, steps, About and the buttons; free space is shared evenly; the picture grows with the screen; About no longer carries 48px of padding above and below; visitors no longer get the tab-bar space under the page. Fits without scrolling at 667, 740 and 812px high.
+
+## Round 40: interview wording review
+Read every line a member sees from sign-up to the finished profile (code step, "Nearly there" form, photo step, the interview, the AI's instructions, error lines). The wording was already plain English and short, so little changed:
+- "Write my profile now" is now "Finish and write my profile" (it is on the screen from the first question, so it should say it ends the interview).
+- The interviewer's instructions now ask it to keep each question to about 20 words and, after the first message, to start with a few kind words about the last answer before the next question (so it feels like a conversation, not a form). Not tested with the live AI: please read a real interview and tell me if the tone is right.
+- The coach screen (`public/coach.js`) still used the browser's own pop-ups (confirm and alert): now the in-page `ask()` dialog and the toast.
+- Found a mistake of mine from round 31: the script that measures the header height was written inside the coach.js script tag, so it never ran (the welcome only worked because 64px is the default). It now has its own tag and runs (header measured at 61px).
+- Left as they are: the staff page (`admin.html`) still uses browser pop-ups; it is for your team only.
+- Not changed, for you to judge: "Age (22 to 45)" shows the limits in the label; the line "Members see your answers on your card" appears before the two quick questions.

@@ -62,10 +62,10 @@ function summary(body,sm){
   const items=(sm&&sm.items)||{};
   Object.keys(items).forEach(k=>{
     const r=el("label","cs"),i=el("input");i.type="checkbox";i.checked=!!items[k].share;
-    i.onchange=async()=>{try{await api("/api/coach/share",{key:k,share:i.checked})}catch(x){i.checked=!i.checked;alert(x.message)}};
+    i.onchange=async()=>{try{await api("/api/coach/share",{key:k,share:i.checked})}catch(x){i.checked=!i.checked;toast(x.message)}};
     const t=el("span");t.append(el("b",null,LABEL[k]||k),el("span",null,items[k].text),el("small",null,"Let a chat partner's coach use this"));r.append(i,t);body.append(r)});
   body.append(el("p","muted","In any chat, open the menu and choose AI coach to compare answers. Premium members can also let the coach read their chat."));
-  const b=btn("Start again","alt",async()=>{if(!confirm("Delete this summary and do the interview again?"))return;try{await api("/api/coach/reset",{});coach()}catch(x){alert(x.message)}});body.append(b);
+  const b=btn("Start again","alt",async()=>{if(!await ask("Delete this summary and do the interview again?","Delete and start again"))return;try{await api("/api/coach/reset",{});coach()}catch(x){toast(x.message)}});body.append(b);
 }
 function interview(body,tr){
   body.classList.add("cbody");const log=el("div","coachlog"),row=el("div","coachrow"),inp=el("input"),go=btn("Send","",()=>send()),fin=btn("Finish now","alt",()=>send(true)),err=el("p","err");
@@ -108,15 +108,15 @@ async function chatCoach(m){
     body.textContent="";
     if(c.chatCoach){
       body.append(el("p",null,n.coach.mine?(n.coach.okTheirs?"Your AI coach is on. It reads new messages in this chat, sent after you both agreed, and writes private notes for you (about 8 messages, or a day with a few), then again as the chat grows. "+m.name+" agreed.":"Your AI coach is waiting for "+m.name+" to agree. It reads nothing until they do."):"Ask for an AI coach to get private notes about this chat: what you share, and good questions to ask. It reads the chat only if both of you agree, so "+m.name+" is asked in the chat. The coach never gives scores."));
-      body.append(btn(n.coach.mine?"Turn off my AI coach":"Ask for an AI coach",n.coach.mine?"alt":"",async()=>{try{await api("/api/coach/chat",{id:m.id,on:!n.coach.mine});draw()}catch(x){alert(x.message)}}))}
+      body.append(btn(n.coach.mine?"Turn off my AI coach":"Ask for an AI coach",n.coach.mine?"alt":"",async()=>{try{await api("/api/coach/chat",{id:m.id,on:!n.coach.mine});draw()}catch(x){toast(x.message)}}))}
     else body.append(el("p",null,"The AI coach that reads a chat is part of Premium."),btn("See plans","alt",()=>{d.close();plans()}));
     // agreement: anyone can give or withdraw it, whatever their plan. Reading needs both people to agree.
     if(n.coach.theirs||n.coach.mine||n.coach.okMine){
       body.append(el("hr"),el("p",null,n.coach.okMine?"You agree that an AI coach may read new messages in this chat. You can stop agreeing at any time, and reading stops straight away.":n.coach.theirs?m.name+" would like an AI coach on this chat. It reads nothing unless you agree, and only messages sent after you agree.":"You have not agreed to an AI coach reading this chat."));
-      if(n.coach.okMine||n.coach.theirs)body.append(btn(n.coach.okMine?"Stop agreeing":"I agree","alt",async()=>{try{await api("/api/coach/agree",{id:m.id,agree:!n.coach.okMine});draw()}catch(x){alert(x.message)}}))}
+      if(n.coach.okMine||n.coach.theirs)body.append(btn(n.coach.okMine?"Stop agreeing":"I agree","alt",async()=>{try{await api("/api/coach/agree",{id:m.id,agree:!n.coach.okMine});draw()}catch(x){toast(x.message)}}))}
     if(c.interview){
       body.append(el("hr"));body.append(el("p",null,c.status==="done"?"Compare your answers with what "+m.name+" chose to share. Only the answers, not your chat.":"Finish your private AI interview (menu, AI coach) to compare answers."));
-      if(c.status==="done")body.append(btn("Compare our answers","alt",async()=>{try{const r=await api("/api/coach/compare",{id:m.id});if(r.empty)alert(r.message);draw()}catch(x){alert(x.message)}}))}
+      if(c.status==="done")body.append(btn("Compare our answers","alt",async()=>{try{const r=await api("/api/coach/compare",{id:m.id});if(r.empty)toast(r.message);draw()}catch(x){toast(x.message)}}))}
     const box=el("div","notes");
     if(n.notes.length){body.append(el("hr"),el("h4",null,"Your notes"));
       n.notes.forEach(x=>{const b=x.body,w=el("div","note");w.append(el("small","muted",(x.kind==="compare"?"Comparing answers, ":"From your chat, ")+date(x.at)));

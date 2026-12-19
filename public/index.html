@@ -527,7 +527,7 @@ input,select,textarea,.filter button,.lspeed{border-color:var(--edge)}
 <div id="log" aria-live="polite"></div>
 <div id="chips" class="chips"></div>
 <div class="send"><input id="msg" aria-label="Your answer" autocomplete="off"><button class="ic" id="mic" type="button" aria-label="Speak your answer" aria-pressed="false" hidden><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="btn" id="go" type="button">Send</button></div>
-<button class="btn alt" id="fin" type="button">Write my profile now</button>
+<button class="btn alt" id="fin" type="button">Finish and write my profile</button>
 <p class="err" id="e2" role="alert"></p>
 <button class="btn alt" id="retry" type="button" hidden>Try again</button>
 </div>
@@ -1382,7 +1382,8 @@ $("#so").onclick=async()=>{await api("/api/logout");try{localStorage.removeItem(
  new MutationObserver(()=>{const on=!!ch.querySelector(".wa");behind().forEach(e=>{if(e)e.inert=on});dockPaint()}).observe(ch,{childList:true})}
 </script>
 <script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}))</script>
-<script src="/install.js" defer></script><script src="/coach.js" defer>{const h=document.querySelector("header.top"),setH=()=>{if(h)document.documentElement.style.setProperty("--hdrh",Math.round(h.getBoundingClientRect().height)+"px")};setH();addEventListener("resize",setH);addEventListener("load",setH)} // R31b: the welcome is exactly as tall as the room under the header
+<script src="/install.js" defer></script><script src="/coach.js" defer></script>
+<script>{const h=document.querySelector("header.top"),setH=()=>{if(h)document.documentElement.style.setProperty("--hdrh",Math.round(h.getBoundingClientRect().height)+"px")};setH();addEventListener("resize",setH);addEventListener("load",setH)} // R31b: the welcome is exactly as tall as the room under the header
 </script>
 </body>
 </html>

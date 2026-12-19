@@ -77,3 +77,13 @@ test('welcome spacing: one even column, one shared gap, no leftover tab-bar spac
   assert.match(html,/\.wel \.about\{margin:auto auto 0;padding:0\}/);
   assert.match(html,/body:not\(\.in\):not\(\.gp\) #home\{padding-bottom:6px\}/);
 });
+test('interview wording and the coach screen: no browser pop-ups, finish button says what it does, interviewer reacts then asks briefly',()=>{
+  const coach=fs.readFileSync(path.join(__dirname,'..','..','public/coach.js'),'utf8');
+  const prof=fs.readFileSync(path.join(__dirname,'..','..','routes/profiles.js'),'utf8');
+  assert.doesNotMatch(coach,/confirm\(|alert\(/);
+  assert.match(coach,/await ask\("Delete this summary and do the interview again\?"/);
+  assert.match(html,/id="fin" type="button">Finish and write my profile<\/button>/);
+  assert.match(prof,/in no more than about 20 words\. After the first message, begin each reply with a few kind words about what they just said/);
+  assert.match(html,/<script src="\/coach\.js" defer><\/script>/); // the header-height script has its own tag
+  assert.match(html,/<script>\{const h=document\.querySelector\("header\.top"\)/);
+});
