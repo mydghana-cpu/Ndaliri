@@ -34,7 +34,7 @@ test('the checklist button on Me still lands on the choices',()=>{
 test('Help and Contact us: no wrong fee line while the real one loads; a phone bottom sheet that scrolls; message box lifted above the keyboard',()=>{
   assert.match(html,/\$\("#hfee strong"\)\.textContent="";\$\("#hnote"\)\.value=""/);
   assert.match(html,/catch\(e\)\{\$\("#hfee strong"\)\.textContent="This is a paid service\./);
-  assert.match(html,/#help,#rep\{width:100%;max-width:none;margin:auto 0 0;border-radius:20px 20px 0 0;max-height:calc\(100dvh - 24px\)/);
+  assert.match(html,/#help,#rep,#ask\{width:100%;max-width:none;margin:auto 0 0;border-radius:20px 20px 0 0;max-height:calc\(100dvh - 24px\)/);
   assert.match(html,/\$\("#hnote"\)\.addEventListener\("focus"/);
 });
 test('the interview on a phone: the conversation fills the room and the answer box stays above the keyboard',()=>{
@@ -62,4 +62,12 @@ test('visitors still reach Privacy, Safety and Terms: the last group is not memb
   assert.match(menu,/<button type="button" class="msec" id="mh3"/);
   const g3=menu.slice(menu.indexOf('id="mg3"'));
   for(const n of ['n0','n1','n2'])assert.match(g3,new RegExp('<button type="button" class="mi" data-note="'+n+'"'));
+});
+test('Today: the in-page "are you sure?" replaces every browser pop-up, with Cancel focused first',()=>{
+  assert.doesNotMatch(html,/[^a-zA-Z.]confirm\(/);
+  assert.match(html,/function ask\(text,yes\)/);
+  assert.match(html,/d\.showModal\(\);\$\("#askno"\)\.focus\(\)/);
+  assert.match(html,/<dialog id="ask" aria-labelledby="askt">/);
+  assert.match(html,/Change my mind/);
+  assert.match(html,/body\.has-dock \.fcard2 \.actions\{padding-right:58px\}/);
 });

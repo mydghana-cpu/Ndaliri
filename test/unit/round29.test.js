@@ -71,7 +71,7 @@ test('R29-d: Today shows a compact row after you said yes and after both said ye
   assert.match(html,/c\.classList\.add\("mini"\);if\(yesMoment\(m\)\)c\.classList\.add\("cele"\);make\(c,"p","You both said yes","kicker"\)/);
   assert.match(html,/const openChat=to=>button\(to,"Open chat","btn",async\(\)=>\{dockOpen\(m\.id\)\}\)/);
   assert.match(html,/button\(c,"Reply to "\+replyTo\.name,"btn",async\(\)=>\{dockOpen\(replyTo\.id\)\}\)/);
-  assert.match(html,/make\(b,"a","Browse people","btn alt"\)\.href="#home"/);
+  assert.match(html,/make\(b,"a","Browse profiles","btn alt"\)\.href="#home"/);
 });
 test('the owner decisions are written in the plan for later chats',()=>{
   for(const k of ['R29-a','R29-b','R29-c','R29-d'])assert.ok(plan.includes('**'+k+'.'),k);

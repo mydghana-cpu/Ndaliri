@@ -1089,3 +1089,14 @@ Not covered: a screen reader on a real phone (VoiceOver, TalkBack), the real ser
 - The three menu groups (Explore, Matching and help, Account and safety) are buttons (`aria-expanded`, `aria-controls`); their items sit in a hidden group until tapped. The menu starts with all groups closed every time it opens. Sign out stays visible at the bottom.
 - Fixed a mistake from round 34: the last group was members-only, so visitors lost Privacy, Safety and Terms. It is now shown to everyone (its member-only items stay member-only).
 - Checked in Chromium (visitor and member): open/close, keyboard Enter, reopens closed, Contact us still opens from inside a group, axe 0 violations.
+
+## Round 37: match screen review (Today) and welcome fit
+Looked at every Today state in Chromium on a 375px phone (no match yet, proposal, you said yes, both said yes, meeting and check-in), light mode, with a chat waiting.
+Fixed:
+- The browser's own "are you sure?" pop-ups (8 of them: new match, end match, end chat, block, share number, pause profile, remove photo, save a copy) are now one in-page dialog (`ask()` and `#ask`), a bottom sheet on phones. Cancel has focus first; Escape cancels.
+- The floating chat heads covered the right edge of the Yes / No buttons: answer buttons now keep a 58px gutter while a chat head is showing (phone only).
+- After you said yes the button read "No thanks"; it now reads "Change my mind".
+- "Browse people" on Today is now "Browse profiles", as everywhere else.
+- Welcome: shorter picture, smaller headline, tighter steps and About so About, Browse profiles and Sign in fit the first screen (checked at 667, 740 and 812px high; about 9px of scroll on the smallest).
+Noted, not changed (owner's call): the safety line above the progress bar takes three lines on every visit; the "account paused" text on Today contains a personal email address written in the code (better to use "Contact us" or a setting).
+Not checked: a real phone; dark mode of the new dialog; the real server.

@@ -159,7 +159,8 @@ select.selhid{width:1px!important;height:1px!important;min-height:0!important;pa
 .choice button{min-height:44px;padding:8px 14px;border-radius:22px;border:1.5px solid var(--edge);background:var(--surface);color:var(--text);font:inherit;font-size:.95rem;line-height:1.25;text-align:left;cursor:pointer;max-width:100%}
 .choice button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:700}
 .choice button:disabled{opacity:.45;cursor:not-allowed}.choice button:focus-visible{outline:3px solid var(--text);outline-offset:2px}
-@media (max-width:759px){#help,#rep{width:100%;max-width:none;margin:auto 0 0;border-radius:20px 20px 0 0;max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+#ask{width:min(420px,92vw);border-radius:20px;padding:20px}#ask p{margin:0 0 16px;font-size:1.05rem;line-height:1.4}#ask .actions{display:flex;gap:10px;flex-wrap:wrap}#ask .actions .btn{flex:1 1 120px;min-height:48px}
+@media (max-width:759px){#help,#rep,#ask{width:100%;max-width:none;margin:auto 0 0;border-radius:20px 20px 0 0;max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 #help .actions .btn,#rep .actions .btn{flex:1 1 auto;min-height:48px}#help textarea,#rep textarea{font-size:1rem}#hcontact .actions{flex-wrap:wrap}}
 /* R31-e: the interview on a phone: the conversation fills the room, the answer box stays at the bottom, above the keyboard */
 @media (max-width:759px){body.q #chat:not([hidden]){display:flex;flex-direction:column;min-height:calc(var(--vvh,100dvh) - var(--hdrh,64px) - 24px)}
@@ -168,9 +169,14 @@ body.q #chat .send{position:sticky;bottom:0;background:var(--bg);padding:8px 0 c
 html.kbopen body.q #chat .send{padding-bottom:8px}}
 @media (forced-colors:active){.choice button[aria-pressed="true"]{border:3px solid CanvasText}}
 /* round 31b: the welcome fills the screen: picture and headline on top, the steps, About and the two buttons spread down the page */
-body:not(.in):not(.gp) #home{display:flex;flex-direction:column;min-height:calc(100dvh - var(--hdrh,64px) - 16px)}
-body:not(.in):not(.gp) .wel{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:14px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));text-align:center}
-body:not(.in):not(.gp) .wel .about{margin:auto}
+body:not(.in):not(.gp) #home{display:flex;flex-direction:column;min-height:calc(100dvh - var(--hdrh,64px) - 30px)}
+body:not(.in):not(.gp) .wel{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:14px;padding-bottom:calc(2px + env(safe-area-inset-bottom,0px));text-align:center}
+body:not(.in):not(.gp) .wel .about{margin:0}body:not(.in):not(.gp) .wel{gap:8px}
+/* round 37: everything on the welcome fits the first screen: a shorter picture, a smaller headline, tighter steps and About */
+body:not(.in):not(.gp) #welcome img{width:auto;max-width:min(100%,320px);max-height:clamp(100px,21dvh,230px);margin-top:4px}
+body:not(.in):not(.gp) #welcome h2{font-size:clamp(1.4rem,6vw,1.9rem);margin:2px auto 4px}
+body:not(.in):not(.gp) .wel .steps{margin:0}body:not(.in):not(.gp) .wel .steps li{padding:8px 6px;gap:4px;font-size:.85rem}
+body:not(.in):not(.gp) .wel .about h2{font-size:1.05rem;margin:0 0 4px}body:not(.in):not(.gp) .wel .about p{font-size:.95rem;line-height:1.4;margin:0}
 body:not(.in):not(.gp) .wel #browse{margin:0}body:not(.in):not(.gp) .wel #siguest{margin:0}
 /* round 31: a visitor sees the welcome first; the people list is its own page (#people) */
 body:not(.in):not(.gp) #home>h2.sr,body:not(.in):not(.gp) #filter,body:not(.in):not(.gp) #plive,body:not(.in):not(.gp) #plist{display:none}
@@ -214,6 +220,8 @@ body.dk-full #dheads{display:none}
 }
 @media (forced-colors:active){.dhead,.dp,.dpb{border:2px solid CanvasText}}
 @media print{#dock{display:none!important}}
+/* R37: on a phone the chat heads float at the bottom right; keep them off the answer buttons */
+@media (max-width:759px){body.has-dock .fcard2 .actions{padding-right:58px}}
 /* R29-d: compact rows on Today (answered a proposal, or both said yes) */
 .fcard2.mini{padding:12px 14px}.mini .kicker{margin:0 0 6px}.mini .mrow{display:flex;align-items:center;gap:12px}.mini .mtext{flex:1;min-width:0}
 .mini .mtext strong{display:block}.mini .mtext small{display:block;color:var(--muted);line-height:1.3;font-size:.9rem}.mini .mrow>.btn{flex:none;min-height:44px;padding:0 16px;margin:0}
@@ -574,6 +582,7 @@ input,select,textarea,.filter button,.lspeed{border-color:var(--edge)}
 <div id="idpick"></div><p id="idmsg" role="status"></p><button type="button" class="btn" id="idsend" disabled>Send for checking</button></dialog>
 <dialog id="person" aria-label="Profile"></dialog>
 <dialog id="mqd" aria-labelledby="mqt"><div class="mhead"><b id="mqt">Two quick questions</b><button type="button" class="ic" data-close aria-label="Close">&times;</button></div><p class="muted" style="margin:0 0 12px">Members see your answers on your card. We use them to match you.</p><div id="mqbox"></div><p class="err" id="mqerr" role="alert"></p><button type="button" class="btn block" id="mqsave">Save</button></dialog>
+<dialog id="ask" aria-labelledby="askt"><p id="askt"></p><div class="actions"><button type="button" class="btn alt" id="askno">Cancel</button><button type="button" class="btn" id="askyes">OK</button></div></dialog>
 <dialog id="help" aria-labelledby="htitle"><button type="button" class="ic" data-close aria-label="Close">&times;</button>
 <h3 id="htitle"></h3><p id="htext"></p><p id="hfee"><strong></strong></p>
 <label for="hnote">Anything we should know? (optional)</label><textarea id="hnote" rows="3" maxlength="500"></textarea>
@@ -731,13 +740,13 @@ function chatView(box,m,opt){
  const sync=()=>{op.hidden=talked||typing};inp.addEventListener("focus",()=>{typing=true;sync()});inp.addEventListener("blur",()=>{typing=false;sync()});
  const leave=async()=>{dead=true;stopSpeech();if(opt.dock){opt.draft.v="";opt.close()}else location.hash="#chats";await loadMatch()};
  const lk=(t,f)=>{const b=document.createElement("button");b.type="button";b.className="mi";b.textContent=t;b.onclick=()=>{shut();f()};menu.append(b);return b};
- const shr=lk("Share my number",async()=>{if(!confirm("Share your phone number with "+m.name+"?"))return;try{await api("/api/talk/number",{id:m.id});await poll()}catch(x){err.textContent=x.message}});
+ const shr=lk("Share my number",async()=>{if(!await ask("Share your phone number with "+m.name+"?","Share my number"))return;try{await api("/api/talk/number",{id:m.id});await poll()}catch(x){err.textContent=x.message}});
  lk("Swap photos",async()=>{try{sessionStorage.removeItem("nd_later_"+m.id)}catch(e){}q(".pbar").dataset.state="";await poll()});
  const hide=lk("Hide my photo",async()=>{try{await api("/api/talk/photo",{id:m.id,show:false});await poll()}catch(x){err.textContent=x.message}});hide.hidden=true;
  lk("AI coach",()=>window.ndChatCoach&&ndChatCoach(m));
  lk("Arrange our meeting",()=>openHelp("meet",m));
- lk("End chat",async()=>{if(!confirm("End this chat for good? Neither of you can send more messages."))return;try{await api("/api/match/feedback",{id:m.id,result:"not_for_me"});await leave()}catch(x){err.textContent=x.message}});
- lk("Block",async()=>{if(!confirm("Block "+m.name+"? The chat ends and you will not see each other again. They are not told."))return;try{await api("/api/talk/block",{id:m.id});await leave()}catch(x){err.textContent=x.message}});
+ lk("End chat",async()=>{if(!await ask("End this chat for good? Neither of you can send more messages.","End chat"))return;try{await api("/api/match/feedback",{id:m.id,result:"not_for_me"});await leave()}catch(x){err.textContent=x.message}});
+ lk("Block",async()=>{if(!await ask("Block "+m.name+"? The chat ends and you will not see each other again. They are not told.","Block"))return;try{await api("/api/talk/block",{id:m.id});await leave()}catch(x){err.textContent=x.message}});
  lk("Report",()=>askReport("What happened? Our team will read it and decide what to do.",async b=>{await api("/api/match/report",{id:m.id,...b});await leave()}));
  if(m.phone){shr.hidden=true;const a=document.createElement("a");a.className="meet";a.href="tel:"+m.phone;a.textContent="Call";a.setAttribute("aria-label","Call "+m.phone);meet.after(a);meet.hidden=true}
  meet.onclick=()=>askSafe(async()=>{sending(meet,true);try{await api("/api/talk/meet",{id:m.id});sending(meet,false);meet.disabled=true;await poll()}catch(x){err.textContent=x.message;sending(meet,false)}});
@@ -1018,14 +1027,14 @@ async function loadMatch0(){try{const r=await fetch("/api/match");if(!r.ok)retur
  // R7: the "both said yes" moment, once per match on this device: a toast with Open chat, and a small pop on the row. Compact on purpose (R29-d).
  const yesMoment=p=>{let seen=true;try{seen=localStorage.getItem("nd_yes_"+p.id)==="1";if(!seen)localStorage.setItem("nd_yes_"+p.id,"1")}catch(e){}
   if(seen)return false;toast("You and "+p.name+" both said yes.",{label:"Open chat",run:()=>dockOpen(p.id)});return true};
- const browse=t=>{if(!d.written)return;/* nothing to browse with until the profile is written */const b=make(box,"div","","morebrowse");make(b,"p",t,"muted");make(b,"a","Browse people","btn alt").href="#home"};
+ const browse=t=>{if(!d.written)return;/* nothing to browse with until the profile is written */const b=make(box,"div","","morebrowse");make(b,"p",t,"muted");make(b,"a","Browse profiles","btn alt").href="#home"};
  const openChat=to=>button(to,"Open chat","btn",async()=>{dockOpen(m.id)}); // R29-d: opens as a small chat-head panel, not a full screen
- const someoneNew=(to,cls)=>button(to,"Meet someone new",cls||"btn alt",async()=>{if(!confirm("Look for a new match? This chat stays in Chats."))return;await api("/api/match/next",{id:m.id});await loadMatch()});
+ const someoneNew=(to,cls)=>button(to,"Meet someone new",cls||"btn alt",async()=>{if(!await ask("Look for a new match? This chat stays in Chats.","Meet someone new"))return;await api("/api/match/next",{id:m.id});await loadMatch()});
  if(replyTo&&!askOpen&&!(m&&replyTo.id===m.id)){const c=card();c.classList.add("today");make(c,"p","Your turn","kicker");make(c,"h3",replyTo.name+" wrote to you");make(c,"p",replyTo.preview.body,"muted pv");button(c,"Reply to "+replyTo.name,"btn",async()=>{dockOpen(replyTo.id)})}
  if(!m){const c=card();make(c,"p",d.flagged?"Your account is paused. Use \"Contact us\" in the menu, or email harrunalansah@gmail.com.":!d.written?"Finish your profile to start.":d.matching?"We are looking for your match. This can take a few days. We will text you.":last&&last.feedback==="going_well"?"Glad it is going well. New matches are paused.":"Matching is off. Turn it on in the menu.");
   if(d.written){const a=make(c,"a","Browse profiles","btn");a.href="#home"}}
  else if(m.status==="proposed"&&m.answered){const c=card();c.classList.add("mini");make(c,"p","Your match","kicker");mrow(c,m,"You said yes. We are waiting for their answer. We will text you.");if(m.daysLeft!=null)chip(c,leftTxt(m.daysLeft,true),m.daysLeft<=2);
-  if(held)pending(c);else{const w=row(c);answer(w,"\u2715 No thanks","btn alt","/api/match/answer",{yes:false})}browse("While you wait, you can look at more people.")}
+  if(held)pending(c);else{const w=row(c);answer(w,"\u2715 Change my mind","btn alt","/api/match/answer",{yes:false})}browse("While you wait, you can look at more people.")}
  else if(m.status==="proposed"){const c=card();make(c,"p","Your match","kicker");if(m.daysLeft!=null)chip(c,leftTxt(m.daysLeft),m.daysLeft<=2);head(c,m,false);
   if(m.common){make(c,"p","What you have in common","kicker");make(c,"p",m.common)}bioToggle(c,m.name,m.bio);
   if(!held)make(c,"p",m.answered?"You said yes. Waiting for their answer.":(m.theyAnswered?"They said yes. ":"")+"Say yes to chat here.","muted");
@@ -1034,7 +1043,7 @@ async function loadMatch0(){try{const r=await fetch("/api/match");if(!r.ok)retur
   if(met)make(c,"p","Thank you for telling us.");
   else if(m.checkin){make(c,"p","Have you met yet?","kicker");const t=make(c,"div","","tiles");
    [["going_well","heart","Going well","Pauses new matches"],["not_for_me","cross","Not for me","Ends this match"],["not_met","clock","Haven't met","We wait"]].forEach(([result,icon,label,sub])=>{
-    const b=button(t,"","tile",async()=>{if(result==="not_for_me"&&!confirm("End this match?"))return;await api("/api/match/feedback",{id:m.id,result});await loadMatch()});
+    const b=button(t,"","tile",async()=>{if(result==="not_for_me"&&!await ask("End this match?","End match"))return;await api("/api/match/feedback",{id:m.id,result});await loadMatch()});
     b.innerHTML=svg[icon];make(b,"strong",label);make(b,"small",sub)})}
   const w=row(c);openChat(w);someoneNew(w);problem(c)}
  else{const c=card();c.classList.add("mini");if(yesMoment(m))c.classList.add("cele");make(c,"p","You both said yes","kicker");const r=mrow(c,m,"Your chat is open.");openChat(r);yourTurn(c);someoneNew(make(c,"div","","mfoot"),"more small");browse("You can keep looking at people while you chat.")}
@@ -1058,7 +1067,7 @@ async function loadMeta(){try{const u=await (await fetch("/api/me")).json();paus
  $("#dlnote").textContent=(u.exported_at?"You last downloaded your data on "+new Date(u.exported_at).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})+". ":"You have not downloaded your data yet. ")+"Deleting your account removes your profile, photo and chats for good.";
  $("#privrem").hidden=!u.remind}catch(e){}}
 function showPause(){$("#pausebtn").textContent=paused?"Resume my profile":"Pause my profile";$("#auto").disabled=paused;$("#pub").disabled=paused}
-$("#pausebtn").onclick=async()=>{if(!paused&&!confirm("Pause your profile? You will be hidden and get no new matches. Your open chats stay. You can resume any time."))return;try{const r=await api("/api/pause",{on:!paused});paused=!!r.paused;pubFlag=!!r.public;$("#pub").checked=pubFlag;setAuto(r.matching);showPause();alert(paused?"Your profile is paused.":"Welcome back. Your profile is live again.");loadMatch()}catch(x){alert(x.message)}};
+$("#pausebtn").onclick=async()=>{if(!paused&&!await ask("Pause your profile? You will be hidden and get no new matches. Your open chats stay. You can resume any time.","Pause my profile"))return;try{const r=await api("/api/pause",{on:!paused});paused=!!r.paused;pubFlag=!!r.public;$("#pub").checked=pubFlag;setAuto(r.matching);showPause();alert(paused?"Your profile is paused.":"Welcome back. Your profile is live again.");loadMatch()}catch(x){alert(x.message)}};
 $("#nextstep").addEventListener("click",e=>{if(e.target.closest("a"))$("#nextstep").hidden=true});
 $("#privok").onclick=async()=>{try{await api("/api/privacy/ack",{})}catch(e){}$("#privrem").hidden=true};
 $("#privread").onclick=()=>{location.hash="#notices"};
@@ -1151,6 +1160,10 @@ $("#spwgo").onclick=async()=>{$("#e4").textContent="";$("#spwgo").disabled=true;
 $("#spw").addEventListener("keydown",e=>{if(e.key==="Enter")$("#spwgo").click()});
 $("#sc").onclick=async()=>{$("#e4").textContent="";try{await api("/api/otp",{phone:$("#sp").value});$("#sv2").hidden=false;$("#spwbox").hidden=true;$("#scode").focus()}catch(x){$("#e4").textContent=x.message}};
 $("#sv").onclick=async()=>{$("#e4").textContent="";try{const r=await api("/api/login",{phone:$("#sp").value,code:$("#scode").value,password:$("#snp").value,remember:true});try{localStorage.removeItem("nd_hist");localStorage.removeItem("nd_hist_done")}catch(e){}needGender(r.gender);setAuto(r.matching);bio=r.bio||"";pubFlag=!!r.public;if(bio)show(r.name,r.age);else chat()}catch(x){$("#e4").textContent=x.message}};
+// R37: an in-page "are you sure?" (the browser's own pop-up looks foreign, can be blocked, and cannot be styled). Resolves true or false; Escape or Cancel is false, and Cancel has focus first.
+function ask(text,yes){return new Promise(res=>{const d=$("#ask");$("#askt").textContent=text;$("#askyes").textContent=yes||"OK";let v=false;
+ const done=r=>{v=r;d.close()};$("#askyes").onclick=()=>done(true);$("#askno").onclick=()=>done(false);
+ d.addEventListener("close",()=>res(v),{once:true});d.showModal();$("#askno").focus()})}
 function openNote(id){["n0","n1","n2"].forEach(n=>$("#"+n).open=n===id);if($("#menu").open)$("#menu").close();if(!$("#notices").open)$("#notices").showModal()}
 document.querySelectorAll("[data-note]").forEach(b=>b.onclick=()=>openNote(b.dataset.note));
 document.querySelector('a[href="#notices"]').addEventListener("click",e=>{e.preventDefault();openNote("n0")});
@@ -1270,7 +1283,7 @@ function photoStep(){interviewing=true;tab="start";signedIn();$("#otp").hidden=t
 function myPhoto(){const box=$("#setphoto");box.textContent="";const img=new Image();img.alt="Your photo";img.className="thumb";
  const act=document.createElement("div");act.className="actions";
  const draw=has=>{act.textContent="";picker(act,has?"Change photo":"Add photo",async()=>myPhoto());
-  if(has){const r=document.createElement("button");r.type="button";r.className="btn alt";r.textContent="Remove";r.onclick=async()=>{if(!confirm("Remove your photo?"))return;await api("/api/photo/remove",{});myPhoto()};act.append(r)}};
+  if(has){const r=document.createElement("button");r.type="button";r.className="btn alt";r.textContent="Remove";r.onclick=async()=>{if(!await ask("Remove your photo?","Remove photo"))return;await api("/api/photo/remove",{});myPhoto()};act.append(r)}};
  img.onload=()=>{box.prepend(img);draw(true);MEPHOTO=true;ringPaint()};img.onerror=()=>{draw(false);MEPHOTO=false;ringPaint()};box.append(act);img.src="/api/photo/mine?"+Date.now()}
 // shown as a background picture, so there is no "save image" menu to long-press
 let vtimer=null;
@@ -1286,7 +1299,7 @@ addEventListener("blur",hidePhoto);document.addEventListener("visibilitychange",
 $("#viewer").addEventListener("close",()=>{$("#viewer .shot").style.backgroundImage=""});
 // the chat shows the photo clean; a copy saved to the device is stamped with the saver's name
 let viewChat=0;
-async function savePhoto(){if(!viewChat)return;if(!confirm("Save a copy to your device? It will carry your name. Sharing it can get your account paused."))return;
+async function savePhoto(){if(!viewChat)return;if(!await ask("Save a copy to your device? It will carry your name. Sharing it can get your account paused.","Save a copy"))return;
  try{const r=await fetch("/api/talk/photo?id="+viewChat+"&save=1",{headers:{"x-nd-view":"1"},cache:"no-store"});if(!r.ok)throw 0;const b=await r.blob(),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="ndaliri-photo.jpg";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}catch(e){alert("The photo could not be saved. Try again.")}}
 $("#savephoto").onclick=savePhoto;
 document.addEventListener("contextmenu",e=>{if(e.target.closest("#viewer,.seephoto,.ph")){e.preventDefault();if(e.target.closest("#viewer .shot")&&!$("#savephoto").hidden)savePhoto()}});
