@@ -1113,3 +1113,17 @@ Read every line a member sees from sign-up to the finished profile (code step, "
 - Found a mistake of mine from round 31: the script that measures the header height was written inside the coach.js script tag, so it never ran (the welcome only worked because 64px is the default). It now has its own tag and runs (header measured at 61px).
 - Left as they are: the staff page (`admin.html`) still uses browser pop-ups; it is for your team only.
 - Not changed, for you to judge: "Age (22 to 45)" shows the limits in the label; the line "Members see your answers on your card" appears before the two quick questions.
+
+## Rounds 31 to 40: which role did what (added at the owner's request)
+All work was done by one assistant working through these roles; none is a full re-audit except where stated.
+| Work | Role |
+|---|---|
+| Welcome page layout and spacing, chat dock rework (phone full screen, heads strip, keyboard, Back button), menu in 3 collapsible groups, Profile tap choices, match screen review, Help and Contact dialogs, in-page "are you sure?" dialog | UI and interaction designer (17) |
+| Accessibility review of the whole site (axe in Chromium, keyboard, 320px, 200% text, forced colours); six fixes | Accessibility specialist (10): a real re-audit |
+| Welcome, interview and button wording | Brand and copywriter (9) |
+| Interviewer instructions (short questions, react to the last answer) | AI and prompt engineer (14) |
+| Unit tests; pretend-server browser checks in `test/a11y/quick/` | QA and test engineer (13) |
+| Meeting planner decision (not built), removal of the Today activity numbers, profile views left undecided | Product manager (4) |
+| Small counts shown as "a few" (while the strip existed); no profile views because none are recorded | Data protection officer (3): a check only |
+| Delete my account moved away from the safety links; Privacy, Safety and Terms kept visible to visitors | Trust and safety lead (1): light |
+Not touched in these rounds: 2 security, 5 growth, 6 conversion, 7 UX research (needs real users, `UX-TEST.md`), 8 language, 11 backend, 12 performance, 15 payments, 16 operations.
