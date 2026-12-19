@@ -91,7 +91,7 @@ with sync_playwright() as p:
         print('[%s] today screen'%scheme)
         ok(pg.title().startswith('Today') and pg.inner_text('#vt')=='Today','Today: page title and heading say Today: '+pg.title())
         ok(pg.inner_text('.tabbar a[data-v=match] span')=='Today' and pg.evaluate("document.querySelector('.tabbar a[data-v=match]').getAttribute('aria-current')")=='page','Today: the tab says Today and is the current page')
-        ok(pg.locator('#match .bar li').count()==4,'Today: the progress bar is still there')
+        ok(pg.locator('#match .bar li').count()==5,'Today: the progress bar is still there')
         ok(pg.inner_text('#match .fcard2 .tchip')=='7 days left to answer','Today: a new proposal shows "7 days left to answer": '+pg.inner_text('#match .fcard2 .tchip'))
         ok(pg.locator('#match .fcard2.today').count()==0,'Today: with a proposal waiting there is no second "next action" card')
         ok('7 days to answer' not in pg.inner_text('#match') and 'up to 7 days' not in pg.inner_text('#match'),'Today: no fixed "7 days" text beside the live count')
@@ -125,6 +125,18 @@ with sync_playwright() as p:
         ok(chip.inner_text()=='1 day left for them to answer' and 'warn' in chip.get_attribute('class'),'Today: after you said yes, 1 day left is highlighted: '+chip.inner_text())
         ok('We are waiting for their answer. We will text you.' in pg.inner_text('#match'),'Today: waiting text has no fixed number of days')
         axe(pg,scheme+' Today, waiting for their answer')
+        # round 29, UI step 11: after yes the match is a small strip and the person can keep browsing
+        ok(pg.locator('#match .fcard2.strip').count()==1 and pg.locator('#match .fcard2.strip').bounding_box()['height']<240,'Step 11: after yes the match is a small strip, not a full card')
+        ok(pg.locator('#match a:has-text("Browse more people")').get_attribute('href')=='#home' and pg.locator('#match a:has-text("Browse more people")').bounding_box()['height']>=44,'Step 11: Browse more people is one big tap away')
+        ok(pg.locator('#match .fcard2.strip .sinit').get_attribute('aria-hidden')=='true','Step 11: the letter circle is hidden from screen readers (the name is read once)')
+        pg.screenshot(path='/tmp/step11-%s-waiting.png'%scheme)
+        def bothyes(d):
+            c=d['current']; c['status']='connected'; c['answered']=True; c['phone']=None; c.pop('daysLeft',None)
+        reload(bothyes)
+        ok(pg.locator('#match .fcard2.strip').count()==1 and 'You both said yes' in pg.inner_text('#match .fcard2.strip') and pg.locator('#match a:has-text("Browse more people")').count()==1,'Step 11: after both say yes it is a small strip with Open chat and Browse more people')
+        ok(pg.locator('#match .fcard2.strip').bounding_box()['height']<200,'Step 11: the both-yes strip is small: %d px'%pg.locator('#match .fcard2.strip').bounding_box()['height'])
+        axe(pg,scheme+' Today, both said yes')
+        pg.screenshot(path='/tmp/step11-%s-bothyes.png'%scheme)
         reload(lambda d:waiting(d,0)); ok(pg.locator('#match .fcard2 .tchip').first.inner_text()=='Closing soon','Today: 0 days left reads "Closing soon"')
         reload(lambda d:waiting(d,5)); chip=pg.locator('#match .fcard2 .tchip').first
         ok(chip.inner_text()=='5 days left for them to answer' and 'warn' not in chip.get_attribute('class'),'Today: 5 days left is not highlighted')

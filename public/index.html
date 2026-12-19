@@ -303,6 +303,7 @@ input,select,textarea,.filter button,.lspeed{border-color:var(--edge)}
 .ph.locked,.ph.veil{background:linear-gradient(135deg,#6B2BE0,#C2185B)}
 #vt{margin:0}#chats>h2{font:700 1.17rem/1.3 Figtree,system-ui,sans-serif;margin:1em 0}
 .tchip{display:inline-block;padding:3px 10px;border-radius:99px;font-size:.85rem;font-weight:600;background:var(--bg);color:var(--text);border:1.5px solid var(--line)}.tchip.warn{border-color:var(--pop)}.chiprow{margin:8px 0 0}
+.fcard2.strip{padding:12px 14px}.srow{display:flex;gap:12px;align-items:center;margin:0 0 10px}.sinit{flex:none;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;background:var(--bg);color:var(--text);border:2px solid var(--accent)}.stxt{min-width:0}.stxt strong,.stxt span{display:block;margin:0}.fcard2.strip .actions{margin-top:6px}
 .fcard2.today{border:2px solid var(--accent)}.fcard2.today h3{margin:4px 0}.fcard2.today .pv{margin:0 0 12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .rsteps{display:flex;gap:4px;margin:8px 0 6px}.rsteps i{flex:1;height:0;border-top:6px solid var(--line);border-radius:3px}.rsteps i.on{border-top-color:var(--accent)}
 .rstate{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}.rstate .tchip{font-size:.75rem;padding:1px 8px}.rstate .state{font-size:.8rem;color:var(--muted)}
@@ -826,14 +827,16 @@ async function loadMatch0(){try{const r=await fetch("/api/match");if(!r.ok)retur
  const answer=(to,label,cls,path,body)=>button(to,label,cls,async()=>{holdAnswer(m,body.yes)});
  const pending=c=>{make(c,"p",pend.yes?"Sending your yes\u2026 You can undo it for a few seconds.":"Sending your no\u2026 You can undo it for a few seconds.","muted");button(row(c),"Undo","btn alt undo",async()=>undoPend())};
  const held=!!(pend&&m&&pend.id===m.id);
+ const strip=(sub)=>{const c=make(box,"article","","fcard2 strip"),r=make(c,"div","","srow"),i=make(r,"span",(m.name||"?").charAt(0).toUpperCase(),"sinit"),t=make(r,"div","","stxt");i.setAttribute("aria-hidden","true");make(t,"strong",m.name+(m.age?", "+m.age:""));make(t,"span",sub,"muted");return c};
+ const browse=()=>{if(!d.written)return;const c=card();make(c,"p","While you wait","kicker");make(c,"p","Keep looking while you wait.");const a=make(c,"a","Browse more people","btn alt");a.href="#home"};
  const problem=c=>button(c,"Report a problem","more small muted",()=>report(m));
  const openChat=to=>button(to,"Open chat","btn",async()=>{location.hash="#chat-"+m.id});
  const someoneNew=to=>button(to,"Meet someone new","btn alt",async()=>{if(!confirm("Look for a new match? This chat stays in Chats."))return;await api("/api/match/next",{id:m.id});await loadMatch()});
  if(replyTo&&!askOpen&&!(m&&replyTo.id===m.id)){const c=card();c.classList.add("today");make(c,"p","Your turn","kicker");make(c,"h3",replyTo.name+" wrote to you");make(c,"p",replyTo.preview.body,"muted pv");button(c,"Reply to "+replyTo.name,"btn",async()=>{retChat=replyTo.id;location.hash="#chat-"+replyTo.id})}
  if(!m){const c=card();make(c,"p",d.flagged?"Your account is paused. Use \"Contact us\" in the menu, or email harrunalansah@gmail.com.":!d.written?"Finish your profile to start.":d.matching?"We are looking for your match. This can take a few days. We will text you.":last&&last.feedback==="going_well"?"Glad it is going well. New matches are paused.":"Matching is off. Turn it on in the menu.");
   if(d.written){const a=make(c,"a","Browse profiles","btn");a.href="#home"}}
- else if(m.status==="proposed"&&m.answered){const c=card();make(c,"p","Your match","kicker");if(m.daysLeft!=null)chip(c,leftTxt(m.daysLeft,true),m.daysLeft<=2);head(c,m,false);make(c,"p","You said yes. We are waiting for their answer. We will text you.","muted");
-  if(held)pending(c);else{const w=row(c);answer(w,"\u2715 No thanks","btn alt","/api/match/answer",{yes:false})}}
+ else if(m.status==="proposed"&&m.answered){const c=strip("You said yes. We are waiting for their answer. We will text you.");if(m.daysLeft!=null)chip(c,leftTxt(m.daysLeft,true),m.daysLeft<=2);
+  if(held)pending(c);else{const w=row(c);answer(w,"\u2715 No thanks","btn alt","/api/match/answer",{yes:false})}browse()}
  else if(m.status==="proposed"){const c=card();make(c,"p","Your match","kicker");if(m.daysLeft!=null)chip(c,leftTxt(m.daysLeft),m.daysLeft<=2);head(c,m,false);
   if(m.common){make(c,"p","What you have in common","kicker");make(c,"p",m.common)}bioToggle(c,m.name,m.bio);
   if(!held)make(c,"p",m.answered?"You said yes. Waiting for their answer.":(m.theyAnswered?"They said yes. ":"")+"Say yes to chat here.","muted");
@@ -845,7 +848,7 @@ async function loadMatch0(){try{const r=await fetch("/api/match");if(!r.ok)retur
     const b=button(t,"","tile",async()=>{if(result==="not_for_me"&&!confirm("End this match?"))return;await api("/api/match/feedback",{id:m.id,result});await loadMatch()});
     b.innerHTML=svg[icon];make(b,"strong",label);make(b,"small",sub)})}
   const w=row(c);openChat(w);someoneNew(w);problem(c)}
- else{const c=card();make(c,"p","You are chatting with","kicker");head(c,m,false);yourTurn(c);const w=row(c);openChat(w);someoneNew(w)}
+ else{const c=strip("You both said yes. Say hello.");yourTurn(c);const w=row(c);openChat(w);someoneNew(w);browse()}
  if(was){const e=[...box.querySelectorAll("button,a")].find(x=>x.textContent===was);if(e)e.focus()}
  chatList(chats,d.gate)
 }catch(e){}}
