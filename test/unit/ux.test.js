@@ -7,7 +7,7 @@ const index=read('public/index.html'),css=read('public/coach.css');
 
 describe('first use (UX, round 12)',()=>{
   test('a returning visitor has a words-only way to sign in, on the first page, with a big enough tap area',()=>{
-    assert.match(index,/<p class="muted guest" id="siguest">Already a member\? <a href="#signin">Sign in<\/a><\/p>/);
+    assert.match(index,/<p class="muted" id="siguest">Already a member\? <a href="#signin">Sign in<\/a><\/p>/);
     assert.match(css,/#siguest a\{display:inline-block;padding:12px 6px/)});
   test('the link target is one the page already routes to',()=>{
     assert.match(index,/x==="signin"&&!inn/)});

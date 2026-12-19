@@ -1052,3 +1052,9 @@ Written first into `UI-BUILD-PLAN.md` ("Owner decisions, round 29", R29-a to R29
 - **"You both said yes":** kept compact as the owner asked (R29-d). Once per match on this device: a toast "You and Name both said yes." with Open chat (opens the small panel), and a small pop on the Today row (off under reduced motion). If the browser blocks storage it does not repeat.
 - **Checked:** unit and database tests, and 546 browser checks (Chromium, light and dark at 375 px, axe included).
 - **Not checked:** a real phone; whether the toast is enough for the big moment (see `UX-TEST.md`); "once per match" is per device, so a second device shows it again.
+
+## Round 31: welcome page is about the site (R31-a, R31-b)
+- Removed the two welcome lines the owner disliked. Added an "About N'Daliri" block (who it is for, in two sentences) and one "Browse profiles" button.
+- Visitors now have a separate People page at `#people` (menu "People", `/profiles.html` and the Browse button lead there). The welcome no longer slides away after three seconds. No profiles are loaded on the welcome page. Same data as before: the server and `/api/profiles` are unchanged.
+- Tests: new `test/unit/round31.test.js`; three older tests that guarded the removed lines were updated (`copy.test.js`, `ux.test.js`, `round29.test.js`) and `test/a11y/check.py` line for the old privacy line.
+- Checked: all 249 unit tests that run without a database pass. NOT run in this round: the database tests and the browser checks (no Postgres here). Run `test/a11y/run.sh` before sending this out.

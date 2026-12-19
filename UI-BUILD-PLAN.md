@@ -112,3 +112,12 @@ Mostly `public/admin.html`; one small read-only server addition (`GET /api/admin
 - **Tables stack on a phone** (under 600 px): each row becomes a small card with every value labelled; on a wide screen they are real tables again.
 - **Decision for you:** the big number counts chats that **started** in the last 30 days (as the funnel and `PRODUCT.md` already do); the line counts the **day each meeting was arranged**. They can differ a little, and the page says so under the line. If you would rather have one definition, the simplest is to change `PRODUCT.md` and the funnel to count meetings by the day they were arranged.
 - Not changed: the profiles list, the matches list and the ID check cards (their own tables are not the funnel tables).
+
+## Owner decisions, round 31 (19 December 2026). READ BEFORE ANY STEP.
+Ordered list agreed with the owner. Do the first line that is not Done.
+1. **R31-a Welcome wording.** DONE (round 31). The lines "We write your profile for you. Your number stays private..." and the loose Tamale line are gone. The welcome has a short "About N'Daliri" block instead.
+2. **R31-b Welcome is about the site.** DONE (round 31). No profile cards on it. One "Browse profiles" button leads visitors to `#people`, which shows what visitors could already see (first name, age, headline, town, work, Confirmed). Signed-in members are unchanged.
+3. **R31-c Chat dock rework, phone first.** TO DO. Full-screen chat with a solid background on phones (page behind frozen), other chats as heads at the top, keyboard-safe message box (`visualViewport`, `dvh`, safe areas), tidier docked panel on desktop, open chat kept across pages, unread dots in sync.
+4. **R31-d Activity widgets on Today.** TO DO. Honest numbers only (new people this week, both-yes matches, profile views, waiting for your reply, photo nudge). A count under 5 shows as "a few". Needs one new server endpoint.
+5. **Step 8** screens nobody has reviewed. TO DO.
+6. **Step 2b** meeting planner. Waiting for the owner.

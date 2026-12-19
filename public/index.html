@@ -146,7 +146,10 @@ dialog::backdrop{background:rgba(20,12,38,.55)}
 .steps li{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:.88rem;line-height:1.25;font-weight:600}
 .steps li b{position:relative;z-index:1;width:32px;height:32px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-size:.95rem}
 .steps li+li::before{content:"";position:absolute;top:16px;right:calc(50% + 20px);width:calc(100% - 40px);border-top:2px dashed var(--edge)}
-.stepnote{font-size:.85rem;text-align:center;margin:0 auto 12px;max-width:34ch}
+.about{max-width:36ch;margin:18px auto 14px;text-align:center}.about h2{font-size:1.05rem;margin:0 0 6px}.about p{margin:0;font-size:.95rem;line-height:1.45}#browse{margin:0 0 4px}
+/* round 31: a visitor sees the welcome first; the people list is its own page (#people) */
+body:not(.in):not(.gp) #home>h2.sr,body:not(.in):not(.gp) #filter,body:not(.in):not(.gp) #plive,body:not(.in):not(.gp) #plist{display:none}
+body.gp #welcome,body.gp .wel{display:none}
 /* R29-a: chat heads (bottom-right dock). Heads are stacked; a chat opens as a panel to their left; on a wide screen up to three panels sit side by side. */
 #dock{position:fixed;inset:0;z-index:44;pointer-events:none}#dock[hidden]{display:none}
 #dheads{position:fixed;right:8px;bottom:calc(12px + var(--dkb,0px));display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:auto}
@@ -183,7 +186,6 @@ body.has-dock main{padding-bottom:calc(var(--dockh,0px) + 8px)}
 .ringlist{list-style:none;margin:10px 0 0;padding:0}.ringlist li{margin:0}.ringlist .more{display:block;width:100%;min-height:44px;text-align:left;padding:0 4px}.ringlist .more::before{content:"+ ";font-weight:700}
 .fcard2.cele{border-color:var(--pop)}.cele .av{animation:yespop .6s ease-out 1}@keyframes yespop{0%{transform:scale(.8)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.cele .av{animation:none}}
-#welcome.gone{max-height:0!important;opacity:0;transform:translateY(-60px)}
 .filter{display:flex;gap:8px;margin-top:12px}.filter button{min-height:44px;padding:0 20px;border-radius:22px;border:1.5px solid var(--line);background:var(--bg);color:var(--text);font:600 .95rem Figtree,system-ui,sans-serif;cursor:pointer}
 .filter button[aria-pressed="true"]{background:var(--text);border-color:var(--text);color:var(--bg)}
 #home{padding:0 0 var(--s4)}#private{font-size:.9rem;margin:12px 0 0}#gq{margin-top:16px}
@@ -385,7 +387,7 @@ input,select,textarea,.filter button,.lspeed{border-color:var(--edge)}
 <a href="#me" data-v="me"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg><span>Me</span></a>
 </nav>
 <dialog id="menu" aria-label="Menu"><div class="mhead"><span class="brand">N'Daliri</span><button type="button" class="ic" data-close aria-label="Close menu">&times;</button></div>
-<a class="mi guest" href="#home">People</a>
+<a class="mi guest" href="#people">People</a>
 <a class="mi" href="how-it-works.html">How it works</a>
 <button type="button" class="mi" id="invite">Invite a friend</button>
 <p class="msec member">Matching</p>
@@ -413,10 +415,12 @@ input,select,textarea,.filter button,.lspeed{border-color:var(--edge)}
 <section id="home">
 <div id="welcome" class="guest"><picture><source type="image/webp" srcset="couple-480.webp 480w, couple-960.webp 960w" sizes="(max-width:640px) 100vw, 640px"><img src="couple.jpg" width="960" height="720" fetchpriority="high" alt="A young man and woman talking over coffee in a courtyard"></picture>
 <h2>Meet someone who is serious and <span class="circ">ready<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M8 24 C4 8 40 2 70 5 C98 8 99 30 70 36 C40 42 6 36 12 16"/></svg></span>.</h2></div>
-<ol class="steps guest" aria-label="How it works"><li><b>1</b><span>Verify your phone number</span></li><li><b>2</b><span>Answer a few questions</span></li><li><b>3</b><span>Chat when you both agree</span></li></ol>
-<p class="muted guest stepnote">We write your profile for you. Your number stays private until you choose to share it.</p>
-<p class="muted guest" id="enonly">For single people in Tamale and the Northern Region who want to meet someone serious and ready to marry.</p>
-<p class="muted guest" id="siguest">Already a member? <a href="#signin">Sign in</a></p>
+<div class="wel guest">
+<ol class="steps" aria-label="How it works"><li><b>1</b><span>Verify your phone number</span></li><li><b>2</b><span>Answer a few questions</span></li><li><b>3</b><span>Chat when you both agree</span></li></ol>
+<section class="about" aria-labelledby="abt"><h2 id="abt">About N'Daliri</h2><p id="enonly">N'Daliri means "my soulmate" in Dagbani. It is a careful, private place for single people in Tamale and the Northern Region who are serious and ready to marry.</p></section>
+<a class="btn block" id="browse" href="#people">Browse profiles</a>
+<p class="muted" id="siguest">Already a member? <a href="#signin">Sign in</a></p>
+</div>
 <div id="gq" hidden><p>Are you a man or a woman? We need this to show you the right people.</p><div class="actions"><button class="btn" type="button" data-g="man">Man</button><button class="btn" type="button" data-g="woman">Woman</button></div></div>
 <div class="filter guest" id="filter" role="group" aria-label="Show" hidden><button type="button" data-f="" aria-pressed="true">All</button><button type="button" data-f="woman" aria-pressed="false">Women</button><button type="button" data-f="man" aria-pressed="false">Men</button></div>
 <h2 class="sr">People on N'Daliri</h2>
@@ -822,7 +826,7 @@ setInterval(dockPoll,10000);
 document.addEventListener("visibilitychange",()=>{dockTitle();if(!document.hidden)dockPoll()});
 const BASE_TITLE=document.title;
 // every screen gets a heading and a page title, so a screen reader or a keyboard user knows where they are
-function setTitle(t){$("#vt").textContent=t;document.title=(t==="People"&&!document.body.classList.contains("in"))?BASE_TITLE:t+" - N'Daliri";dockTitle()}
+function setTitle(t){$("#vt").textContent=t;document.title=(t==="Welcome"&&!document.body.classList.contains("in"))?BASE_TITLE:t+" - N'Daliri";dockTitle()}
 let smq=null,needAns=null;
 let routed=false,retChat=0;
 function focusTop(){if(openId)return;const h=$("#vt");h.focus({preventScroll:true})}
@@ -832,7 +836,7 @@ function paint(){const inn=document.body.classList.contains("in"),view=interview
  $("#home").hidden=view!=="home";$("#start").hidden=view==="home";
  $("#match").hidden=!on||view!=="match";$("#chats").hidden=!on||view!=="chats";$("#done").hidden=!on||view!=="me"||!bio;
  document.querySelectorAll("header [data-v],.tabbar [data-v]").forEach(a=>{if(a.dataset.v===view)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
- setTitle(interviewing?"Your interview":inn?({home:"People",match:"Today",chats:"Chats",me:"My profile"}[view]||"Your profile"):view==="home"?"People":"Join or sign in");
+ setTitle(interviewing?"Your interview":inn?({home:"People",match:"Today",chats:"Chats",me:"My profile"}[view]||"Your profile"):view==="home"?(document.body.classList.contains("gp")?"People":"Welcome"):"Join or sign in");
  if(view!=="chats"){openId=0;$("#chats").dataset.open="";$("#chats").textContent=""}
  showNeed();dockPaint()}
 function route(){const x=location.hash.slice(1),inn=document.body.classList.contains("in"),c=/^chat-(\d+)$/.exec(x);stopSpeech();
@@ -846,9 +850,9 @@ function route(){const x=location.hash.slice(1),inn=document.body.classList.cont
  if(!inn&&deep){try{sessionStorage.setItem("nd_next",x)}catch(e){}$("#intro").hidden=true;$("#sil").hidden=true;$("#signin").hidden=false}
  if(x==="signin"&&!inn){$("#intro").hidden=true;$("#sil").hidden=true;$("#signin").hidden=false}
  else if(x==="start"&&!inn){$("#intro").hidden=!$("#otp").hidden;$("#sil").hidden=false;$("#signin").hidden=true}
- const was=routed;routed=true;paint();scrollTo(0,0);if(was)focusTop();
+ document.body.classList.toggle("gp",!inn&&x==="people");const was=routed;routed=true;paint();scrollTo(0,0);if(was)focusTop();
  if(tab==="me"){fold();fillTags();myPhoto()}
- if(tab==="home")loadPeople();else if(inn&&!interviewing)loadMatch();checkNeed()}
+ if(tab==="home"){if(inn||x==="people")loadPeople()}else if(inn&&!interviewing)loadMatch();checkNeed()}
 addEventListener("hashchange",route);
 // UI step 4 (round 26). toast(): one message at a time at the bottom, optional action button (Undo). The words go to a hidden live region (#say) so a screen reader hears them; the visible copy is aria-hidden.
 const collapse=el=>new Promise(ok=>{const c=el.closest(".fcard2");if(!c)return ok();c.style.maxHeight=c.offsetHeight+"px";c.style.overflow="hidden";c.offsetHeight;c.classList.add("collapsing");setTimeout(ok,320)});
@@ -1250,12 +1254,6 @@ document.querySelectorAll("[data-help]").forEach(b=>b.onclick=()=>openHelp(b.dat
 document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>{if($("#menu").open)$("#menu").close();$("#byepw").value="";$("#byemsg").textContent="";$("#bye").showModal()});
 $("#byego").onclick=async()=>{$("#byego").disabled=true;$("#byemsg").textContent="";
  try{await api("/api/account/delete",{password:$("#byepw").value});try{localStorage.clear();sessionStorage.clear()}catch(e){}location.href="/"}catch(x){$("#byemsg").textContent=x.message;$("#byego").disabled=false}};
-// the welcome shows once per visit, then slides up and away so the people take over
-(()=>{const w=$("#welcome");let seen=false;try{seen=sessionStorage.getItem("nd_welcomed")||localStorage.getItem("nd_in")}catch(e){}
- if(seen){w.hidden=true;return}
- const go=()=>setTimeout(()=>{if($("#home").hidden||document.body.classList.contains("in")||scrollY>40)return;
-  w.style.maxHeight=w.offsetHeight+"px";w.offsetHeight;w.classList.add("gone");try{sessionStorage.setItem("nd_welcomed","1")}catch(e){}setTimeout(()=>w.hidden=true,1000)},3000);
- if(document.readyState==="complete")go();else addEventListener("load",go)})();
 // Enter key presses the matching button, once at a time
 // round 24 (UI step 2): "Let's meet" first asks for three ticks (a sheet, not the browser's confirm box). The server is unchanged.
 function askSafe(go){const d=$("#safe"),cs=[...d.querySelectorAll("input")],b=$("#safego");cs.forEach(c=>{c.checked=false;c.onchange=()=>{b.disabled=!cs.every(x=>x.checked)}});b.disabled=true;b.onclick=()=>{d.close();go()};d.showModal()}

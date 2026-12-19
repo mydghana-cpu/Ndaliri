@@ -17,7 +17,7 @@ describe('claims we can keep (BRAND.md)',()=>{
     assert.match(index,/Confirmed: our team checked this person's Ghana Card/)});
   test('no promise that nobody sees your number, and no "safe place" promise',()=>{
     assert.doesNotMatch(index,/Nobody sees your number/i);
-    assert.match(index,/Your number stays private until you choose to share it/);
+    assert.match(index,/Your phone number is never shown to visitors\. A match gets it only if you both tap/); // round 31: the welcome line was removed at the owner's request; the Privacy notice still says it
     assert.doesNotMatch(index,/a safe place to meet/i)});
   test('the invite message is careful about what it promises and still carries the tag',()=>{
     assert.match(index,/a careful and private way to meet someone serious about marriage/);
@@ -31,7 +31,7 @@ describe('first screen and search',()=>{
     const m=/<meta name="description" content="([^"]+)"/.exec(index);assert.ok(m,'no meta description');
     assert.ok(m[1].length>=60&&m[1].length<=200,'length '+m[1].length);assert.match(m[1],/Marriage-minded/);assert.match(m[1],/Tamale/)});
   test('a visitor is told in plain words, on the page, that this is for people who want to marry',()=>{
-    const m=/<p class="muted guest" id="enonly">([^<]+)<\/p>/.exec(index);assert.ok(m);
+    const m=/<p id="enonly">([^<]+)<\/p>/.exec(index);assert.ok(m);
     assert.match(m[1],/ready to marry/);assert.match(m[1],/Northern Region/)});
   test('the same way in is named everywhere: Join',()=>{
     assert.match(how,/Join N'Daliri\. It is free\./);assert.doesNotMatch(how,/Build my profile/);

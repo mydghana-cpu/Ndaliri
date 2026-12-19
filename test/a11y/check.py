@@ -381,7 +381,7 @@ with sync_playwright() as p:
         ok(len(tops)==3 and max(tops)-min(tops)<=2,'welcome: the three steps sit in one row: %s'%tops)
         ok(pg.evaluate("document.querySelector('.steps').getBoundingClientRect().height")<=120,'welcome: the steps row is short (it was three full-width lines): %s'%pg.evaluate("document.querySelector('.steps').getBoundingClientRect().height"))
         ok(pg.evaluate("document.documentElement.scrollWidth<=innerWidth"),'welcome: no sideways scroll')
-        ok('private until you choose to share' in pg.inner_text('.stepnote'),'welcome: the number stays private line is still there')
+        ok('private until you choose to share' not in pg.inner_text('#welcome,.wel'),'welcome: the two lines the owner asked to remove are gone')
         ok(pg.locator('#dock:visible').count()==0,'dock: not shown to a signed-out visitor')
         axe(pg,scheme+' %d welcome with the compact steps'%width); ctx.close()
         # R29-a: the dock

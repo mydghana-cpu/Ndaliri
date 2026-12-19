@@ -29,10 +29,10 @@ test('R29-c: the page never promises days of chatting unless the setting is abov
   assert.match(html,/pct=j\.open\?100:j\.needDays>0\?/);
 });
 test('R29-b: the welcome steps are one compact row of three short labels and the privacy line stays',()=>{
-  const ol=html.match(/<ol class="steps guest"[\s\S]*?<\/ol>/)[0],items=[...ol.matchAll(/<li><b>(\d)<\/b><span>([^<]+)<\/span><\/li>/g)];
+  const ol=html.match(/<ol class="steps"[\s\S]*?<\/ol>/)[0],items=[...ol.matchAll(/<li><b>(\d)<\/b><span>([^<]+)<\/span><\/li>/g)];
   assert.equal(items.length,3);items.forEach(m=>assert.ok(m[2].split(' ').length<=5,m[2]));
   assert.match(html,/\.steps\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
-  assert.match(html,/class="muted guest stepnote">[^<]*Your number stays private until you choose to share it\./);
+  assert.doesNotMatch(html,/stepnote|We write your profile for you/); // round 31: the owner asked for these lines to go
 });
 test('R29-a: the dock is a labelled landmark with heads, panels and a live region for new messages',()=>{
   assert.match(html,/<aside id="dock" aria-label="Chat heads" hidden>.*id="dpanels".*id="dheads".*id="dpop"/s);
