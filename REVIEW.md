@@ -1,6 +1,6 @@
 # N'Daliri review: STATUS BOARD (read this first)
 
-*Last updated: 18 December 2026, after Round 26 (UI build plan, step 4). Roles 1 to 16 finished in rounds 1 to 14; round 15 and role 17 (UI) in rounds 15 to 18. Round 21 is the final line-by-line audit, one role per chat turn: see "Round 21 audit tracker" below. Any new chat: read this board, then the round sections below, before doing anything. When you finish a role, update this board, add a round section, and bump the test count.*
+*Last updated: 18 December 2026, after Round 27 (UI build plan, step 5). Roles 1 to 16 finished in rounds 1 to 14; round 15 and role 17 (UI) in rounds 15 to 18. Round 21 is the final line-by-line audit, one role per chat turn: see "Round 21 audit tracker" below. Any new chat: read this board, then the round sections below, before doing anything. When you finish a role, update this board, add a round section, and bump the test count.*
 
 ## How the work is done
 For each role: (1) review as that expert and write the findings with a severity; (2) build the fixes; (3) test against a real PostgreSQL (`TEST_DATABASE_URL`, see README), and put an old bug back once to confirm the tests can fail; (4) record what was **not** tested; (5) update this file and the zip. Anything marked **Lawyer** needs a Ghanaian lawyer. Anything marked **You** needs the owner, not code.
@@ -43,7 +43,7 @@ For each role: (1) review as that expert and write the findings with a severity;
 - **Lawyer:** D3, D4, D5, D6 and the notice wording; the two new profile answers (round 4).
 
 ## Current state of the code
-Test run: `npm test` = **389 tests**, all passing on PostgreSQL 16 in round 26 (341 in round 21). Quick ones need no database (212 now; the rest are skipped without `TEST_DATABASE_URL`). Code layout: `server.js` (about 60 lines, wiring only), `lib/` (shared code, now including `compress.js`), `routes/` (one file per area); see README. Never tested: the real AI and Arkesel services, a real phone or a real screen reader (TalkBack, VoiceOver), Render, Node 20. Browser check (by hand, not in `npm test`): `test/a11y/`, see its README; it was run in round 13 in real Chromium: **64 checks passed** (not re-run in round 14: only the admin page changed, which it does not cover; I looked at the admin page by hand, see Round 14). Latest zip: `Ndaliri-round21-role3.zip`. The writing rules are in `BRAND.md`; the script for watching real users is `UX-TEST.md`; what we are aiming at and how we know is `PRODUCT.md`; how to run the site day to day is `OPERATIONS.md`.
+Test run: `npm test` = **397 tests**, all passing on PostgreSQL 16 in round 27 (341 in round 21). Quick ones need no database (220 now; the rest are skipped without `TEST_DATABASE_URL`). Code layout: `server.js` (about 60 lines, wiring only), `lib/` (shared code, now including `compress.js`), `routes/` (one file per area); see README. Never tested: the real AI and Arkesel services, a real phone or a real screen reader (TalkBack, VoiceOver), Render, Node 20. Browser check (by hand, not in `npm test`): `test/a11y/`, see its README; it was run in round 13 in real Chromium: **64 checks passed** (not re-run in round 14: only the admin page changed, which it does not cover; I looked at the admin page by hand, see Round 14). Latest zip: `Ndaliri-round21-role3.zip`. The writing rules are in `BRAND.md`; the script for watching real users is `UX-TEST.md`; what we are aiming at and how we know is `PRODUCT.md`; how to run the site day to day is `OPERATIONS.md`.
 
 ---
 
@@ -1003,3 +1003,17 @@ Same method as round 10: the real site in Chromium at phone width (light and dar
 **Not seen:** a real phone, TalkBack or VoiceOver (how the toast announcement sounds was checked as text only), Firefox or Safari, real network delay. The 6 second window is a guess: add it to `UX-TEST.md`. The toast sits over the lower part of the screen for a few seconds (it can cover the card just pressed).
 
 **Next:** step 5 (People upgrades). Open question for the owner: is 6 seconds right for Undo? A longer window helps slow thumbs but delays the other person's text.
+
+## Round 27: UI step 5, People upgrades (role 17)
+
+**Built** (design in `UI-BUILD-PLAN.md`, step 5): sticky filter bar (Same faith, New, Filters), a Filters sheet with age sliders, faith and marital chips and a live "Show N people", fit chips on cards ("Same faith as you", "Age within 3 years of yours"), and an open profile that is a labelled fact list with a private-photo note.
+
+**Server:** not changed. **Privacy:** town and work are still off the list cards (round 21 rule); filters send nothing; the children and marriage-timing answers are never shown. The plan's "town and work on the fit strip" was not done for that reason: owner decision, see the plan.
+
+**Tests:** 397 (220 quick, 177 database), all passing on PostgreSQL 16. 8 new quick ones in `test/unit/round27.test.js`; I broke the age limit, the slider-crossing guard, a negative fit chip and a children line on the profile one at a time and the tests failed each time. Browser check (Chromium at 360 px, light and dark): **290 pass** (232 before). The 58 new ones cover the bar (sticky, under the header, 44 px chips), the sheet (labels, live count, sliders cannot cross, faith chip, Esc applies, empty result, Clear), New and Same faith chips, fit chips, the fact list, the photo note, no town or work on cards, and axe on the sheet, a filtered list, an empty result and the profile.
+
+**Found on the way:** the `.member` class forces `display:inline-block` and would have overridden the bar's `hidden`, so the bar does not use it (a test guards this).
+
+**Weak spots:** counts and filters work on the loaded pages only (stated in the sheet). The "Same faith" test is weak when the test member has no faith set. Not seen on a real phone, with TalkBack or VoiceOver, Firefox or Safari. Whether members find the fit chips useful or pushy needs real people (`UX-TEST.md`).
+
+**Next:** step 6.

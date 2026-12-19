@@ -39,3 +39,8 @@ Where they stopped. What they said. What they pressed first. In the first chat: 
 - Ask the person to say yes to a proposal and watch: do they notice the Undo and the words "Sending your yes..."? Do they think the answer is already sent? Is 6 seconds too short or too long?
 - Press Interested and ask what they think happened. Do they notice the toast, and does it cover the card they just pressed?
 - With a screen reader (TalkBack or VoiceOver), listen to the toast: is the message read once, and can they reach Undo in time?
+
+## Step 5 (round 27): filters and fit chips
+- Ask the person to find only women within five years of their age. Do they find Filters? Do they understand "Show N people"?
+- Do the ticks ("Same faith as you") feel helpful, or pushy?
+- Open a profile: is the fact list easier to scan than the old chips? Do they notice the note about photos?
