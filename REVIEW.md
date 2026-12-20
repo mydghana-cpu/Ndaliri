@@ -1,6 +1,6 @@
 # N'Daliri review: STATUS BOARD (read this first)
 
-*Last updated: 18 December 2026, after Round 28 (UI build plan, step 6). Roles 1 to 16 finished in rounds 1 to 14; round 15 and role 17 (UI) in rounds 15 to 18. Round 21 is the final line-by-line audit, one role per chat turn: see "Round 21 audit tracker" below. Any new chat: read this board, then the round sections below, before doing anything. When you finish a role, update this board, add a round section, and bump the test count.*
+*Last updated: 20 December 2026, after Round 41 (independent full review: see the end of this file; tests 454 with a database, 274 without). Roles 1 to 16 finished in rounds 1 to 14; round 15 and role 17 (UI) in rounds 15 to 18. Round 21 is the final line-by-line audit, one role per chat turn: see "Round 21 audit tracker" below. Any new chat: read this board, then the round sections below, before doing anything. When you finish a role, update this board, add a round section, and bump the test count.*
 
 ## How the work is done
 For each role: (1) review as that expert and write the findings with a severity; (2) build the fixes; (3) test against a real PostgreSQL (`TEST_DATABASE_URL`, see README), and put an old bug back once to confirm the tests can fail; (4) record what was **not** tested; (5) update this file and the zip. Anything marked **Lawyer** needs a Ghanaian lawyer. Anything marked **You** needs the owner, not code.
@@ -8,23 +8,23 @@ For each role: (1) review as that expert and write the findings with a severity;
 ## The roles (1 to 17)
 | # | Role | Status | Where |
 |---|---|---|---|
-| 1 | Trust and safety lead | **Done** (round 1); **re-audited in round 21**: T1, T2, T5, T6, T7 confirmed, T3 fixed again, T4 limits noted; T8 small fix done (hide-after-two-reports not done) | T1 to T8 |
-| 2 | Security engineer | **Done** (round 1); S4, S5, S7, S8 open | S1 to S9 |
-| 3 | Data protection officer (Act 843) | **Done** (round 1); **re-audited in round 21**: D1 to D4, D6 confirmed, D10 fixed; D5, D7 open; D9 is the owner's decision; lawyer to confirm | D1 to D14 |
-| 4 | Product manager | **Done** (round 13); M6, M7 are the owner's decisions, M8 waits for role 15 | M1 to M12, Round 13, `PRODUCT.md` |
-| 5 | Growth / marketplace strategist | **Done** (round 7); G4, G5, G6, G7 open | G1 to G9, Round 7 |
-| 6 | Conversion and retention analyst | **Done** (round 6); **re-audited in round 21**: C1 to C6 confirmed, C9 ("ready" counted wrongly) fixed, C10, C11 got tests; C7, C8, C12, C13 open | C1 to C13, Round 6 |
-| 7 | UX researcher | **Done as far as code reading can go** (round 12); U4 to U7 need real users, run `UX-TEST.md` | U1 to U9, Round 12 |
-| 8 | Localization and language | **Done** (round 8): English only, decided; L8 open. **Not re-audited in round 21: skipped on your instruction** | L1 to L9, Round 8 |
-| 9 | Brand and copywriter | **Done** (round 11); B6, B15 are the owner's | B1 to B16, Round 11 |
-| 10 | Accessibility specialist | **Done** (round 10); **re-audited in round 23**: X1 to X9, X11 still hold in a real browser; X12 to X15 (new screens) fixed; X10 is deliberate | X1 to X15, Round 10, Round 23 |
-| 11 | Backend architect / SRE | **Done** (round 3); R9 is the owner's | R1 to R9 |
-| 12 | Performance engineer | **Done** (round 9); **re-audited in round 22**: P10 (admin funnel panel) fixed, 1.1 s to 0.2 s at 20,000 members; P5 is a watch item | P1 to P10, Round 9, Round 22 |
-| 13 | QA / test engineer | **Done** (round 3); Q4 gaps | Q1 to Q4 |
-| 14 | AI / prompt engineer | **Done** (rounds 2 and 4); A7 closed in round 8 | A1 to A7, Round 4 |
+| 1 | Trust and safety lead | **Done** (round 1); **re-audited in round 21**: T1, T2, T5, T6, T7 confirmed, T3 fixed again, T4 limits noted; T8 small fix done (hide-after-two-reports not done) **R41 verdict: Mostly sound.** | T1 to T8 |
+| 2 | Security engineer | **Done** (round 1); S4, S5, S7, S8 open **R41 verdict: Sound.** | S1 to S9 |
+| 3 | Data protection officer (Act 843) | **Done** (round 1); **re-audited in round 21**: D1 to D4, D6 confirmed, D10 fixed; D5, D7 open; D9 is the owner's decision; lawyer to confirm **R41 verdict: Mostly sound.** | D1 to D14 |
+| 4 | Product manager | **Done** (round 13); M6, M7 are the owner's decisions, M8 waits for role 15 **R41 verdict: Sound (little to check).** | M1 to M12, Round 13, `PRODUCT.md` |
+| 5 | Growth / marketplace strategist | **Done** (round 7); G4, G5, G6, G7 open **R41 verdict: Mostly sound (lightly checked).** | G1 to G9, Round 7 |
+| 6 | Conversion and retention analyst | **Done** (round 6); **re-audited in round 21**: C1 to C6 confirmed, C9 ("ready" counted wrongly) fixed, C10, C11 got tests; C7, C8, C12, C13 open **R41 verdict: Sound.** | C1 to C13, Round 6 |
+| 7 | UX researcher | **Done as far as code reading can go** (round 12); U4 to U7 need real users, run `UX-TEST.md` **R41 verdict: Mostly sound (U5 broke later).** | U1 to U9, Round 12 |
+| 8 | Localization and language | **Done** (round 8): English only, decided; L8 open. **Not re-audited in round 21: skipped on your instruction** **R41 verdict: Mostly sound (L5 lost).** | L1 to L9, Round 8 |
+| 9 | Brand and copywriter | **Done** (round 11); B6, B15 are the owner's **R41 verdict: Mostly sound.** | B1 to B16, Round 11 |
+| 10 | Accessibility specialist | **Done** (round 10); **re-audited in round 23**: X1 to X9, X11 still hold in a real browser; X12 to X15 (new screens) fixed; X10 is deliberate **R41 verdict: Mostly sound.** | X1 to X15, Round 10, Round 23 |
+| 11 | Backend architect / SRE | **Done** (round 3); R9 is the owner's **R41 verdict: Sound.** | R1 to R9 |
+| 12 | Performance engineer | **Done** (round 9); **re-audited in round 22**: P10 (admin funnel panel) fixed, 1.1 s to 0.2 s at 20,000 members; P5 is a watch item **R41 verdict: Sound.** | P1 to P10, Round 9, Round 22 |
+| 13 | QA / test engineer | **Done** (round 3); Q4 gaps **R41 verdict: Mostly sound (browser tests too weak).** | Q1 to Q4 |
+| 14 | AI / prompt engineer | **Done** (rounds 2 and 4); A7 closed in round 8 **R41 verdict: Mostly sound (AI quality unchecked).** | A1 to A7, Round 4 |
 | 15 | Payments and fintech | Not started (plans are switched off) | |
-| 16 | Operations and community manager | **Done** (round 14); O6, O7 are the owner's decisions | O1 to O12, Round 14, `OPERATIONS.md` |
-| 17 | UI and interaction designer | **Built** (rounds 16 to 18); screens reviewed in round 21; **round 24: build plan in `UI-BUILD-PLAN.md`, steps 1 (six-box code entry) and 2a ("Before you meet" sheet) built, 2b (planner) waits for an owner decision; round 25: step 3 (Today screen, countdown chip, five-step bar on chat rows) built; steps 4 to 8 not started** | Rounds 16 to 18, Round 21, Round 24, `UI-BUILD-PLAN.md` |
+| 16 | Operations and community manager | **Done** (round 14); O6, O7 are the owner's decisions **R41 verdict: Mostly sound (lightly checked).** | O1 to O12, Round 14, `OPERATIONS.md` |
+| 17 | UI and interaction designer | **Built** (rounds 16 to 18); screens reviewed in round 21; **round 24: build plan in `UI-BUILD-PLAN.md`, steps 1 (six-box code entry) and 2a ("Before you meet" sheet) built, 2b (planner) waits for an owner decision; round 25: step 3 (Today screen, countdown chip, five-step bar on chat rows) built; steps 4 to 8 not started** **R41 verdict: Weak on proof.** | Rounds 16 to 18, Round 21, Round 24, `UI-BUILD-PLAN.md` |
 
 **Agreed order:** 2, 3, 1, 14, 11, 13, 6, 5, 8, 12, 10, 9, 7, 4, 16 (all done). Only role 15 (payments) is left, and only when plans return.
 
@@ -1127,3 +1127,57 @@ All work was done by one assistant working through these roles; none is a full r
 | Small counts shown as "a few" (while the strip existed); no profile views because none are recorded | Data protection officer (3): a check only |
 | Delete my account moved away from the safety links; Privacy, Safety and Terms kept visible to visitors | Trust and safety lead (1): light |
 Not touched in these rounds: 2 security, 5 growth, 6 conversion, 7 UX research (needs real users, `UX-TEST.md`), 8 language, 11 backend, 12 performance, 15 payments, 16 operations.
+
+
+---
+
+## Round 41. Independent full review (20 December 2026)
+
+**How it was done.** A real PostgreSQL 16 was installed in the sandbox (the earlier note that none could run was wrong), so `npm test` ran in full: **448 passed before, 454 after** (unit tests without a database: 268 before, 274 after). The real site was then run on that database and driven in a real browser (Chromium via Playwright), as a signed-in member, a visitor and a paused member, at 375 and 320 px. New: `test/a11y/live/` (`bash test/a11y/live/run.sh`, 31 checks, needs Postgres with a superuser `nd`/`nd` and Playwright for Python) and `claims1.py` to `claims5.py` there, which test earlier "Fixed" claims against the running site. Break-on-purpose: the first-chat bug was put back and two checks failed (32 px wide), then passed again.
+
+### What was wrong and is now fixed
+| # | Finding | Sev | Fixed |
+|---|---|---|---|
+| N1 | **The first screen of every new chat was broken.** The "Start with a question" box (three opening questions) was placed inside the two-column journey grid and squeezed into a 32 px strip at the right edge, unreadable. Found only because the real server sends real data; the earlier browser scans use pretend answers that never contain a new chat. | High | Yes: `jr.after(op)` in `public/index.html`. Browser check added. |
+| N2 | **Chat did not stop web links** (`t.me/..`, `bit.ly/..`, `www..`, `kofi.com`), the usual way to move someone off the site. | High | Yes: `WEBLINK` in `lib/filters.js`. App names ("WhatsApp") and @handles are left alone on purpose. |
+| N3 | Phone number hidden as digits mixed with number words ("0two4 1two3 4five67") passed. | Medium | Yes (`numberish` now reads words next to digits; "someone", "phone" untouched). |
+| N4 | Money asks in "GHC" spelling ("help me with 200 ghc") and "can you pay my bills" passed. | Medium | Yes. |
+| N5 | **Your personal Gmail was written into the "account paused" message.** | Medium | Yes: now says to use "Contact us" (proved to work for a paused member). The privacy notice (line 627) still has it: your decision, D below. |
+
+### Found, not changed (needs you, or is bigger)
+| # | Finding | Sev |
+|---|---|---|
+| N6 | **A visitor with no account sees first name, age, town and work for the 30 newest members**; a signed-in member's list shows less (town and work only on the open profile). The privacy notice says this, so it is disclosed, but it undoes the round 1 scraping fix (S3) and is more than members get. | Medium (your decision) |
+| N7 | **The English-only sentence (L5) was lost** when the welcome page was rewritten in round 31 (the element `enonly` is still there, with other words). Visitors learn it is English only at the interview. | Medium (wording is yours) |
+| N8 | **The welcome states "N'Daliri means my soulmate in Dagbani" as fact.** B6 (ask a Dagbani speaker) was never closed. | Medium (yours) |
+| N9 | **"Never screenshot or share profiles or chats" is a request, not a protection.** Nothing in the code can enforce it on the web (no watermark, no block). It is true as a rule members agree to; do not describe it as something the site does. Photos are shown for one minute only and only to the app. | Low (wording) |
+| N10 | `admin.html` still uses browser pop-ups (lines 214, 280, 312, 354); one shared admin key sees every phone number (S4); inline scripts allowed (S5). Unchanged, as before. | Low / Medium |
+| N11 | **Registration with the Data Protection Commission (D7) is more urgent than this board says.** Act 843 sections 27, 53 and 56: processing personal data without registering is an offence; the Commission announced an enforcement drive for 2026 and reported spot checks in October 2026; registration is renewed every two years. One news report puts the small-controller fee at GH¢156 (not confirmed on the Commission's own site). A draft Data Protection Bill (2025) that would replace Act 843 had not passed as at July 2026 (one source). | High (yours) |
+| N12 | **SMS sender name.** One source (Twilio) says MTN blocks unregistered sender names from 8 July 2026; Arkesel says the regulator does not require sender-name registration. The sources disagree. Ask Arkesel in writing that your sender name is registered on MTN, and test a code to an MTN number. Sunday and 8-to-7 rules apply to promotional texts; sign-in codes are not promotional, but this was not checked in the code. | Medium (yours) |
+| N13 | "Arrange our meeting" in the chat menu promises that the team "can be there". That is an operations promise (role 16) to confirm you can keep. | Low |
+| N14 | A harmless 404 (`/api/photo/mine`) shows for a member with no photo; if the AI is down nobody can save a profile (it refuses safely). | Low |
+| N15 | Findings are not traceable to tests by ID; the scans that passed "0 problems" used pretend server data (Q7 admitted the gap, but the UI rounds relied on them). | Medium |
+
+### Independent verdicts (what was checked, how many)
+| # | Role | Verdict | Checked (live unless said) |
+|---|---|---|---|
+| 1 | Trust and safety | Mostly sound | T1, T5, block, pause, chat privacy, filters probed (5+). Gaps: N2, N3, N4. |
+| 2 | Security | Sound | S1, S2, S3, headers, cookie flags, cross-site POST, sign-out, 401s (8+). S4, S5 still open. |
+| 3 | Data protection | Mostly sound | D4 export (1 live); D7 more urgent (N11); N6. Fewer than 5 checked. |
+| 14 | AI / prompts | Mostly sound | A2, A5, interviewer instructions read; no AI key here, so answer quality not tested. |
+| 11 | Backend / SRE | Sound | R2, R11, R13 and recovery in a real database outage. |
+| 13 | QA | Mostly sound | Counts true and higher than the board; browser tests too weak (N1, N15). |
+| 6 | Conversion | Sound | C1, C2 live. |
+| 5 | Growth | Mostly sound | G2 live; rest is the owner's plan. Lightly checked. |
+| 8 | Language | Mostly sound | L5 lost (N7); L2/L3 probed. L8 open. |
+| 12 | Performance | Sound | P1 (45 KB vs 183 KB), P2 (304). |
+| 10 | Accessibility | Mostly sound | X1, X2, X3, X13, 320 px on real data (5). Scans used pretend data. |
+| 9 | Brand | Mostly sound | B2, B3, B9, B11, B15 (5). B6 now published as fact (N8). |
+| 7 | UX | Mostly sound | U2, U5 (broken since a later round, N1), U3. Real users still needed. |
+| 4 | Product | Sound | Little to verify by running; decisions are yours. |
+| 16 | Operations | Mostly sound | O12, O2 (2). Lightly checked. |
+| 17 | UI design | Weak on proof | Rounds 31 to 40: menu groups, confirm box, Escape, tap choices, no pop-ups, paused member all passed live; but the new-chat screen was broken and nothing could have shown it. |
+| 15 | Payments | Not started | Before payments return: register with the Commission (N11), a mobile-money provider contract, refund and price wording in the Terms, a lawyer's read of the Terms. |
+
+### Not checked
+Real SMS and real AI answers (no keys); real phones and in-app browsers (WhatsApp, Facebook); Hausa/Twi text; the Render settings (R9); the Data Protection Commission and Arkesel accounts; most "Fixed" claims in roles 3, 4, 5, 7, 14, 16 were sampled by fewer than 5 checks.
