@@ -737,7 +737,7 @@ function chatView(box,m,opt){
  let talked=false,typing=false;const op=document.createElement("div");op.className="opener";op.hidden=true;
  {if(m.common){const k=document.createElement("p");k.className="kicker";k.textContent="What you have in common";const c=document.createElement("p");c.textContent=m.common;op.append(k,c)}
   const k2=document.createElement("p");k2.className="kicker";k2.textContent=m.common?"Or start with a question":"Start with a question";const cs=document.createElement("div");cs.className="chips";
-  OPENERS.forEach(t=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.onclick=()=>{inp.value=t;inp.focus()};cs.append(b)});op.append(k2,cs);list.after(op)}
+  OPENERS.forEach(t=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.onclick=()=>{inp.value=t;inp.focus()};cs.append(b)});op.append(k2,cs);jr.after(op)}
  const sync=()=>{op.hidden=talked||typing};inp.addEventListener("focus",()=>{typing=true;sync()});inp.addEventListener("blur",()=>{typing=false;sync()});
  const leave=async()=>{dead=true;stopSpeech();if(opt.dock){opt.draft.v="";opt.close()}else location.hash="#chats";await loadMatch()};
  const lk=(t,f)=>{const b=document.createElement("button");b.type="button";b.className="mi";b.textContent=t;b.onclick=()=>{shut();f()};menu.append(b);return b};
@@ -1032,7 +1032,7 @@ async function loadMatch0(){try{const r=await fetch("/api/match");if(!r.ok)retur
  const openChat=to=>button(to,"Open chat","btn",async()=>{dockOpen(m.id)}); // R29-d: opens as a small chat-head panel, not a full screen
  const someoneNew=(to,cls)=>button(to,"Meet someone new",cls||"btn alt",async()=>{if(!await ask("Look for a new match? This chat stays in Chats.","Meet someone new"))return;await api("/api/match/next",{id:m.id});await loadMatch()});
  if(replyTo&&!askOpen&&!(m&&replyTo.id===m.id)){const c=card();c.classList.add("today");make(c,"p","Your turn","kicker");make(c,"h3",replyTo.name+" wrote to you");make(c,"p",replyTo.preview.body,"muted pv");button(c,"Reply to "+replyTo.name,"btn",async()=>{dockOpen(replyTo.id)})}
- if(!m){const c=card();make(c,"p",d.flagged?"Your account is paused. Use \"Contact us\" in the menu, or email harrunalansah@gmail.com.":!d.written?"Finish your profile to start.":d.matching?"We are looking for your match. This can take a few days. We will text you.":last&&last.feedback==="going_well"?"Glad it is going well. New matches are paused.":"Matching is off. Turn it on in the menu.");
+ if(!m){const c=card();make(c,"p",d.flagged?"Your account is paused. Please use \"Contact us\" in the menu and tell us what happened.":!d.written?"Finish your profile to start.":d.matching?"We are looking for your match. This can take a few days. We will text you.":last&&last.feedback==="going_well"?"Glad it is going well. New matches are paused.":"Matching is off. Turn it on in the menu.");
   if(d.written){const a=make(c,"a","Browse profiles","btn");a.href="#home"}}
  else if(m.status==="proposed"&&m.answered){const c=card();c.classList.add("mini");make(c,"p","Your match","kicker");mrow(c,m,"You said yes. We are waiting for their answer. We will text you.");if(m.daysLeft!=null)chip(c,leftTxt(m.daysLeft,true),m.daysLeft<=2);
   if(held)pending(c);else{const w=row(c);answer(w,"\u2715 Change my mind","btn alt","/api/match/answer",{yes:false})}browse("While you wait, you can look at more people.")}
